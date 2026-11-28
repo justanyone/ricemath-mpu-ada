@@ -1,6 +1,5 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 with Math_Prime_Util.Count.Lmo;
-with Math_Prime_Util.Int;
 with Math_Prime_Util.Sieve;
 
 package body Math_Prime_Util.Count is
@@ -19,8 +18,8 @@ package body Math_Prime_Util.Count is
          R2 : constant U64 := R + N / (R + 1);
          type Value_Array is array (U64 range <>) of U64;
          type Sum_Array is array (U64 range <>) of U128;
-         V : Value_Array (0 .. R2) := (others => 0);
-         S : Sum_Array (0 .. R2) := (others => 0);
+         V : Value_Array (0 .. R2) := [others => 0];
+         S : Sum_Array (0 .. R2) := [others => 0];
          A, B, J : U64;
          Sp : U128;
       begin

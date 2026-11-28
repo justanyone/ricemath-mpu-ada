@@ -10,6 +10,7 @@ package body Prop_Families is
    use Math_Prime_Util.Families;
    use type Lucky_Vectors.Vector;
    type Families_Case is new Test_Case with null record;
+   type Families_Case_Access is access all Families_Case;
    overriding function Name (T : Families_Case)
       return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Families_Case);
@@ -402,7 +403,7 @@ package body Prop_Families is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Families_Case);
+      Result.Add_Test (Families_Case_Access'(new Families_Case));
       return Result;
    end Suite;
 end Prop_Families;

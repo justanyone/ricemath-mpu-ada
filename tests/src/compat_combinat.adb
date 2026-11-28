@@ -15,9 +15,11 @@ package body Compat_Combinat is
    use Math_Prime_Util;
    use Math_Prime_Util.Combinat;
    use type U64;
+   use type AUnit.Message_String;
    use type U128;
 
    type Combinat_Case is new Test_Case with null record;
+   type Combinat_Case_Access is access all Combinat_Case;
    overriding function Name
      (T : Combinat_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Combinat_Case);
@@ -44,6 +46,7 @@ package body Compat_Combinat is
       Replayed, Skipped : Natural := 0;
       Expected : U64;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       --  combinat.tsv Fundamental_Above_U64: 2 rows, 16129..16130.
       --  The predicate precondition bounds the signed magnitude by U64.
       for C of Cases loop
@@ -255,7 +258,7 @@ package body Compat_Combinat is
    procedure Replay_Multi (Func : String) is
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), Func);
-      Arg : array (1 .. 3) of U64 := (0, 0, 0);
+      Arg : array (1 .. 3) of U64 := [0, 0, 0];
       Ok, Fits : Boolean;
       Got, Expected : U64;
       Opt : Optional_U64;
@@ -356,7 +359,7 @@ package body Compat_Combinat is
       pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "numtoperm");
-      N, K, V : U64;
+      N, K : U64;
       Done : Boolean;
    begin
       AUnit.Assertions.Assert (not Cases.Is_Empty, "missing numtoperm");
@@ -658,7 +661,7 @@ package body Compat_Combinat is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Combinat_Case);
+      Result.Add_Test (Combinat_Case_Access'(new Combinat_Case));
       return Result;
    end Suite;
 end Compat_Combinat;

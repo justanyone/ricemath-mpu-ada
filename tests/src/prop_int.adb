@@ -9,9 +9,9 @@ package body Prop_Int is
    use Math_Prime_Util.Int;
    use type U64;
    use type U128;
-   use type I128;
 
    type Int_Case is new Test_Case with null record;
+   type Int_Case_Access is access all Int_Case;
    overriding function Name (T : Int_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Int_Case);
 
@@ -37,7 +37,7 @@ package body Prop_Int is
            (U128 (R) ** 2 <= U128 (A) and then
             (U128 (R) + 1) ** 2 > U128 (A), "sqrt seed 20261020");
          AUnit.Assertions.Assert
-           (Gcd (A, B) = Gcd (B, A), "gcd seed 20261020");
+           (Gcd (A, B) = Gcd (A => B, B => A), "gcd seed 20261020");
          AUnit.Assertions.Assert
            (Submod (Addmod (A, B, N).Value, B, N).Value = A mod N,
             "add/sub seed 20261020");
@@ -110,7 +110,7 @@ package body Prop_Int is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Int_Case);
+      Result.Add_Test (Int_Case_Access'(new Int_Case));
       return Result;
    end Suite;
 end Prop_Int;

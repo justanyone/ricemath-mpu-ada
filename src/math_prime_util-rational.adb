@@ -3,7 +3,6 @@ with Math_Prime_Util.Arith.Totients;
 
 package body Math_Prime_Util.Rational is
    use Math_Prime_Util.Int;
-   use type I128;
    use type U128;
    Undefined : constant Fraction := (0, 1, False);
 

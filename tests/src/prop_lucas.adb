@@ -11,6 +11,7 @@ package body Prop_Lucas is
    use type I64;
    use type I128;
    type Lucas_Case is new Test_Case with null record;
+   type Lucas_Case_Access is access all Lucas_Case;
    overriding function Name (T : Lucas_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Lucas_Case);
 
@@ -108,7 +109,7 @@ package body Prop_Lucas is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Lucas_Case);
+      Result.Add_Test (Lucas_Case_Access'(new Lucas_Case));
       return Result;
    end Suite;
 end Prop_Lucas;

@@ -7,9 +7,11 @@ package body Prop_Factor is
    use Math_Prime_Util;
    use Math_Prime_Util.Factor;
    use type U64;
+   use type AUnit.Message_String;
    use type U128;
 
    type Factor_Case is new Test_Case with null record;
+   type Factor_Case_Access is access all Factor_Case;
    overriding function Name (T : Factor_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Factor_Case);
 
@@ -56,6 +58,7 @@ package body Prop_Factor is
    procedure Laws (T : in out Test_Case'Class) is
       Seed : U64 := 20_261_123;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for I in 1 .. 128 loop
          Seed := Seed * 6_364_136_223_846_793_005 + 1;
          Check (Seed mod 1_000_000 + 1);
@@ -68,6 +71,7 @@ package body Prop_Factor is
          2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1, U64'Last];
       Split : Factor_List;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for N of Inputs loop
          Check (N);
          AUnit.Assertions.Assert
@@ -102,7 +106,7 @@ package body Prop_Factor is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Factor_Case);
+      Result.Add_Test (Factor_Case_Access'(new Factor_Case));
       return Result;
    end Suite;
 end Prop_Factor;

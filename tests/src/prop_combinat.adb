@@ -11,6 +11,7 @@ package body Prop_Combinat is
    use type U128;
 
    type Combinat_Case is new Test_Case with null record;
+   type Combinat_Case_Access is access all Combinat_Case;
    overriding function Name
      (T : Combinat_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Combinat_Case);
@@ -154,7 +155,7 @@ package body Prop_Combinat is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Combinat_Case);
+      Result.Add_Test (Combinat_Case_Access'(new Combinat_Case));
       return Result;
    end Suite;
 end Prop_Combinat;

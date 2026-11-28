@@ -13,6 +13,7 @@ package body Compat_Count is
    use type U64;
    package Pc renames Math_Prime_Util.Count;
    type Count_Case is new Test_Case with null record;
+   type Count_Case_Access is access all Count_Case;
    overriding function Name (T : Count_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Count_Case);
 
@@ -134,7 +135,7 @@ package body Compat_Count is
            (Parse_U64 (To_String (C.Args (1)), X), "phi first argument");
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (2)), Index), "phi index");
-         if not C.Undef and then X <= Pc.Prime_Count_Limit and then
+         if not C.Undef and then
            Index <= U64 (Pc.Legendre_Index_Limit)
          then
             A := Natural (Index);
@@ -287,7 +288,7 @@ package body Compat_Count is
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
          --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N <= Pc.Prime_Count_Limit then
+         if not C.Undef then
             Expected := Long_Float'Value (To_String (C.Result));
             AUnit.Assertions.Assert
               (abs (Pc.Chebyshev_Theta (N) - Expected) <=
@@ -308,7 +309,7 @@ package body Compat_Count is
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
          --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N <= Pc.Prime_Count_Limit then
+         if not C.Undef then
             Expected := Long_Float'Value (To_String (C.Result));
             AUnit.Assertions.Assert
               (abs (Pc.Chebyshev_Psi (N) - Expected) <=
@@ -349,7 +350,7 @@ package body Compat_Count is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Count_Case);
+      Result.Add_Test (Count_Case_Access'(new Count_Case));
       return Result;
    end Suite;
 end Compat_Count;

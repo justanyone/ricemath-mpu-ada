@@ -245,9 +245,9 @@ package body Math_Prime_Util.Proving is
    function Verify_Prime (Certificate : String) return Boolean is
       Position : Integer := Certificate'First;
       Candidate, N, Value, Index : U64 := 0;
-      Q : Proof_Values := (0 => 2, others => 0);
-      A : Proof_Values := (others => 2);
-      Seen_A : array (Factor_Index) of Boolean := (others => False);
+      Q : Proof_Values := [0 => 2, others => 0];
+      A : Proof_Values := [others => 2];
+      Seen_A : array (Factor_Index) of Boolean := [others => False];
       Last : Factor_Index := 0;
       Stage : Natural := 0;
       Bls : Boolean := False;

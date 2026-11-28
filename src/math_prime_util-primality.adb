@@ -7,7 +7,7 @@ package body Math_Prime_Util.Primality is
    use type Int.I128;
    use type Lucas.I64;
    Bases : constant array (U64 range 0 .. 255) of U64 :=
-     (4816, 6332, 958, 6124, 1001, 1431, 9644, 3700, 9251, 20069,
+     [4816, 6332, 958, 6124, 1001, 1431, 9644, 3700, 9251, 20069,
       7085, 2484, 3255, 218, 4660, 732, 1863, 3716, 2480, 2120,
       2464, 38264, 3070, 2621, 1592, 17862, 15223, 2926, 9119, 2181,
       24932, 4407, 10915, 13832, 1965, 3646, 2470, 62, 8548, 449,
@@ -32,7 +32,7 @@ package body Math_Prime_Util.Primality is
       2632, 475, 4560, 1543, 78, 3611, 34, 3811, 137, 737,
       31269, 2522, 13354, 2033, 8577, 3597, 9269, 3815, 2511, 8088,
       903, 109, 12454, 1985, 8065, 17637, 1645, 1404, 6106, 3661,
-      328, 6160, 1602, 6601, 1491, 8657);
+      328, 6160, 1602, 6601, 1491, 8657];
 
    function Jacobi (Input : Int.I128; Modulus : U64) return Integer;
    function Jacobi (Input : Int.I128; Modulus : U64) return Integer is
@@ -333,9 +333,9 @@ package body Math_Prime_Util.Primality is
 
    function Is_Prob_Prime (N : U64) return Prime_Result is
       Small : constant array (Positive range <>) of U64 :=
-        (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53);
+        [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53];
       Large : constant array (Positive range <>) of U64 :=
-        (59, 61, 67, 71, 73, 79, 83, 89);
+        [59, 61, 67, 71, 73, 79, 83, 89];
    begin
       if N < 2 then
          return 0;
@@ -378,7 +378,7 @@ package body Math_Prime_Util.Primality is
 
    function Is_Mersenne_Prime (N : U64) return Mersenne_Result is
       Known : constant array (Positive range <>) of U64 :=
-        (2, 3, 5, 7, 13, 17,
+        [2, 3, 5, 7, 13, 17,
          19, 31, 61, 89, 107, 127,
          521, 607, 1279, 2203, 2281, 3217,
          4253, 4423, 9689, 9941, 11213, 19937,
@@ -386,7 +386,7 @@ package body Math_Prime_Util.Primality is
          216091, 756839, 859433, 1257787, 1398269, 2976221,
          3021377, 6972593, 13466917, 20996011, 24036583, 25964951,
          30402457, 32582657, 37156667, 42643801, 43112609, 57885161,
-         74207281, 77232917, 82589933, 136279841);
+         74207281, 77232917, 82589933, 136279841];
    begin
       for P of Known loop
          if N = P then
@@ -520,7 +520,7 @@ package body Math_Prime_Util.Primality is
             end if;
          end if;
       end loop;
-      S := (1, N - 1, 3 mod N, 3 mod N, 0, 2);
+      S := [1, N - 1, 3 mod N, 3 mod N, 0, 2];
       while V > 0 loop
          Bits := Bits + 1;
          V := V / 2;
@@ -534,9 +534,9 @@ package body Math_Prime_Util.Primality is
          T34 := Sub (T (5), T (4), N);
          T45 := Add (T34, T (3), N);
          if N / 2 ** Bit mod 2 = 1 then
-            S := (T (0), T01, T (1), T (4), T45, T (5));
+            S := [T (0), T01, T (1), T (4), T45, T (5)];
          else
-            S := (T01, T (1), Add (T01, T (0), N), T34, T (4), T45);
+            S := [T01, T (1), Add (T01, T (0), N), T34, T (4), T45];
          end if;
       end loop;
       if S (4) /= 0 then
@@ -679,7 +679,7 @@ package body Math_Prime_Util.Primality is
          D := D / 2;
          if D > 0 then
             T := Mul (Mul (B, B, N), C, N);
-            B := Mul (B, A, N);
+            B := Mul (A => B, B => A, N => N);
             B := Add (B, B, N);
             A := Add (Mul (A, A, N), T, N);
          end if;
@@ -728,7 +728,7 @@ package body Math_Prime_Util.Primality is
       Expected := Add (Add (X, X, N), 5, N);
       for Bit in reverse 0 .. Bits - 2 loop
          T := Add (Mul (A, X, N), Add (B, B, N), N);
-         B := Mul (Sub (B, A, N), Add (B, A, N), N);
+         B := Mul (Sub (A => B, B => A, N => N), Add (A => B, B => A, N => N), N);
          A := Mul (A, T, N);
          if (N + 1) / 2 ** Bit mod 2 = 1 then
             T := B;
