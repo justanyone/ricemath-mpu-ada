@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
 from test_bdd_arith import built_runner
-from test_bdd_powers import run_selected
+from aunit_support import run_selected
 
 scenarios("features/compat_ranges_families.feature")
 ROOT = Path(__file__).resolve().parents[1]

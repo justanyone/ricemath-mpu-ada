@@ -1,35 +1,17 @@
-"""BDD bridge to the checked Ada tests; build with `cd tests && alr build`."""
+"""Shared bounded bridge to the checked, unified Ada test runner."""
 
 import subprocess
 from pathlib import Path
 
-from pytest_bdd import given, parsers, scenarios, then, when
-
-scenarios("features/powers.feature")
+from pytest_bdd import given, then
 
 
 # Justification: this is the first BDD bridge to the native Ada test executable.
 @given("the compiled powers test runner", target_fixture="powers_runner")
 def powers_runner():
-    runner = Path(__file__).parent / "bin" / "powers_runner"
+    runner = Path(__file__).parent / "bin" / "test_runner"
     assert runner.is_file(), "Build the tests crate with Alire first"
     return runner.resolve()
-
-
-# Justification: fixture replay remains in Ada so BDD never invokes the oracle.
-@when(
-    parsers.parse('I replay the "{function}" fixture family'), target_fixture="result"
-)
-def replay_family(powers_runner, function):
-    return run_selected(powers_runner, f"Compat_Families : {function}")
-
-
-# Justification: expose the independent arithmetic and boundary assertions to BDD.
-@when("I check the independent power family laws", target_fixture="result")
-def check_laws(powers_runner):
-    return run_selected(
-        powers_runner, "Prop_Families seed 20261020 : powerful and powerfree laws"
-    )
 
 
 def run_selected(runner, selection, *, memory_limit=None):
@@ -61,7 +43,3 @@ def selected_test_passes(result):
         assert summary in result.stdout, result.stdout
 
 
-# Justification: compile and exercise the prime/perfect power regression paths.
-@when(parsers.parse('I check the "{kind}" power regression'), target_fixture="result")
-def check_power_regression(powers_runner, kind):
-    return run_selected(powers_runner, f"Compat_Powers : {kind} laws")

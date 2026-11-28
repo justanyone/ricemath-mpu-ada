@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 from pytest_bdd import given, parsers, scenarios, then, when
-from test_bdd_powers import powers_runner, run_selected, selected_test_passes
+from aunit_support import powers_runner, run_selected, selected_test_passes
 
 scenarios("features/prop_support_vec.feature")
 

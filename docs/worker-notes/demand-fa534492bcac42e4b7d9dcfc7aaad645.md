@@ -2,3 +2,4 @@ Resolve the powers modify/delete conflict while retaining the head's deletion.
 Read the project plan and status, then compare base additions with replacement tests.
 Port missing behavior to replacement files and run focused tests plus the declared gate.
 Leave git metadata and generated STATUS.md untouched; the launcher will commit the resolved tree.
+Moved shared runner lookup, verdict checks, and base memory_limit/prlimit addition into tests/aunit_support.py; updated dependent wrappers and kept test_bdd_powers.py deleted.
