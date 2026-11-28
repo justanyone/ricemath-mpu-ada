@@ -11,6 +11,7 @@ with Math_Prime_Util.Sieve;
 
 procedure Bench_Main is
    use Math_Prime_Util;
+   use type U64;
    use Ada.Real_Time;
    use type Primality.Prime_Result;
 
@@ -44,6 +45,8 @@ procedure Bench_Main is
    function Successor (N : U64) return U64 is
      (Sieve.Next_Prime (N).Value);
 
+   procedure Run (W : Workload);
+
    procedure Run (W : Workload) is
       Items : constant Positive :=
         (if Smoke then Positive'Min (Full_Count (W), 4)
@@ -58,6 +61,9 @@ procedure Bench_Main is
       package Seconds_IO is new Ada.Text_IO.Fixed_IO (Duration);
 
       --  A 32-bit LCG, evaluated without overflowing the U64 intermediate.
+      function Draw return U64;
+      procedure Mix (N : U64);
+
       function Draw return U64 is
       begin
          State := (1_664_525 * State + 1_013_904_223) mod 2 ** 32;
