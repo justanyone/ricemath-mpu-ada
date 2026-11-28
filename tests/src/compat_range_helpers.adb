@@ -23,7 +23,6 @@ package body Compat_Range_Helpers is
    use type AUnit.Message_String;
 
    type Helper_Case is new Test_Case with null record;
-   type Helper_Access is access all Helper_Case;
    overriding function Name (T : Helper_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Helper_Case);
 
@@ -33,19 +32,15 @@ package body Compat_Range_Helpers is
    begin
       R := Is_Square_Root (N);
       Root := Sqrtint (N);
-      Assert (R.Defined = (Root * Root = N), "square root defined");
-      if R.Defined then
-         Assert (R.Value = Root, "square root value");
-      end if;
+      Assert (R = (if Root * Root = N then (True, Root)
+                   else (Defined => False)), "square root");
       for K in U64 range 1 .. 8 loop
          Root := Rootint (N, K);
          Power := Powint (Root, K);
          R := Is_Power_Root (N, K);
-         Assert (R.Defined = (Power.Defined and then Power.Value = N),
-                 "power root defined N" & N'Image & " K" & K'Image);
-         if R.Defined then
-            Assert (R.Value = Root, "power root value");
-         end if;
+         Assert (R = (if Power.Defined and then Power.Value = N then
+                        (True, Root) else (Defined => False)),
+                 "power root N" & N'Image & " K" & K'Image);
       end loop;
    end Check_Roots;
 
@@ -57,7 +52,7 @@ package body Compat_Range_Helpers is
         For_Function (Load ("rational"), "farey_len");
       Count : Natural := 0;
       N, Expected : U64;
-      R : Optional_U64;
+      R : Math_Prime_Util.Int.Optional_U64;
       F : Fraction;
       Phi : U64_Vectors.Vector;
       Mu : Sign_Vectors.Vector;
@@ -69,7 +64,6 @@ package body Compat_Range_Helpers is
          (2 ** 32 - 1) ** 2 + 1, U64'Last];
       Range_Inputs : constant array (Positive range <>) of U64 :=
         [0, 1, 2, 2 ** 32 - 1, 2 ** 63 - 1, U64'Last - 20];
-      Elapsed : Duration;
    begin
       Assert (T.Name /= null, "named helper case");
       for C of Rows loop
@@ -127,23 +121,16 @@ package body Compat_Range_Helpers is
       Assert (Is_Power_Root (2 ** 63, 63).Value = 2, "largest exponent");
       Assert (not Is_Power_Root (2 ** 63, 64).Defined, "exponent limit");
       for Low of Range_Inputs loop
-         declare
-            Phi : constant U64_Vectors.Vector :=
-              Euler_Phi_Range (Low, Low + 20);
-            Mu : constant Sign_Vectors.Vector :=
-              Moebius_Range (Low, Low + 20);
-         begin
-            Assert (Natural (Phi.Length) = 21 and then
-                    Natural (Mu.Length) = 21, "inclusive range length");
-            for I in 0 .. 20 loop
-               Assert (Phi.Element (I) = Euler_Phi
-                         (Math_Prime_Util.Int.I128 (Low + U64 (I))),
-                       "range phi agrees with scalar");
-               Assert (Mu.Element (I) = Moebius
-                         (Math_Prime_Util.Int.I128 (Low + U64 (I))),
-                       "range mu agrees with scalar");
-            end loop;
-         end;
+         Phi := Euler_Phi_Range (Low, Low + 20);
+         Mu := Moebius_Range (Low, Low + 20);
+         Assert (Natural (Phi.Length) = 21 and then
+                 Natural (Mu.Length) = 21, "inclusive range length");
+         for I in 0 .. 20 loop
+            Assert (Phi.Element (I) = Euler_Phi (I128 (Low + U64 (I))),
+                    "range phi agrees with scalar");
+            Assert (Mu.Element (I) = Moebius (I128 (Low + U64 (I))),
+                    "range mu agrees with scalar");
+         end loop;
       end loop;
       for I in 1 .. 6 loop
          Raised := False;
@@ -154,10 +141,9 @@ package body Compat_Range_Helpers is
                when 3 => F := Farey_Nth (1_000_001, 0);
                when 4 => F := Farey_Nth (3, 5);
                when 5 =>
-                  Phi := Math_Prime_Util.Arith.Euler_Phi_Range (2, 1);
+                  Phi := Euler_Phi_Range (2, 1);
                when 6 =>
-                  Mu := Math_Prime_Util.Arith.Moebius_Range
-                    (0, 100_000_000);
+                  Mu := Moebius_Range (0, 100_000_000);
             end case;
          exception
             when Ada.Assertions.Assertion_Error => Raised := True;
@@ -166,9 +152,8 @@ package body Compat_Range_Helpers is
                  R.Defined'Image & F.Defined'Image &
                  Phi.Length'Image & Mu.Length'Image);
       end loop;
-      Elapsed := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - Start);
-      Ada.Text_IO.Put_Line ("range helpers seconds=" & Elapsed'Image);
-      Assert (Elapsed < 60.0, "helper unit must run in under 60 seconds");
+      Assert (Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - Start) < 60.0,
+              "helper unit must run in under 60 seconds");
    end All_Helpers;
 
    overriding function Name (T : Helper_Case) return AUnit.Message_String is
@@ -182,9 +167,8 @@ package body Compat_Range_Helpers is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
-      Item : constant Helper_Access := new Helper_Case;
    begin
-      Result.Add_Test (Item);
+      Result.Add_Test (new Helper_Case);
       return Result;
    end Suite;
 end Compat_Range_Helpers;

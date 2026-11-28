@@ -12,11 +12,7 @@ package body Math_Prime_Util.Arith is
    procedure Range_Values
      (Low, High : U64; Phi : Boolean;
       Totients : out U64_Vectors.Vector; Mu : out Sign_Vectors.Vector)
-     with SPARK_Mode => Off;
-
-   procedure Range_Values
-     (Low, High : U64; Phi : Boolean;
-      Totients : out U64_Vectors.Vector; Mu : out Sign_Vectors.Vector)
+     with SPARK_Mode => Off
    is
       Count : constant Natural := Natural (High - Low + 1);
       Remaining : U64_Vectors.Vector;
@@ -25,18 +21,12 @@ package body Math_Prime_Util.Arith is
       Offset, J, R : U64;
       Index : Natural;
    begin
-      Remaining.Set_Length (Ada.Containers.Count_Type (Count));
-      if Phi then
-         Totients.Set_Length (Ada.Containers.Count_Type (Count));
-      else
-         Mu.Set_Length (Ada.Containers.Count_Type (Count));
-      end if;
       for I in 0 .. Count - 1 loop
-         Remaining (I) := Low + U64 (I);
+         Remaining.Append (Low + U64 (I));
          if Phi then
-            Totients (I) := Remaining (I);
+            Totients.Append (Remaining (I));
          else
-            Mu (I) := (if Remaining (I) = 0 then 0 else 1);
+            Mu.Append ((if Remaining (I) = 0 then 0 else 1));
          end if;
       end loop;
       for P of Primes loop

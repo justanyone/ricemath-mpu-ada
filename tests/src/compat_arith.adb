@@ -64,11 +64,11 @@ package body Compat_Arith is
                   if Values.Is_Empty then
                      Actual := To_Unbounded_String ("undef");
                   else
-                     for Value of Values loop
+                     for I in Values.First_Index .. Values.Last_Index loop
                         if I > Values.First_Index then
                            Append (Actual, " ");
                         end if;
-                        Append (Actual, Image (Value));
+                        Append (Actual, Image (Values.Element (I)));
                      end loop;
                   end if;
                end;
@@ -136,10 +136,8 @@ package body Compat_Arith is
                        Euler_Phi_Range (U64 (A), U64 (B));
                   begin
                      for Value of Values loop
-                        if Length (Actual) > 0 then
-                           Append (Actual, " ");
-                        end if;
-                        Append (Actual, Image (Value));
+                        Append (Actual, (if Length (Actual) = 0 then "" else " ")
+                                & Image (Value));
                      end loop;
                   end;
                else
@@ -148,10 +146,8 @@ package body Compat_Arith is
                        Moebius_Range (U64 (A), U64 (B));
                   begin
                      for Value of Values loop
-                        if Length (Actual) > 0 then
-                           Append (Actual, " ");
-                        end if;
-                        Append (Actual, Image (I128 (Value)));
+                        Append (Actual, (if Length (Actual) = 0 then "" else " ")
+                                & Image (I128 (Value)));
                      end loop;
                   end;
                end if;
