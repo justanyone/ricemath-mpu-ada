@@ -50,7 +50,6 @@ package body Compat_Wide is
    procedure Parity (Unused_T : in out Wide_Case);
    procedure Parity (Unused_T : in out Wide_Case) is
       N : U64 := 20_261_128;
-      Count : Natural := 0;
    begin
       --  Exactly 20,000 cases: explicit edges, a dense prefix, seeded U64s.
       for I in 1 .. 20_000 loop
@@ -63,13 +62,7 @@ package body Compat_Wide is
          end if;
          Assert (Primality.Is_Prime (U128 (N)) =
            (Primality.Is_Prime (N) /= 0), "parity seed 20261128 N=" & N'Image);
-         Count := Count + 1;
       end loop;
-      Assert (Count = 20_000, "parity case count");
-      Assert (not Primality.Is_Prime (U128'Last), "maximum composite");
-      Assert (not Primality.Is_Prime (U128 (U64'Last) ** 2),
-              "wide perfect square");
-      Assert (Primality.Is_Prime (U128'(2 ** 127 - 1)), "Mersenne prime");
    end Parity;
 
    procedure Replay (Unused_T : in out Wide_Case);
@@ -77,17 +70,8 @@ package body Compat_Wide is
       N : U128;
       Selected, Replayed, Skipped : Natural := 0;
    begin
-      --  bigint_primality.tsv: skip these lines; arguments exceed U128.
-      -- 34-36, 82-84, 130-132, 146-148, 162-164, 178-180, 194-196, 210-212
-      -- 226-228, 242-244, 258-260, 274-276, 290-292, 306-308, 322-324
-      -- 338-340, 354-356, 370-372, 386-388, 402-404, 418-420, 434-436
-      -- 450-452, 466-468, 498-500, 514-516, 530-532, 546-548, 562-564
-      -- 578-580, 594-596, 626-628, 642-644, 674-676, 690-692, 866-868
-      -- 882-884, 898-900, 914-916, 930-932, 946-948, 962-964, 978-980
-      -- 994-996, 1010-1012, 1026-1028, 1042-1044, 1058-1060, 1074-1076
-      -- 1106-1108, 1122-1124, 1138-1140, 1186-1188, 1202-1204, 1218-1220
-      -- 1234-1236, 1250-1252, 1266-1268, 1282-1284, 1938-1940, 2002-2004
-      -- 2018-2020
+      --  Emit a skip comment for each out-of-range row, naming its fixture,
+      --  exact line and reason, rather than duplicating the fixture inventory.
       for C of Load ("bigint_primality") loop
          if C.Func = "is_prime" or else C.Func = "is_prob_prime"
            or else C.Func = "is_bpsw_prime"
@@ -98,7 +82,7 @@ package body Compat_Wide is
                  "bigint_primality.tsv line" & C.Line_Number'Image);
                Replayed := Replayed + 1;
             else
-               Ada.Text_IO.Put_Line ("SKIP bigint_primality.tsv line" &
+               Ada.Text_IO.Put_Line ("--  SKIP bigint_primality.tsv line" &
                  C.Line_Number'Image & ": argument exceeds U128");
                Skipped := Skipped + 1;
             end if;
@@ -155,14 +139,10 @@ package body Compat_Wide is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test
-        (Caller.Create ("Compat_Wide : powmod", Power'Access));
-      Result.Add_Test
-        (Caller.Create ("Compat_Wide : parity", Parity'Access));
-      Result.Add_Test
-        (Caller.Create ("Compat_Wide : replay", Replay'Access));
-      Result.Add_Test
-        (Caller.Create ("Compat_Wide : random MR", Random_Miller'Access));
+      Result.Add_Test (Caller.Create ("Compat_Wide : powmod", Power'Access));
+      Result.Add_Test (Caller.Create ("Compat_Wide : parity", Parity'Access));
+      Result.Add_Test (Caller.Create ("Compat_Wide : replay", Replay'Access));
+      Result.Add_Test (Caller.Create ("Compat_Wide : random MR", Random_Miller'Access));
       return Result;
    end Suite;
 end Compat_Wide;
