@@ -252,37 +252,28 @@ package body Compat_Big_Arith is
          B : constant BI.Big_Integer := Big_Arg (C, 2);
          O : Optional_Big;
       begin
-         if F = "gcd" then
-            return Image (Ar.Gcd (A, B));
-         elsif F = "lcm" then
-            return Image (Ar.Lcm (A, B));
-         elsif F = "gcdext" then
+         if F = "gcdext" then
             declare
                E : constant Ar.Bezout_Result := Ar.Gcdext (A, B);
             begin
                return Image (E.D) & " " & Image (E.X) & " " & Image (E.Y);
             end;
-         elsif F = "jacobi" then
-            return Image (BI.To_Big_Integer (Ar.Jacobi (A, B)));
-         elsif F = "kronecker" then
-            return Image (BI.To_Big_Integer (Ar.Kronecker (A, B)));
+         elsif F in "gcd" | "lcm" | "jacobi" | "kronecker" then
+            return Image
+              ((if F = "gcd" then Ar.Gcd (A, B)
+                elsif F = "lcm" then Ar.Lcm (A, B)
+                elsif F = "jacobi" then BI.To_Big_Integer (Ar.Jacobi (A, B))
+                else BI.To_Big_Integer (Ar.Kronecker (A, B))));
          elsif F = "invmod" then
             O := Ar.Invmod (A, B);
          else
             declare
                N : constant BI.Big_Integer := Big_Arg (C, 3);
             begin
-               if F = "addmod" then
-                  O := Ar.Addmod (A, B, N);
-               elsif F = "mulmod" then
-                  O := Ar.Mulmod (A, B, N);
-               elsif F = "powmod" then
-                  O := Ar.Powmod (A, B, N);
-               elsif F = "divmod" then
-                  O := Ar.Divmod (A, B, N);
-               else
-                  raise Program_Error with "unknown replay function";
-               end if;
+               O := (if F = "addmod" then Ar.Addmod (A, B, N)
+                     elsif F = "mulmod" then Ar.Mulmod (A, B, N)
+                     elsif F = "powmod" then Ar.Powmod (A, B, N)
+                     else Ar.Divmod (A, B, N));
             end;
          end if;
          return (if O.Defined then Image (O.Value) else "undef");
@@ -461,18 +452,8 @@ package body Compat_Big_Arith is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      declare
-         type Big_Case_Access is access all Big_Case;
-         Item : constant Big_Case_Access := new Big_Case;
-      begin
-         Result.Add_Test (Item);
-      end;
-      declare
-         type Modular_Case_Access is access all Modular_Case;
-         Item : constant Modular_Case_Access := new Modular_Case;
-      begin
-         Result.Add_Test (Item);
-      end;
+      Result.Add_Test (new Big_Case);
+      Result.Add_Test (new Modular_Case);
       return Result;
    end Suite;
 end Compat_Big_Arith;

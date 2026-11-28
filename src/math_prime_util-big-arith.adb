@@ -1,78 +1,35 @@
 package body Math_Prime_Util.Big.Arith is
-   --  util.h: gcd_ui, extended to signed unbounded inputs.
+   --  util.h: gcd_ui; standard bigint GCD with the zero case preserved.
    function Gcd (A, B : BI.Big_Integer) return BI.Big_Integer is
-      X : BI.Big_Integer := abs A;
-      Y : BI.Big_Integer := abs B;
-   begin
-      while Y /= 0 loop
-         declare
-            R : constant BI.Big_Integer := X mod Y;
-         begin
-            X := Y;
-            Y := R;
-         end;
-      end loop;
-      return X;
-   end Gcd;
+     (if A = 0 then abs B elsif B = 0 then abs A
+      else BI.Greatest_Common_Divisor (abs A, abs B));
 
    --  util.c: lcmsafe; unbounded integers cannot overflow.
    function Lcm (A, B : BI.Big_Integer) return BI.Big_Integer is
-   begin
-      if A = 0 or else B = 0 then
-         return BI.To_Big_Integer (0);
-      end if;
-      return abs ((A / Gcd (A, B)) * B);
-   end Lcm;
+     (if A = 0 or else B = 0 then BI.To_Big_Integer (0)
+      else abs ((A / Gcd (A, B)) * B));
 
-   --  util.c: gcdext; PP.pm: gcdext (signed truncating division).
+   --  util.c: gcdext; PP.pm signed, truncating extended Euclid recurrence.
    function Gcdext (A, B : BI.Big_Integer) return Bezout_Result is
-      G : BI.Big_Integer := A;
-      W : BI.Big_Integer := B;
-      X : BI.Big_Integer := BI.To_Big_Integer (1);
-      Y : BI.Big_Integer := BI.To_Big_Integer (0);
-      U : BI.Big_Integer := BI.To_Big_Integer (0);
-      V : BI.Big_Integer := BI.To_Big_Integer (1);
    begin
-      if A = 0 and then B = 0 then
-         return (G, Y, U);
+      if B = 0 then
+         return (abs A, BI.To_Big_Integer
+                   ((if A > 0 then 1 elsif A < 0 then -1 else 0)),
+                 BI.To_Big_Integer (0));
       end if;
-      while W /= 0 loop
-         declare
-            Q : constant BI.Big_Integer := G / W;
-            R : constant BI.Big_Integer := G rem W;
-            Next_X : constant BI.Big_Integer := X - Q * U;
-            Next_Y : constant BI.Big_Integer := Y - Q * V;
-         begin
-            G := W;
-            W := R;
-            X := U;
-            Y := V;
-            U := Next_X;
-            V := Next_Y;
-         end;
-      end loop;
-      if G < 0 then
-         return (-G, -X, -Y);
-      end if;
-      return (G, X, Y);
+      declare
+         E : constant Bezout_Result := Gcdext (B, A rem B);
+      begin
+         return (E.D, E.Y, E.X - (A / B) * E.Y);
+      end;
    end Gcdext;
 
    --  mulmod.h: addmod and mulmod, with PP.pm absolute modulus.
    function Addmod (A, B, N : BI.Big_Integer) return Optional_Big is
-   begin
-      if N = 0 then
-         return Undefined;
-      end if;
-      return (True, (A + B) mod abs N);
-   end Addmod;
+     (if N = 0 then Undefined else (True, (A + B) mod abs N));
 
    function Mulmod (A, B, N : BI.Big_Integer) return Optional_Big is
-   begin
-      if N = 0 then
-         return Undefined;
-      end if;
-      return (True, (A * B) mod abs N);
-   end Mulmod;
+     (if N = 0 then Undefined else (True, (A * B) mod abs N));
 
    --  util.c: modinverse; PP.pm: invmod.
    function Invmod (A, N : BI.Big_Integer) return Optional_Big is
@@ -103,18 +60,15 @@ package body Math_Prime_Util.Big.Arith is
       elsif abs N = 1 then
          return (True, BI.To_Big_Integer (0));
       end if;
-      if K < 0 then
-         declare
-            Inverse : constant Optional_Big := Invmod (A, N);
-         begin
-            if not Inverse.Defined then
-               return Undefined;
-            end if;
-            Base := Inverse.Value;
-         end;
-      else
-         Base := A mod abs N;
-      end if;
+      declare
+         O : constant Optional_Big :=
+           (if K < 0 then Invmod (A, N) else Mulmod (A, Result, N));
+      begin
+         if not O.Defined then
+            return Undefined;
+         end if;
+         Base := O.Value;
+      end;
       while Power > 0 loop
          if Power mod 2 = 1 then
             Result := (Result * Base) mod abs N;
@@ -131,10 +85,8 @@ package body Math_Prime_Util.Big.Arith is
    function Divmod (A, B, N : BI.Big_Integer) return Optional_Big is
       Inverse : constant Optional_Big := Invmod (B, N);
    begin
-      if not Inverse.Defined then
-         return Undefined;
-      end if;
-      return Mulmod (A, Inverse.Value, N);
+      return (if Inverse.Defined then Mulmod (A, Inverse.Value, N)
+              else Undefined);
    end Divmod;
 
    --  PP.pm: kronecker; strip powers of two and apply reciprocity.
