@@ -180,8 +180,8 @@ package body Compat_Real is
          end;
       end loop;
       AUnit.Assertions.Assert
-        (Total = 272 and then Replayed > 0 and then
-         Replayed + Skipped = Total, "real leftover inventory");
+        (Total = 272 and then Replayed = 255 and then Skipped = 17
+         and then Replayed + Skipped = Total, "real leftover inventory");
       Ada.Text_IO.Put_Line
         ("replay compat_real replayed=" &
          Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both) &

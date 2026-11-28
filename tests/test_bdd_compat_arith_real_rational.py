@@ -87,7 +87,10 @@ def accounted(inventories):
             row.split("\t", 1)[0] in FUNCTIONS[unit]
             for row in (ROOT / f"tests/fixtures/{unit}.tsv").read_text().splitlines()
         )
-        assert replayed > 0 and replayed + skipped == total, output
+        assert replayed + skipped == total, output
+        assert (replayed, skipped) == {
+            "arith": (189, 68), "real": (255, 17), "rational": (24, 2),
+        }[unit], output
         assert elapsed < 60
 
 
