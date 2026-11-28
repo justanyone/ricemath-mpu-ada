@@ -28,49 +28,30 @@ package body Math_Prime_Util.Big.Arith is
      (if N = 0 then Undefined else (True, (A * B) mod abs N));
    --  util.c: modinverse; PP.pm: invmod.
    function Invmod (A, N : BI.Big_Integer) return Optional_Big is
+      E : constant Bezout_Result := Gcdext (A, N);
    begin
-      if N = 0 then
-         return Undefined;
-      elsif abs N = 1 then
-         return (True, BI.To_Big_Integer (0));
-      end if;
-      declare
-         E : constant Bezout_Result := Gcdext (A mod abs N, abs N);
-      begin
-         if E.D /= 1 then
-            return Undefined;
-         end if;
-         return (True, E.X mod abs N);
-      end;
+      return (if N = 0 or else E.D /= 1 then Undefined
+              else (True, E.X mod abs N));
    end Invmod;
    --  mulmod.h: powmod, with PP.pm negative-exponent behavior.
    function Powmod (A, K, N : BI.Big_Integer) return Optional_Big is
+      O : constant Optional_Big :=
+        (if K < 0 then Invmod (A, N)
+         else Mulmod (A, BI.To_Big_Integer (1), N));
       Base : BI.Big_Integer;
       Power : BI.Big_Integer := abs K;
       Result : BI.Big_Integer := BI.To_Big_Integer (1);
    begin
-      if N = 0 then
-         return Undefined;
-      elsif abs N = 1 then
-         return (True, BI.To_Big_Integer (0));
+      if not O.Defined or else abs N = 1 then
+         return O;
       end if;
-      declare
-         O : constant Optional_Big :=
-           (if K < 0 then Invmod (A, N) else Mulmod (A, Result, N));
-      begin
-         if not O.Defined then
-            return Undefined;
-         end if;
-         Base := O.Value;
-      end;
+      Base := O.Value;
       while Power > 0 loop
          if Power mod 2 = 1 then
             Result := (Result * Base) mod abs N;
          end if;
          Power := Power / 2;
-         if Power > 0 then
-            Base := (Base * Base) mod abs N;
-         end if;
+         Base := (Base * Base) mod abs N;
       end loop;
       return (True, Result);
    end Powmod;

@@ -8,8 +8,6 @@ from pytest_bdd import given, scenarios, then, when
 scenarios("features/big_arith_modular.feature")
 # Justification: register the existing foundation Given steps without duplicating them.
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
-given("the Big foundation sources", target_fixture="sources")(foundation.sources)
-
 
 # Justification: reuse the foundation runner with this family's name filter.
 def run_modular(runner):
@@ -19,7 +17,6 @@ def run_modular(runner):
         timeout=59, check=False,
     )
 
-
 when("the Big modular suite runs", target_fixture="completed")(run_modular)
 
 def check_replay(completed):
@@ -27,7 +24,6 @@ def check_replay(completed):
     for family, count in (("modular", 130), ("euclidean", 105),
                           ("symbols", 94), ("arith", 329)):
         assert f"replay big-{family} replayed={count} skipped=0" in output
-
 
 # Justification: checked Ada tests cover the API, every fixture and signed edges.
 for step in (
@@ -39,12 +35,10 @@ for step in (
 ):
     then(step)(check_replay)
 
-
 # Justification: reuse helper regression checks for the importing suite.
 def integration(completed, runner):
     foundation.assert_passed(completed)
     foundation.accounting(foundation.run_foundation(runner))
-
 
 then("modular tests and existing foundation helpers pass within one minute")(integration)
 
@@ -55,7 +49,6 @@ def modular_backend():
          "src/math_prime_util-big-arith.adb", "alire.toml", "tests/alire.toml"],
         cwd=foundation.ROOT, capture_output=True, text=True, timeout=5, check=False,
     )
-
 
 when("the modular backend scope is inspected", target_fixture="backend")(modular_backend)
 
