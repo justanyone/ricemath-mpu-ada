@@ -3,7 +3,6 @@ with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with AUnit.Assertions;
 
 package body Big_Fixture_Support is
    use Ada.Strings.Unbounded;
@@ -43,7 +42,7 @@ package body Big_Fixture_Support is
         (if C.Error then "ERROR" elsif C.Undef then "undef"
          else To_String (C.Result));
    begin
-      AUnit.Assertions.Assert
+      Ada.Assertions.Assert
         (Actual = Expected,
          File & ":" & Ada.Strings.Fixed.Trim
            (C.Line_Number'Image, Ada.Strings.Both) & " " &
@@ -67,7 +66,7 @@ package body Big_Fixture_Support is
       Ada.Text_IO.Put_Line
         ("replay " & Unit & " replayed=" & Img (Replayed) &
          " skipped=" & Img (Skipped));
-      AUnit.Assertions.Assert
+      Ada.Assertions.Assert
         (Replayed <= Expected and then Skipped = Expected - Replayed,
          Unit & ": incomplete replay accounting");
    end Report;

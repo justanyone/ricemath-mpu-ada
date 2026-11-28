@@ -102,7 +102,8 @@ package body Compat_Big_Arith is
    begin
       Assert (T.Name /= null, "named Big boundaries");
       for N of Values loop
-         Assert (Fits_U64 (N) = (N >= 0 and then N < BI.To_Big_Integer (2) ** 64),
+         Assert (Fits_U64 (N) =
+                   (N >= 0 and then N < BI.To_Big_Integer (2) ** 64),
                  "U64 range " & Image (N));
          Assert (Fits_U128 (N) =
                    (N >= 0 and then N < BI.To_Big_Integer (2) ** 128),
@@ -191,9 +192,10 @@ package body Compat_Big_Arith is
          Check_Row ("bigint_arith.tsv", C, "wrong");
          Assert (False, "mismatch accepted");
       exception
-         when E : AUnit.Assertions.Assertion_Error =>
+         when E : Ada.Assertions.Assertion_Error =>
             declare
-               Message : constant String := Ada.Exceptions.Exception_Message (E);
+               Message : constant String :=
+                 Ada.Exceptions.Exception_Message (E);
             begin
                Assert (Ada.Strings.Fixed.Index
                          (Message, "bigint_arith.tsv:42 parent_helper") > 0,
@@ -221,7 +223,7 @@ package body Compat_Big_Arith is
          begin
             Report ("big-foundation-invalid", Replayed, Skipped, Expected);
          exception
-            when AUnit.Assertions.Assertion_Error => return;
+            when Ada.Assertions.Assertion_Error => return;
          end;
          Assert (False, "invalid accounting accepted");
       end Reject;
@@ -242,16 +244,23 @@ package body Compat_Big_Arith is
    overriding procedure Register_Tests (T : in out Big_Case) is
    begin
       Registration.Register_Routine (T, Decimal'Access, "decimal parsing");
-      Registration.Register_Routine (T, Boundaries'Access, "native boundaries");
+      Registration.Register_Routine
+        (T, Boundaries'Access, "native boundaries");
       Registration.Register_Routine (T, Helpers'Access, "fixture helpers");
-      Registration.Register_Routine (T, Accounting'Access, "replay accounting");
+      Registration.Register_Routine
+        (T, Accounting'Access, "replay accounting");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Big_Case);
+      declare
+         type Big_Case_Access is access all Big_Case;
+         Item : constant Big_Case_Access := new Big_Case;
+      begin
+         Result.Add_Test (Item);
+      end;
       return Result;
    end Suite;
 end Compat_Big_Arith;
