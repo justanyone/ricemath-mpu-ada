@@ -3,7 +3,7 @@
 import subprocess
 
 import test_bdd_big_foundation as foundation
-from pytest_bdd import given, scenarios, then, when
+from test_bdd_big_foundation import given, scenarios, then, when
 
 scenarios("features/big_arith_modular.feature")
 # Justification: register the existing foundation Given steps without duplicating them.
