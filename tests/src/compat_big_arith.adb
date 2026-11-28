@@ -373,8 +373,8 @@ package body Compat_Big_Arith is
                        "extended GCD identity");
                Assert (L >= 0 and then L * D = abs (A * B),
                        "LCM product identity");
-               Assert (Ar.Gcd (-B, -A) = D, "GCD sign and symmetry");
-               if A = 0 or B = 0 then
+               Assert (Ar.Gcd (-B, -A) = D, "GCD sign and then symmetry");
+               if A = 0 or else B = 0 then
                   Assert (L = 0, "zero LCM");
                end if;
             end;
@@ -383,7 +383,7 @@ package body Compat_Big_Arith is
       declare
          E : constant Ar.Bezout_Result := Ar.Gcdext (Value ("0"), Value ("0"));
       begin
-         Assert (E.D = 0 and E.X = 0 and E.Y = 0, "zero Bezout result");
+         Assert (E.D = 0 and then E.X = 0 and then E.Y = 0, "zero Bezout result");
       end;
    end Euclidean_Edges;
 
@@ -403,14 +403,14 @@ package body Compat_Big_Arith is
       end Reject;
    begin
       Assert (T.Name /= null, "named symbol edges");
-      Assert (K (0, 0) = 0 and K (1, 0) = 1 and K (-1, 0) = 1,
+      Assert (K (0, 0) = 0 and then K (1, 0) = 1 and then K (-1, 0) = 1,
               "zero denominator");
-      Assert (K (0, 1) = 1 and K (0, -1) = 1 and K (0, 3) = 0,
+      Assert (K (0, 1) = 1 and then K (0, -1) = 1 and then K (0, 3) = 0,
               "zero numerator");
-      Assert (K (-3, -1) = -1 and K (3, -1) = 1, "negative unit");
-      Assert (K (2, 2) = 0 and K (3, 2) = -1 and K (5, 2) = -1
-              and K (7, 2) = 1 and K (3, 4) = 1, "even denominator");
-      Assert (K (-1, 3) = -1 and K (-1, 5) = 1, "negative numerator");
+      Assert (K (-3, -1) = -1 and then K (3, -1) = 1, "negative unit");
+      Assert (K (2, 2) = 0 and then K (3, 2) = -1 and then K (5, 2) = -1
+              and then K (7, 2) = 1 and then K (3, 4) = 1, "even denominator");
+      Assert (K (-1, 3) = -1 and then K (-1, 5) = 1, "negative numerator");
       for A in -16 .. 16 loop
          for B in 0 .. 8 loop
             Assert (Ar.Jacobi (BI.To_Big_Integer (A),

@@ -8,12 +8,12 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    --  Greatest common divisor of signed integers; Gcd (0, 0) = 0.
    function Gcd (A, B : BI.Big_Integer) return BI.Big_Integer
      with Post => Gcd'Result >= 0 and then
-       (if Gcd'Result = 0 then A = 0 and B = 0
-        else A mod Gcd'Result = 0 and B mod Gcd'Result = 0);
+       (if Gcd'Result = 0 then A = 0 and then B = 0
+        else A mod Gcd'Result = 0 and then B mod Gcd'Result = 0);
    --  Nonnegative least common multiple; zero if either input is zero.
    function Lcm (A, B : BI.Big_Integer) return BI.Big_Integer
      with Post => Lcm'Result >= 0 and then
-       (if A = 0 or B = 0 then Lcm'Result = 0
+       (if A = 0 or else B = 0 then Lcm'Result = 0
         else Lcm'Result * Gcd (A, B) = abs (A * B));
    --  Extended Euclid, including signed and zero inputs; no errors.
    function Gcdext (A, B : BI.Big_Integer) return Bezout_Result
@@ -24,12 +24,12 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    function Addmod (A, B, N : BI.Big_Integer) return Optional_Big
      with Post => Addmod'Result.Defined = (N /= 0) and then
        (if Addmod'Result.Defined then
-          Addmod'Result.Value >= 0 and Addmod'Result.Value < abs N);
+          Addmod'Result.Value >= 0 and then Addmod'Result.Value < abs N);
    --  A*B modulo |N|; undefined when N is zero; no errors.
    function Mulmod (A, B, N : BI.Big_Integer) return Optional_Big
      with Post => Mulmod'Result.Defined = (N /= 0) and then
        (if Mulmod'Result.Defined then
-          Mulmod'Result.Value >= 0 and Mulmod'Result.Value < abs N);
+          Mulmod'Result.Value >= 0 and then Mulmod'Result.Value < abs N);
    --  A**K modulo |N|. Negative K uses the inverse; 0**0 = 1.
    --  Undefined for N = 0 or a missing inverse; modulus one returns zero.
    function Powmod (A, K, N : BI.Big_Integer) return Optional_Big

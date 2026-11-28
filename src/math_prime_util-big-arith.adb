@@ -18,7 +18,7 @@ package body Math_Prime_Util.Big.Arith is
    --  util.c: lcmsafe; unbounded integers cannot overflow.
    function Lcm (A, B : BI.Big_Integer) return BI.Big_Integer is
    begin
-      if A = 0 or B = 0 then
+      if A = 0 or else B = 0 then
          return BI.To_Big_Integer (0);
       end if;
       return abs ((A / Gcd (A, B)) * B);
@@ -33,7 +33,7 @@ package body Math_Prime_Util.Big.Arith is
       U : BI.Big_Integer := BI.To_Big_Integer (0);
       V : BI.Big_Integer := BI.To_Big_Integer (1);
    begin
-      if A = 0 and B = 0 then
+      if A = 0 and then B = 0 then
          return (G, Y, U);
       end if;
       while W /= 0 loop
@@ -157,7 +157,7 @@ package body Math_Prime_Util.Big.Arith is
             return 0;
          end if;
          Y := Y / 2;
-         if X mod 8 = 3 or X mod 8 = 5 then
+         if X mod 8 = 3 or else X mod 8 = 5 then
             Sign := -Sign;
          end if;
       end loop;
@@ -165,11 +165,11 @@ package body Math_Prime_Util.Big.Arith is
       while X /= 0 loop
          while X mod 2 = 0 loop
             X := X / 2;
-            if Y mod 8 = 3 or Y mod 8 = 5 then
+            if Y mod 8 = 3 or else Y mod 8 = 5 then
                Sign := -Sign;
             end if;
          end loop;
-         if X mod 4 = 3 and Y mod 4 = 3 then
+         if X mod 4 = 3 and then Y mod 4 = 3 then
             Sign := -Sign;
          end if;
          declare
