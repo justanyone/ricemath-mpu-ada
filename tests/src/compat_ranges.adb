@@ -147,6 +147,11 @@ package body Compat_Ranges is
       Assert (V.Defined and then V.Value = 5_109_839,
               "budgeted exact semiprime witness");
       Assert (To_Duration (Clock - Start) < 5.0, "semiprime budget");
+      --  Its 70_324-integer bound window spans three 32_768 segments.
+      --  Independent nth/count fixtures agree at this index and value.
+      V := Nth_Ramanujan_Prime (5_964_377);
+      Assert (V.Defined and then V.Value = 225_792_607,
+              "Noe state crosses segment boundaries");
       Assert (not Nth_Semiprime (0).Defined, "zero index");
       Assert (not Nth_Ramanujan_Prime_Approx (0).Defined, "zero estimate");
    end Boundaries;

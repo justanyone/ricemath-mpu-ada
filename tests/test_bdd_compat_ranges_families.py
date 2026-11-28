@@ -1,5 +1,6 @@
 """Range audit checks and bridge to checked Ada replay; build tests/ first."""
 
+import resource
 import subprocess
 from pathlib import Path
 
@@ -24,10 +25,15 @@ def runner():
     return built_runner("powers_runner")
 
 
+def limit_memory():
+    resource.setrlimit(resource.RLIMIT_AS, (2_000_000_000, 2_000_000_000))
+
+
 def run_suite(runner, name):
     return subprocess.run(
         ["nice", "-n", "10", str(runner), name], cwd=ROOT / "tests",
         capture_output=True, text=True, timeout=59, check=False,
+        preexec_fn=limit_memory,
     )
 
 
@@ -109,7 +115,7 @@ def inspect_algorithms(sources):
     _, body = sources
     window = body[body.index("   function Index_Range ("):
                   body.index("   function Nth_Ramanujan_Prime (N")]
-    assert "U64'Min (Stop - Low, 999_999)" in window
+    assert "U64'Min (Stop - Low, 32_767)" in window
     assert "Prime_Sieve.Primes (Low, High)" in window
     assert "Prime_Sieve.Primes ((Low + 1) / 2, High / 2)" in window
     assert "Prime_Sieve.Primes (Start, Stop)" not in window

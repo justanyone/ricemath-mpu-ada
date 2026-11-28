@@ -1742,7 +1742,7 @@ package body Math_Prime_Util.Families is
          High : U64;
       begin
          loop
-            High := Low + U64'Min (Stop - Low, 999_999);
+            High := Low + U64'Min (Stop - Low, 32_767);
             declare
                Half : constant Vector :=
                  Prime_Sieve.Primes ((Low + 1) / 2, High / 2);
