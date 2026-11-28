@@ -54,15 +54,13 @@ package body Compat_Modular is
       return True;
    end Signed_Input;
 
-   --  Given every basic modular fixture, when evaluated in its supported
-   --  integer tier, then the optional result matches the oracle exactly.
    procedure Check_Basic (T : in out Test_Case'Class) is
       use type U128;
       use Math_Prime_Util.Int;
       A : array (1 .. 4) of U128 := [others => 0];
       Negative : array (1 .. 4) of Boolean := [others => False];
       Native, Fits : Boolean;
-      Replayed, Skipped, Total : Natural := 0;
+      Replayed, Skipped : Natural := 0;
       R : Int.Optional_U64;
       W : U128;
       Current_Last : Positive := 1;
@@ -83,7 +81,6 @@ package body Compat_Modular is
               "muladdmod" | "mulsubmod" | "negmod" | "invmod"
             then
                Current_Last := Last;
-               Total := Total + 1;
                Native := True;
                Fits := True;
                for I in 1 .. Last loop
@@ -97,10 +94,9 @@ package body Compat_Modular is
                      Native := Native and then A (I) <= U128 (U64'Last);
                   end;
                end loop;
-               --  Big_Modular_Only (550): modular.tsv:33429,39874,
-               --  39878..39885; 33763..38749 every 56 lines, offsets 0..2;
-               --  38754..39307 every 7 lines, offsets 0..2;
-               --  39363..39867 every 56 lines, offsets 0..2.
+               --  Big_Modular_Only (550), modular.tsv:33429,39874,39878..85;
+               --  33763..38749 and 39363..39867 stride 56, offsets 0..2;
+               --  38754..39307 stride 7, offsets 0..2.
                --  Above U128, or above U64 without a wide form: owned by
                --  MPUADA-BIG-MODULAR-AND-MODHELPERS; signed inputs reduced.
                if not Fits or else (not Native and then F not in
@@ -150,7 +146,7 @@ package body Compat_Modular is
         ("replay compat_modular replayed=" & Image (U64 (Replayed)) &
          " skipped=" & Image (U64 (Skipped)));
       AUnit.Assertions.Assert
-        (Replayed + Skipped = Total and then Total = 5_705,
+        (Replayed + Skipped = 5_705,
          "basic modular fixture accounting");
    end Check_Basic;
 

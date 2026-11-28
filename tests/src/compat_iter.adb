@@ -90,13 +90,9 @@ package body Compat_Iter is
                                                           & ":");
       begin
          if Is_Aggregate then
-            Scalar (Value, Context);
-            if Name in "forfactored_sum_vecsum" | "forsquarefree_sum_vecsum"
-            then
-               for V of Factors loop
-                  Scalar (V, Context);
-               end loop;
-            end if;
+            Push (Image (Value + (if Name in "forfactored_sum_vecsum" |
+              "forsquarefree_sum_vecsum" then Factors'Reduce ("+", 0)
+              else 0)), Context);
             return;
          end if;
          for I in Factors'Range loop
@@ -114,7 +110,6 @@ package body Compat_Iter is
       end Divisor;
       procedure Prime (V : U64; Context : in out Loop_Context) is
       begin
-         Push ("0", Context);
          Math_Prime_Util.Iter.Ranges.Fordivisors
            (6486480 * (V - 1), Divisor'Access);
       end Prime;
@@ -209,13 +204,9 @@ package body Compat_Iter is
             if Name = "forprimes_nested_divisors_count" then
                Forprimes (A, Prime'Access);
             elsif Func = "forsquarefree" then
-               if Natural (C.Args.Length) = 1 then
-                  Math_Prime_Util.Iter.Ranges.Forsquarefree
-                    (A, Factored'Access);
-               else
-                  Math_Prime_Util.Iter.Ranges.Forsquarefree
-                    (A, B, Factored'Access);
-               end if;
+               Math_Prime_Util.Iter.Ranges.Forsquarefree
+                 ((if Natural (C.Args.Length) = 1 then 1 else A),
+                  B, Factored'Access);
             elsif Func = "forsquarefreeint" then
                Math_Prime_Util.Iter.Ranges.Forsquarefreeint
                  (A, B, Scalar'Access);

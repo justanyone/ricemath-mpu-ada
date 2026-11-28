@@ -74,7 +74,7 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
             procedure Cipher is
                --  t/35-cipher.t plaintext as its UTF-8 byte string.
                Plain : constant Byte_Array := Decode
-                 "4e6f772049e280996d206e6f7420676f6e6e61206d616b65206120" &
+                 ("4e6f772049e280996d206e6f7420676f6e6e61206d616b65206120" &
                  "6c6f74206f66206578747261766167616e7420636c61696d732066" &
                  "6f722074686973206c6974746c65206d616368696e652e20537572" &
                  "652c206974e280996c6c206368616e676520796f75722077686f6c" &
@@ -96,9 +96,9 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                end if;
             end Cipher;
          begin
-            --  Selection_Task: random.tsv randperm (238), shuffle (98),
-            --  vecsample (112), random_strong_prime (84), and
-            --  random_factored_integer (126): 658 rows belong to
+            --  Selection_Task: random.tsv randperm=238, shuffle=98,
+            --  vecsample=112, random_strong_prime=84,
+            --  random_factored_integer=126 (658 rows) are owned by
             --  MPUADA-RANDOM-SELECTIONS-STRONG-PRIMES-AND-CERTS.
             if F in "randperm" | "shuffle" | "vecsample" |
               "random_strong_prime" | "random_factored_integer"
