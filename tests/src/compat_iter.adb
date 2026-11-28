@@ -229,7 +229,7 @@ package body Compat_Iter is
                  4 else A), B, Scalar'Access);
             elsif Base = "forfactored" then
                Forfactored ((if Natural (C.Args.Length) = 1 then
-                 2 else A), B, Factored'Access);
+                 1 else A), B, Factored'Access);
             elsif Base = "forpart" then
                Forpart (Natural (A), Tuple'Access, Options);
             elsif Base = "forcomp" then
