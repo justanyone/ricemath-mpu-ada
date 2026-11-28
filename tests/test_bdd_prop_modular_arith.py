@@ -15,13 +15,18 @@ ROOT = Path(__file__).resolve().parents[1]
 def checked_run():
     env = os.environ.copy()
     env.pop("MPUADA_PROP_CASES", None)
-    result = subprocess.run(
-        ["nice", "-n", "10", "./bin/test_runner"], cwd=ROOT / "tests",
-        env=env, capture_output=True, text=True, timeout=59, check=True,
-    )
-    assert "Failed Assertions: 0" in result.stdout, result.stdout
-    assert "Unexpected Errors: 0" in result.stdout, result.stdout
-    return result.stdout
+    output = ""
+    for family in ("Modular", "Arith"):
+        result = subprocess.run(
+            ["nice", "-n", "10", "./bin/test_runner", f"Prop_{family}"],
+            cwd=ROOT / "tests", env=env, capture_output=True, text=True,
+            timeout=25, check=True,
+        )
+        assert "Successful Tests:  9" in result.stdout, result.stdout
+        assert "Failed Assertions: 0" in result.stdout, result.stdout
+        assert "Unexpected Errors: 0" in result.stdout, result.stdout
+        output += result.stdout
+    return output
 
 
 # Justification: one bounded native run supplies all six acceptance scenarios.
