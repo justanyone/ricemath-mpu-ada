@@ -10,3 +10,6 @@ Started focused checked build/run for Compat_Wide; library builds already pass. 
 Focused run and declared gate are in progress. The system Python lacks pytest-bdd and gnatprove is absent from PATH; Ada tests remain the executable validation available here.
 The focused tests are compiled; gate development build is green and release build is running. Added explicit documentation for the MPU Lucas parameter exhaustion exception.
 Reviewed wide arithmetic boundaries: N=U128 Last is rejected before N+1; Lucas halving avoids A+N overflow; random shared inputs delegate unchanged. Builds are linking the complete caller suite.
+All four focused Compat_Wide tests pass (each under 0.1 seconds): Powmod, exactly 20,000 parity cases, 198 replay/186 skips, and random MR outcome/stream parity. Gate development and release builds pass; final checked caller build is running.
+Port sources: reference/mpu/factor128.c mont_powmod128_u128, miller_rabin128, select_extra_strong_parameters128, is_extra_strong_lucas128, is_bpsw128; reference/mpu/random_prime.c is_mr_random.
+Focused checks are green; validating the separate native random runner as an importing caller while the complete gate finishes. BDD module syntax is valid, but pytest-bdd execution is unavailable offline on this host.
