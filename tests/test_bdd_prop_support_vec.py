@@ -7,13 +7,11 @@ from pathlib import Path
 
 import pytest
 
-bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
-from test_bdd_powers import run_selected, selected_test_passes
+pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+from pytest_bdd import parsers, scenarios, then, when
+from test_bdd_powers import powers_runner, run_selected, selected_test_passes
 
-# Reuse the generated step fixtures as well as their Python implementations.
-pytest_plugins = ("test_bdd_powers",)
-
-bdd.scenarios("features/prop_support_vec.feature")
+scenarios("features/prop_support_vec.feature")
 
 
 def vector_check(runner, name):
@@ -21,13 +19,13 @@ def vector_check(runner, name):
 
 
 # Justification: reuse the native bridge for the shared generator's self-checks.
-@bdd.when(bdd.parsers.parse("the vector check {name} runs"), target_fixture="result")
 def run_vector_check(powers_runner, name):
     return vector_check(powers_runner, name)
 
+when(parsers.parse("the vector check {name} runs"), target_fixture="result")(run_vector_check)
+
 
 # Justification: verify environment parsing in isolated processes without global state.
-@bdd.when("case counts and assertion diagnostics are checked", target_fixture="counts")
 def check_counts(powers_runner):
     results = []
     for setting, expected in (
@@ -61,50 +59,56 @@ def check_counts(powers_runner):
         results.append((result, expected))
     return results
 
+when("case counts and assertion diagnostics are checked", target_fixture="counts")(check_counts)
+
 
 # Justification: assert both actual case-count values and caught AUnit diagnostics.
-@bdd.then("each case count and diagnostic check passes")
 def counts_pass(counts):
     for result, expected in counts:
         selected_test_passes(result)
         assert f"property cases {expected}\n" in result.stdout
 
+then("each case count and diagnostic check passes")(counts_pass)
+
 
 # Justification: select each set operation and standard-sort comparison separately.
-@bdd.when("the vector reference laws run", target_fixture="results")
 def reference_laws(powers_runner):
     return [
         vector_check(powers_runner, name)
         for name in ("union", "intersection", "minus", "delta", "sort")
     ]
 
+when("the vector reference laws run", target_fixture="results")(reference_laws)
+
 
 # Justification: expose empty, overflow, slice and predicate checks in one scenario.
-@bdd.when("the vector boundary laws run", target_fixture="results")
 def boundary_laws(powers_runner):
     return [
         vector_check(powers_runner, name)
         for name in ("boundaries", "windows", "predicates")
     ]
 
+when("the vector boundary laws run", target_fixture="results")(boundary_laws)
+
 
 # Justification: validate every selected native law using the shared summary checks.
-@bdd.then("all selected vector laws pass")
 def laws_pass(results):
     for result in results:
         selected_test_passes(result)
 
+then("all selected vector laws pass")(laws_pass)
+
 
 # Justification: time suite discovery and all ten registrations as one bounded run.
-@bdd.when("the vector suite runs", target_fixture="suite_result")
 def vector_suite(powers_runner):
     start = time.monotonic()
     result = run_selected(powers_runner, "Prop_Vec seed 20261020")
     return result, time.monotonic() - start
 
+when("the vector suite runs", target_fixture="suite_result")(vector_suite)
+
 
 # Justification: observe discovery of eight vector laws and two support checks.
-@bdd.then("eight vector laws and support checks pass within one minute")
 def suite_passes(suite_result):
     result, elapsed = suite_result
     assert elapsed < 60
@@ -133,3 +137,5 @@ def suite_passes(suite_result):
     registration = (root / "tests/src/all_suites.adb").read_text()
     assert registration.count("with Prop_Vec;") == 1
     assert registration.count("Result.Add_Test (Prop_Vec.Suite);") == 1
+
+then("eight vector laws and support checks pass within one minute")(suite_passes)
