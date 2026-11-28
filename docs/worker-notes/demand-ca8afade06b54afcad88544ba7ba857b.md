@@ -18,3 +18,4 @@ Container reference linking required explicit Element access in tests; replaced 
 Corrected test build passed without warnings in the new unit; farey_len replay reports 31 rows and zero skips. Full suite and gate running.
 Both library profiles and tests build passed in the gate. Added a monotonic-clock assertion that the complete new helper unit finishes under 60 seconds.
 - 2026-11-28T20:00:24Z launcher: no commit for 60 s; 556 s elapsed. Files changed so far: docs/worker-notes/demand-ca8afade06b54afcad88544ba7ba857b.md, src/math_prime_util-arith.adb, src/math_prime_util-arith.ads, src/math_prime_util-int.adb, src/math_prime_util-int.ads, src/math_prime_util-rational.adb, src/math_prime_util-rational.ads, tests/src/all_suites.adb, tests/src/compat_arith.adb, tests/src/compat_range_helpers.adb, tests/src/compat_range_helpers.ads.
+Full-suite verification continues; final gate is running with the helper runtime assertion enabled.
