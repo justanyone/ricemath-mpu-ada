@@ -138,7 +138,8 @@ package body Compat_Modular is
                --  39279..39281, 39286..39288, 39293..39295, 39300..39302,
                --  39307..39309, 39363..39365, 39419..39421, 39475..39477,
                --  39531..39533, 39587..39589, 39643..39645, 39699..39701,
-               --  39755..39757, 39811..39813, 39867..39869, 39874, 39878..39885.
+               --  39755..39757, 39811..39813, 39867..39869, 39874,
+               --  39878..39885.
                --  Big_Modular_Only: modular.tsv rows with magnitude above
                --  U128, or above U64 for powmod/muladdmod/mulsubmod/negmod/
                --  invmod, require MPUADA-BIG-MODULAR-AND-MODHELPERS.

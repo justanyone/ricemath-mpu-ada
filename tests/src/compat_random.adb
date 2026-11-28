@@ -111,7 +111,8 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                      declare
                         --  t/35-cipher.t plaintext as its UTF-8 byte string.
                         Plain : constant Byte_Array := Decode
-                          ("4e6f772049e280996d206e6f7420676f6e6e61206d616b652061206c6f74206f" &
+                          ("4e6f772049e280996d206e6f7420676f6e6e6120" &
+                           "6d616b652061206c6f74206f" &
                           "66206578747261766167616e7420636c61696d73" &
                           "20666f722074686973206c69" &
                           "74746c65206d616368696e652e20537572652c20" &
