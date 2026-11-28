@@ -32,10 +32,22 @@ package Math_Prime_Util.Proving with SPARK_Mode => On is
    --  composites return 0 and empty text.
    function Is_Provable_Prime_With_Cert (N : U64) return Certified_Result
      with Post => Is_Provable_Prime_With_Cert'Result.Result in 0 | 2;
+   --  Verification outcome: a valid proof, a failed proof, invalid syntax,
+   --  or a proof kind/integer outside the native implementation.
+   type Verify_Status is (Proven, Not_Proven, Malformed, Unsupported);
+
+   --  Check one decimal MPU 1.0 Small or BLS5 proof. Invalid syntax is
+   --  Malformed; unimplemented kinds and integers above U64 are Unsupported.
+   --  Understood proofs return Proven or Not_Proven. No parsing errors escape.
+   function Verify_Prime_Status (Certificate : String) return Verify_Status
+     with Pre => True,
+          Post => (if Certificate'Length = 0 then
+                     Verify_Prime_Status'Result = Malformed);
+
    --  Check a decimal MPU 1.0 certificate containing one Small or BLS5
    --  proof for a U64 candidate. Malformed, unsupported, or non-native
    --  certificates return False; no parsing exceptions are propagated.
    function Verify_Prime (Certificate : String) return Boolean
-     with Pre => Certificate'Last < Integer'Last,
+     with Pre => True,
           Post => (if Certificate'Length = 0 then not Verify_Prime'Result);
 end Math_Prime_Util.Proving;
