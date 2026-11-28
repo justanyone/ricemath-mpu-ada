@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Text_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -16,6 +17,7 @@ package body Compat_Rational is
    use Math_Prime_Util.Rational;
    use type I128;
    use type U64;
+   use type AUnit.Message_String;
 
    type Rational_Case is new Test_Case with null record;
    overriding function Name (T : Rational_Case) return AUnit.Message_String;
@@ -224,6 +226,62 @@ package body Compat_Rational is
       end loop;
    end Replay;
 
+   procedure Leftovers (T : in out Test_Case'Class) is
+      Cases : constant Case_Vectors.Vector :=
+        For_Function (Load ("rational"), "convergents_list");
+      Replayed, Skipped : Natural := 0;
+   begin
+      AUnit.Assertions.Assert
+        (T.Name /= null, "named rational leftovers");
+      for C of Cases loop
+         declare
+            Terms : Coefficients (1 .. Natural (C.Args.Length));
+            Actual : Unbounded_String;
+            Wide : Boolean := False;
+            Context : constant String := "rational.tsv line" &
+              C.Line_Number'Image & " convergents_list";
+         begin
+            --  Convergents_Bigint: rational.tsv:859,865 have native
+            --  denominator/result overflow; replay belongs to bigint tier.
+            for I in Terms'Range loop
+               Terms (I) := I128'Value (To_String (C.Args (I)));
+               if abs Terms (I) > I128 (U64'Last) then
+                  Wide := True;
+               end if;
+            end loop;
+            if C.Line_Number = 865 then
+               Wide := True;
+            end if;
+            if Wide then
+               Skipped := Skipped + 1;
+            else
+               begin
+                  for F of Convergents (Terms) loop
+                     if not F.Defined then
+                        Actual := To_Unbounded_String ("ERROR");
+                        exit;
+                     end if;
+                     Append (Actual, F);
+                  end loop;
+               exception
+                  when Constraint_Error | Ada.Assertions.Assertion_Error =>
+                     Actual := To_Unbounded_String ("ERROR");
+               end;
+               AUnit.Assertions.Assert (Actual = C.Result,
+                 Context & " got " & To_String (Actual));
+               Replayed := Replayed + 1;
+            end if;
+         end;
+      end loop;
+      AUnit.Assertions.Assert
+        (Replayed = 24 and then Skipped = 2 and then
+         Replayed + Skipped = Natural (Cases.Length),
+         "rational leftover inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_rational replayed=" & Image (I128 (Replayed)) &
+         " skipped=" & Image (I128 (Skipped)));
+   end Leftovers;
+
    procedure Test_Contfrac (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -316,6 +374,8 @@ package body Compat_Rational is
 
    overriding procedure Register_Tests (T : in out Rational_Case) is
    begin
+      Registration.Register_Routine
+        (T, Leftovers'Access, "leftover inventory");
       Registration.Register_Routine
         (T, Test_Contfrac'Access, "contfrac");
       Registration.Register_Routine
