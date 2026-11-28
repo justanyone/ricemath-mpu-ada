@@ -1,6 +1,5 @@
 with Interfaces;
 with Math_Prime_Util.Count;
-with Math_Prime_Util.Factor;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
 
@@ -10,6 +9,124 @@ package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
    function Prime (N : U64) return Boolean is
      (Primality.Is_Prime (N) = 2);
 
+   procedure Shuffle (G : in out Generator; Values : in out Element_Array) is
+      Offset : U64;
+      J : Natural;
+      V : Element_Type;
+   begin
+      for I in Values'First .. Values'Last - 1 loop
+         Urandomm (G, U64 (Values'Last - I) + 1, Offset);
+         J := I + Natural (Offset);
+         V := Values (J);
+         Values (J) := Values (I);
+         Values (I) := V;
+      end loop;
+   end Shuffle;
+   procedure Shuffle_Numbers is new Shuffle (U64, U64_Array);
+   procedure Randperm
+     (G : in out Generator; N, K : U64; Values : out U64_Array)
+   is
+      Size : constant Natural := Values'Length;
+      J, M : U64;
+      Capacity : Positive := 16;
+   begin
+      if K >= N then
+         Values := [for Index in Values'Range => U64 (Index - Values'First)];
+         Shuffle_Numbers (G, Values);
+      elsif Size > 0 then
+         --  util.c: randperm_sparse_fy_hash. A sparse identity map also
+         --  implements the small-map and dense FY paths with identical draws.
+         while Capacity / 2 < Size loop
+            Capacity := Capacity * 2;
+         end loop;
+         declare
+            Keys, Vals : U64_Array (0 .. Capacity - 1) := [others => 0];
+            function Slot (Key : U64) return Natural;
+            function Slot (Key : U64) return Natural is
+               H : Natural := Natural (Key mod U64 (Capacity));
+            begin
+               while Keys (H) /= 0 and then Keys (H) /= Key + 1 loop
+                  H := (H + 1) mod Capacity;
+               end loop;
+               return H;
+            end Slot;
+            function Get (Key : U64) return U64 is
+              (if Keys (Slot (Key)) = 0 then Key else Vals (Slot (Key)));
+            H : Natural;
+         begin
+            for Index in 0 .. Size - 1 loop
+               Urandomm (G, N - U64 (Index), J);
+               J := U64 (Index) + J;
+               Values (Values'First + Index) := Get (J);
+               M := Get (U64 (Index));
+               if J /= U64 (Index) then
+                  H := Slot (J);
+                  Keys (H) := J + 1;
+                  Vals (H) := M;
+               end if;
+            end loop;
+         end;
+      end if;
+   end Randperm;
+   procedure Randperm
+     (G : in out Generator; N : U64; Values : out U64_Array) is
+   begin
+      Randperm (G, N, N, Values);
+   end Randperm;
+   procedure Vecsample
+     (G : in out Generator; K : U64; Values : Element_Array;
+      Sample : out Element_Array)
+   is
+      Indices : U64_Array (Sample'Range);
+   begin
+      Randperm (G, U64 (Values'Length), K, Indices);
+      for I in Sample'Range loop
+         Sample (I) := Values (Values'First +
+           (if Indices (I) = 0 then Values'Length - 1
+            else Natural (Indices (I) - 1)));
+      end loop;
+   end Vecsample;
+   procedure Random_Factored_Integer
+     (G : in out Generator; N : U64; Value : out U64;
+      Factors : out Factor.Factor_List) is
+   begin
+      if N = 0 then
+         Value := 0;
+         Factors := (Count => 0, Value => [others => 0]);
+      else
+         Urandomm (G, N, Value);
+         Value := Value + 1;
+         Factors := Factor.Factor (Value);
+      end if;
+   end Random_Factored_Integer;
+   procedure Miller_Rabin_Random
+     (G : in out Generator; N : U64; K : U64 := 1;
+      Value : out Boolean)
+   is
+      Base : U64;
+   begin
+      if N < 4 or else K >= 3 * (N / 4) then
+         Value := Prime (N);
+         return;
+      end if;
+      Value := False;
+      for I in 1 .. K loop
+         Urandomm (G, N - 3, Base);
+         if not Primality.Is_Strong_Pseudoprime (N, Base + 2) then
+            return;
+         end if;
+      end loop;
+      Value := True;
+   end Miller_Rabin_Random;
+   procedure Random_Strong_Prime
+     (G : in out Generator; Bits : Natural; Value : out U64) is
+   begin
+      Value := 0;
+      if Is_Seeded (G) and then Bits >= 128 then
+         raise Constraint_Error with "strong primes require the bigint tier";
+      end if;
+      raise Constraint_Error with "strong primes require at least 128 bits";
+   end Random_Strong_Prime;
    --  random_prime.c: random_prime. Tighten bounds before rejection sampling.
    procedure Random_Prime
      (G : in out Generator; Low, High : U64; Value : out Int.Optional_U64)
