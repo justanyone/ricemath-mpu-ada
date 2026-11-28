@@ -50,21 +50,19 @@ package body Prop_Modular is
                while Gcd (B, M) /= 1 loop
                   B := B - 1;
                end loop;
-               case Law is
-                  when Inverse =>
-                     R := Invmod (B, M);
-                     Good := R.Defined and then
-                       Mulmod (B, R.Value, M).Value = 1 mod M;
-                  when Division =>
-                     X := Mulmod (A, B, M).Value;
-                     R := Divmod (Int.I128 (X), Int.I128 (B), M);
-                     Good := R.Defined and then R.Value = A;
-                  when Orders =>
-                     R := Znorder (Int.I128 (B), M);
-                     Good := R.Defined and then R.Value > 0 and then
-                       Powmod (B, R.Value, M).Value = 1 mod M;
-                  when others => null;
-               end case;
+               if Law = Inverse then
+                  R := Invmod (B, M);
+                  Good := R.Defined and then
+                    Mulmod (B, R.Value, M).Value = 1 mod M;
+               elsif Law = Division then
+                  X := Mulmod (A, B, M).Value;
+                  R := Divmod (Int.I128 (X), Int.I128 (B), M);
+                  Good := R.Defined and then R.Value = A;
+               else
+                  R := Znorder (Int.I128 (B), M);
+                  Good := R.Defined and then R.Value > 0 and then
+                    Powmod (B, R.Value, M).Value = 1 mod M;
+               end if;
             when Square_Root =>
                X := (A * A) mod M;
                R := Sqrtmod (Int.I128 (X), M);
