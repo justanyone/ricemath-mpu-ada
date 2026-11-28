@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.." || exit 2
 set -e
 step() { echo "== gate: $*"; }
 . ./tools/gate_verdict.sh
+step bdd-check-tests; nice -n 10 python3 -I tools/test_check_bdd.py
+step bdd-check;       nice -n 10 python3 -I tools/check_bdd.py
 step build-development; nice -n 10 alr -n build --development
 step build-release;     nice -n 10 alr -n build --release
 step tests-build;       (cd tests && nice -n 10 alr -n build)

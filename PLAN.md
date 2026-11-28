@@ -140,7 +140,7 @@ A phase is done when its MPU `t/` families all pass through the Ada compat tests
 ## 7. Test strategy ("exceptionally good coverage")
 
 Seven layers, all in `tools/gate.sh` and CI:
-The pytest-bdd wrappers were removed because the gate cannot run them offline and their scenarios only invoke suites now registered in All_Suites.
+The pytest-bdd files are optional bridges to AUnit suites; tools/check_bdd.py checks in the gate that they can load, and pytest runs them only where pytest-bdd is installed.
 
 1. **Compat fixtures.** One AUnit test per MPU test family replays the Rust repo's `.tsv` oracle rows and
    compares exactly. Edge inputs: 0, 1, 2, 2^32±1, 2^63±1, 2^64-1, 128-bit edges, Carmichael numbers, strong
