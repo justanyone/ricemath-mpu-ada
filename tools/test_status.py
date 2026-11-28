@@ -94,6 +94,23 @@ class StatusTests(unittest.TestCase):
         self.assertNotIn("skip", output)
         self.assertEqual(self.status_file.read_text(encoding="utf-8"), before)
 
+    def test_check_and_regeneration_preserve_crlf_and_no_final_newline(self):
+        (self.source / "demo.ads").write_text(
+            "package Demo is function Present return Boolean; end Demo;",
+            encoding="utf-8")
+        for ending in ("\r\n", "\n"):
+            with self.subTest(ending=repr(ending)):
+                before = self.complete_list(
+                    "## Functions\n- [ ] `present` -> `Present`\n")
+                before = before.rstrip("\n").replace("\n", ending).encode("utf-8")
+                self.status_file.write_bytes(before)
+                self.assertEqual(self.check()[0], 1)
+                self.assertEqual(self.status_file.read_bytes(), before)
+                self.assertTrue(status.regenerate(self.status_file, self.source))
+                self.assertEqual(self.status_file.read_bytes(),
+                                 before.replace(b"- [ ] `present`", b"- [x] `present`"))
+                self.assertEqual(self.check(), (0, ""))
+
     def test_check_damaged_returns_one_without_writing(self):
         for before in ("missing heading\n", "## Functions\n",
                        self.complete_list("## Functions\n") + "damaged row\n"):
