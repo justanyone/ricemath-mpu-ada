@@ -13,6 +13,7 @@ with Compat_Powers;
 with Compat_Families;
 with Prop_Families;
 with Version_Suite;
+with Random_Suite;
 with Test_Fixture_Support;
 with Compat_Iter;
 with Compat_Iter_Ranges;
@@ -72,6 +73,8 @@ package body All_Suites is
       Result.Add_Test (Compat_Primality.Suite);
       Result.Add_Test (Prop_Primality.Suite);
       Result.Add_Test (Compat_Factor.Suite);
+      Result.Add_Test (Compat_Factor.Ecm_Suite);
+      Result.Add_Test (Random_Suite.Suite);
       Result.Add_Test (Compat_Factor_Classes.Suite);
       Result.Add_Test (Prop_Factor.Suite);
       Result.Add_Test (Compat_Arith.Suite);
