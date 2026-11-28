@@ -231,7 +231,8 @@ package body Compat_Powers is
          AUnit.Assertions.Assert
            (Actual = C.Result,
             To_String (C.Func) & " families.tsv:" & C.Line_Number'Image &
-            " expected " & To_String (C.Result) & " got " & To_String (Actual));
+            " expected " & To_String (C.Result) &
+            " got " & To_String (Actual));
          Replayed (F) := Replayed (F) + 1;
       end Check_Row;
    begin
