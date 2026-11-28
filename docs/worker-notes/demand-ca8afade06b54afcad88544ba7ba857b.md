@@ -12,3 +12,4 @@ Added invalid-input contract checks for exponent zero, Farey order/index bounds,
 Development library build passed. The first tests build failed in the new unit; rebuilding directly to expose the full compiler diagnostic.
 Fixed an ambiguous I128 reference in the new test unit and removed a redundant case choice; development library build passed.
 Gate development build is green; release compilation is running. New tests now qualify signed intermediates explicitly and use a named access type.
+New test compilation succeeded; removed its redundant Fraction use clause and wrapped two long assertions to leave no added warnings.

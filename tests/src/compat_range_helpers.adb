@@ -19,7 +19,6 @@ package body Compat_Range_Helpers is
    use Math_Prime_Util.Int;
    use Math_Prime_Util.Rational;
    use type U64;
-   use type Fraction;
    use type AUnit.Message_String;
 
    type Helper_Case is new Test_Case with null record;
@@ -145,9 +144,11 @@ package body Compat_Range_Helpers is
             Assert (Natural (Phi.Length) = 21 and then
                     Natural (Mu.Length) = 21, "inclusive range length");
             for I in 0 .. 20 loop
-               Assert (Phi (I) = Euler_Phi (Math_Prime_Util.Int.I128 (Low + U64 (I))),
+               Assert (Phi (I) = Euler_Phi
+                         (Math_Prime_Util.Int.I128 (Low + U64 (I))),
                        "range phi agrees with scalar");
-               Assert (Mu (I) = Moebius (Math_Prime_Util.Int.I128 (Low + U64 (I))),
+               Assert (Mu (I) = Moebius
+                         (Math_Prime_Util.Int.I128 (Low + U64 (I))),
                        "range mu agrees with scalar");
             end loop;
          end;
