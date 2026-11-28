@@ -143,6 +143,43 @@ package body Math_Prime_Util.Proving is
       return (if Overflow then Unsupported else Proven);
    end Decimal;
 
+   --  PrimalityProving.pm upper-cases the kind name of a Type line; the
+   --  Small and BLS5 kinds already in use stay case-sensitive.
+   function Same_Upper (Text, Upper : String) return Boolean;
+   function Same_Upper (Text, Upper : String) return Boolean is
+   begin
+      if Text'Length /= Upper'Length then
+         return False;
+      end if;
+      for I in 0 .. Text'Length - 1 loop
+         if (if Text (Text'First + I) in 'a' .. 'z'
+             then Character'Val (Character'Pos (Text (Text'First + I)) - 32)
+             else Text (Text'First + I)) /= Upper (Upper'First + I)
+         then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Same_Upper;
+   --  Parse an optionally negative decimal as PrimalityProving.pm
+   --  _read_vars does (it accepts a leading minus). "-0" is zero.
+   function Signed_Decimal
+     (Text : String; Negative : out Boolean; Value : out U64)
+      return Verify_Status;
+   function Signed_Decimal
+     (Text : String; Negative : out Boolean; Value : out U64)
+      return Verify_Status
+   is
+      Status : Verify_Status;
+   begin
+      Negative := False;
+      if Text'Length > 0 and then Text (Text'First) = '-' then
+         Status := Decimal (Text (Text'First + 1 .. Text'Last), Value);
+         Negative := Status = Proven and then Value /= 0;
+         return Status;
+      end if;
+      return Decimal (Text, Value);
+   end Signed_Decimal;
    function Prime_Certificate (N : U64) return String is
       Image : constant String := N'Image;
       Number : constant String := Image (Image'First + 1 .. Image'Last);
@@ -246,6 +283,69 @@ package body Math_Prime_Util.Proving is
       end;
    end Check_Bls5;
 
+   --  PrimalityProving.pm: the header check that N passes BPSW and the
+   --  chain check that the proof's Q is prime or has a proof of its own.
+   --  A U64 Q needs no further block, and U64 primality is deterministic.
+   function Is_Native_Prime (N : U64) return Boolean;
+   function Is_Native_Prime (N : U64) return Boolean is
+     (Primality.Is_Prime (N) = 2);
+   --  PrimalityProving.pm: _verify_bls3 (BLS75 theorem 3). The Perl code
+   --  tests 2Q+1 > floor(sqrt(N)) with N - 1 = M*Q. U128 holds 2Q+1.
+   --  A negative A is the residue N - (|A| mod N), as Math::BigInt does.
+   function Check_Bls3 (N, Q, A : U64; Negative_Q, Negative_A : Boolean)
+     return Boolean;
+   function Check_Bls3 (N, Q, A : U64; Negative_Q, Negative_A : Boolean)
+     return Boolean
+   is
+      Residue : U64;
+      M : U64;
+   begin
+      if not Is_Native_Prime (N) or else N < 3 or else Negative_Q
+        or else Q mod 2 = 0 or else Q <= 2
+        or else (N - 1) mod Q /= 0
+      then
+         return False;
+      end if;
+      M := (N - 1) / Q;
+      if M = 0 or else 2 * U128 (Q) + 1 <= U128 (Int.Sqrtint (N)) then
+         return False;
+      end if;
+      Residue := A mod N;
+      if Negative_A and then Residue /= 0 then
+         Residue := N - Residue;
+      end if;
+      return Int.Powmod (Residue, (N - 1) / 2, N).Value = N - 1
+        and then Int.Powmod (Residue, M / 2, N).Value /= N - 1
+        and then Is_Native_Prime (Q);
+   end Check_Bls3;
+   --  PrimalityProving.pm: _verify_pock (Pocklington's theorem with
+   --  N - 1 = M*Q, M even, M < Q). A negative A or Q fails A > 1 or M > 0.
+   function Check_Pock (N, Q, A : U64; Negative_Q, Negative_A : Boolean)
+     return Boolean;
+   function Check_Pock (N, Q, A : U64; Negative_Q, Negative_A : Boolean)
+     return Boolean
+   is
+      M : U64;
+      Power : U64;
+   begin
+      if not Is_Native_Prime (N) or else N < 3 or else Negative_Q
+        or else Negative_A or else Q = 0 or else A <= 1
+        or else (N - 1) mod Q /= 0
+      then
+         return False;
+      end if;
+      M := (N - 1) / Q;
+      if M = 0 or else M mod 2 /= 0 or else M >= Q then
+         return False;
+      end if;
+      if Int.Powmod (A mod N, N - 1, N).Value /= 1 then
+         return False;
+      end if;
+      Power := Int.Powmod (A mod N, M, N).Value;
+      --  The residue zero represents -1 after subtraction.
+      return Int.Gcd ((if Power = 0 then N - 1 else Power - 1), N) = 1
+        and then Is_Native_Prime (Q);
+   end Check_Pock;
    function Verify_Prime_Status (Certificate : String) return Verify_Status is
       --  Count consumed characters, avoiding a sentinel past String'Last.
       Text : constant String (1 .. Certificate'Length) := Certificate;
@@ -259,6 +359,12 @@ package body Math_Prime_Util.Proving is
       Stage : Natural := 0;
       Bls : Boolean := False;
       Ended : Boolean := False;
+      --  0 for Small and BLS5, 1 for BLS3, 2 for Pocklington: the proof
+      --  lines are N, Q and A in any order, each once.
+      Simple : Natural := 0;
+      Seen_N, Seen_Q, Seen_Simple_A : Boolean := False;
+      Simple_Q, Simple_A : U64 := 0;
+      Negative_Q, Negative_A, Negative_N : Boolean := False;
    begin
       while Position < Text'Length loop
          declare
@@ -305,6 +411,53 @@ package body Math_Prime_Util.Proving is
                      return Malformed;
                   end if;
                   Stage := 3;
+               elsif Stage = 5 and then Simple /= 0 then
+                  if Line'Length < 3
+                    or else Line (Line'First) not in 'N' | 'Q' | 'A'
+                      | 'n' | 'q' | 'a'
+                    or else Line (Line'First + 1) not in ' ' | ASCII.HT
+                  then
+                     return Malformed;
+                  end if;
+                  declare
+                     From : Positive := Line'First + 2;
+                     Name : constant Character :=
+                       Character'Val (Character'Pos (Line (Line'First))
+                         - (if Line (Line'First) in 'a' .. 'z' then 32
+                            else 0));
+                  begin
+                     while From < Line'Last
+                       and then Line (From) in ' ' | ASCII.HT
+                     loop
+                        From := From + 1;
+                     end loop;
+                     if (Name = 'N' and then Seen_N)
+                       or else (Name = 'Q' and then Seen_Q)
+                       or else (Name = 'A' and then Seen_Simple_A)
+                     then
+                        return Malformed;
+                     end if;
+                     case Name is
+                        when 'N' =>
+                           Status := Signed_Decimal
+                             (Line (From .. Finish), Negative_N, N);
+                           Seen_N := True;
+                        when 'Q' =>
+                           Status := Signed_Decimal
+                             (Line (From .. Finish), Negative_Q, Simple_Q);
+                           Seen_Q := True;
+                        when others =>
+                           Status := Signed_Decimal
+                             (Line (From .. Finish), Negative_A, Simple_A);
+                           Seen_Simple_A := True;
+                     end case;
+                     if Status /= Proven then
+                        return Status;
+                     end if;
+                  end;
+                  if Seen_N and then Seen_Q and then Seen_Simple_A then
+                     Stage := 6;
+                  end if;
                elsif Stage = 3 or else Stage = 5 then
                   if Line'Length < 3 or else
                     Line (Line'First .. Line'First + 1) /= "N "
@@ -325,6 +478,10 @@ package body Math_Prime_Util.Proving is
                elsif Stage = 4 then
                   if Line = "Type BLS5" then
                      Bls := True;
+                  elsif Same_Upper (Line, "TYPE BLS3") then
+                     Simple := 1;
+                  elsif Same_Upper (Line, "TYPE POCKLINGTON") then
+                     Simple := 2;
                   elsif Line /= "Type Small" then
                      return (if Line'Length > 5 and then
                        Line (Line'First .. Line'First + 4) = "Type "
@@ -385,8 +542,14 @@ package body Math_Prime_Util.Proving is
       end loop;
       if Stage /= 6 or else (Bls and then not Ended) then
          return Malformed;
-      elsif Candidate /= N then
+      elsif Negative_N or else Candidate /= N then
          return Not_Proven;
+      elsif Simple = 1 then
+         return (if Check_Bls3 (N, Simple_Q, Simple_A, Negative_Q, Negative_A)
+                 then Proven else Not_Proven);
+      elsif Simple = 2 then
+         return (if Check_Pock (N, Simple_Q, Simple_A, Negative_Q, Negative_A)
+                 then Proven else Not_Proven);
       elsif Bls then
          return (if Check_Bls5 (N, Q, A, Last) then Proven else Not_Proven);
       else
