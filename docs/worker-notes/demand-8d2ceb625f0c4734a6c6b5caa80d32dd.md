@@ -2,3 +2,4 @@ Inspect the existing arithmetic, real, and rational replay changes and required 
 Reduce the submitted diff below the 400-line budget by reusing existing BDD support.
 Diagnose the gnatcheck report failure, then run focused replay tests and the declared gate.
 Reduced the BDD bridge by sharing the accounting and aggregate runtime assertions; existing reuse candidates import removed helper modules. gnatcheck is absent from PATH and the declared gate has no lint step; checking via Alire next.
+Focused checked Ada inventories passed in 0.546 seconds total: arith 189/68, real 255/17, rational 24/2. Python BDD collection skipped because pytest-bdd is unavailable; Alire also confirms gnatcheck is unavailable. The declared gate has reached its full-suite run.
