@@ -86,7 +86,7 @@ def importers(completed):
 def inspect_contracts(sources):
     spec, _ = sources
     for term in ("ptypes.h", "constants.h", "203_280_221", "2_000_000_000",
-                 "200_000_000_000_000_000", "2_147_483_648"):
+                 "200_000_000_000_000_000", "1_000_000_000"):
         assert term in spec
 
 

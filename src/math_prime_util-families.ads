@@ -325,11 +325,13 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
           Post => Semiprime_Count_Approx'Result <= N;
    --  semi_primes.c: nth_semiprime. One-based; zero undefined.
    --  C accepts 0 .. 1_701_748_900_850_019_777 (constants.h), returning
-   --  zero above that index. Ada bound 2_147_483_648; the full C range
+   --  zero above that index. Ada bound 1_000_000_000; candidate 2_147_483_648 exceeded
+   --  5 seconds in the checked worker, so retain the lower ceiling.
+   --  The full C range
    --  needs at least the 203_280_221 count lookups discussed above.
    --  Exact search uses prime counts and fixed 1_000_000-integer segments.
    function Nth_Semiprime (N : U64) return Int.Optional_U64
-     with SPARK_Mode => On, Pre => N <= 2_147_483_648,
+     with SPARK_Mode => On, Pre => N <= 1_000_000_000,
           Post => Nth_Semiprime'Result.Defined = (N /= 0);
    --  semi_primes.c: nth_semiprime_approx. Zero or overflow undefined.
    function Nth_Semiprime_Approx (N : U64) return Int.Optional_U64

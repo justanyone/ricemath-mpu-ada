@@ -139,8 +139,9 @@ package body Compat_Ranges is
       Assert (V.Defined and then V.Value > 0, "raised approximation bound");
       Assert (To_Duration (Clock - Start) < 5.0, "approximation budget");
       Start := Clock;
-      --  The raised 2**31 endpoint exceeded 5 seconds on the checked
-      --  worker. Use the largest exact fixture index (1_000_000) as the
+      --  The candidate 2**31 endpoint exceeded 5 seconds on the checked
+      --  worker, so retain the old contract and use fixture index 1_000_000.
+      --  This is the largest exact fixture index and serves as the
       --  deterministic under-five-second witness; no giant oracle table.
       V := Nth_Semiprime (1_000_000);
       Assert (V.Defined and then V.Value = 5_109_839,
