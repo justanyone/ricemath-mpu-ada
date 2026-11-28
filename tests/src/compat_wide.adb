@@ -57,8 +57,7 @@ package body Compat_Wide is
       N : U128;
       Selected, Replayed, Skipped : Natural := 0;
    begin
-      --  Emit a skip comment for each out-of-range row, naming its fixture,
-      --  exact line and reason, rather than duplicating the fixture inventory.
+      --  Each skip comment names its fixture, exact line and range error.
       for C of Load ("bigint_primality") loop
          if C.Func = "is_prime" or else C.Func = "is_prob_prime"
            or else C.Func = "is_bpsw_prime"
