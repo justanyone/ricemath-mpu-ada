@@ -53,13 +53,13 @@ package body Compat_Combinat is
             if D not in -I128 (U64'Last) .. I128 (U64'Last) then
                Skipped := Skipped + 1;
             else
-            AUnit.Assertions.Assert
-              (Parse_U64 (To_String (C.Result), Expected),
-               "fundamental expected result");
-            AUnit.Assertions.Assert
-              (Boolean'Pos (Modular.Is_Fundamental (D)) = Expected,
-               "is_fundamental row" & C.Line_Number'Image);
-            Replayed := Replayed + 1;
+               AUnit.Assertions.Assert
+                 (Parse_U64 (To_String (C.Result), Expected),
+                  "fundamental expected result");
+               AUnit.Assertions.Assert
+                 (Boolean'Pos (Modular.Is_Fundamental (D)) = Expected,
+                  "is_fundamental row" & C.Line_Number'Image);
+               Replayed := Replayed + 1;
             end if;
          end;
       end loop;

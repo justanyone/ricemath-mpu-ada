@@ -121,17 +121,17 @@ package body Compat_Sieve is
                end;
             end if;
             --  Element returns a copy and avoids GNAT 16 reference-finalizer
-         --  links across library units compiled with different profiles.
-         for Index in Values.First_Index .. Values.Last_Index loop
-            declare
-               P : constant U64 := Values.Element (Index);
-            begin
+            --  links across library units compiled with different profiles.
+            for Index in Values.First_Index .. Values.Last_Index loop
+               declare
+                  P : constant U64 := Values.Element (Index);
+               begin
                   if Length (Actual) > 0 then
                      Append (Actual, " ");
                   end if;
                   Append (Actual, Image (P));
                end;
-         end loop;
+            end loop;
             if not C.Error then
                AUnit.Assertions.Assert
                  (Actual = C.Result, Func & Positive'Image (C.Line_Number)
