@@ -22,6 +22,7 @@ package body Compat_Count is
    end Name;
 
    procedure Check_Sums (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "sum_primes");
       Low, High : U64;
@@ -56,6 +57,7 @@ package body Compat_Count is
    --  nth-prime fixture row, including narrow intervals. Phi rows above
    --  Legendre_Index_Limit stay skipped.
    procedure Check_Prime_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "prime_count");
       Low, High : U64 := 0;
@@ -96,6 +98,7 @@ package body Compat_Count is
    end Check_Prime_Count;
 
    procedure Check_Nth_Prime (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "nth_prime");
       N : U64;
@@ -117,6 +120,7 @@ package body Compat_Count is
    end Check_Nth_Prime;
 
    procedure Check_Legendre_Phi (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "legendre_phi");
       X : U64;
@@ -145,6 +149,7 @@ package body Compat_Count is
    end Check_Legendre_Phi;
 
    procedure Check_Prime_Count_Lower (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "prime_count_lower");
       N : U64;
@@ -165,6 +170,7 @@ package body Compat_Count is
    end Check_Prime_Count_Lower;
 
    procedure Check_Prime_Count_Upper (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "prime_count_upper");
       N : U64;
@@ -185,6 +191,7 @@ package body Compat_Count is
    end Check_Prime_Count_Upper;
 
    procedure Check_Prime_Count_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "prime_count_approx");
       N : U64;
@@ -205,6 +212,7 @@ package body Compat_Count is
    end Check_Prime_Count_Approx;
 
    procedure Check_Nth_Prime_Lower (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "nth_prime_lower");
       N : U64;
@@ -225,6 +233,7 @@ package body Compat_Count is
    end Check_Nth_Prime_Lower;
 
    procedure Check_Nth_Prime_Upper (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "nth_prime_upper");
       N : U64;
@@ -245,6 +254,7 @@ package body Compat_Count is
    end Check_Nth_Prime_Upper;
 
    procedure Check_Nth_Prime_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "nth_prime_approx");
       N : U64;
@@ -267,6 +277,7 @@ package body Compat_Count is
    end Check_Nth_Prime_Approx;
 
    procedure Check_Chebyshev_Theta (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "chebyshev_theta");
       N : U64;
@@ -287,6 +298,7 @@ package body Compat_Count is
    end Check_Chebyshev_Theta;
 
    procedure Check_Chebyshev_Psi (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "chebyshev_psi");
       N : U64;

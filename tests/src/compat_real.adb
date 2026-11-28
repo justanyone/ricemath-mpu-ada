@@ -108,51 +108,61 @@ package body Compat_Real is
    end Replay;
    procedure Test_Exponentialintegral (T : in out Test_Case'Class);
    procedure Test_Exponentialintegral (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("ExponentialIntegral");
    end Test_Exponentialintegral;
    procedure Test_Logarithmicintegral (T : in out Test_Case'Class);
    procedure Test_Logarithmicintegral (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("LogarithmicIntegral");
    end Test_Logarithmicintegral;
    procedure Test_Riemannzeta (T : in out Test_Case'Class);
    procedure Test_Riemannzeta (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("RiemannZeta");
    end Test_Riemannzeta;
    procedure Test_Riemannr (T : in out Test_Case'Class);
    procedure Test_Riemannr (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("RiemannR");
    end Test_Riemannr;
    procedure Test_Lambertw (T : in out Test_Case'Class);
    procedure Test_Lambertw (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("LambertW");
    end Test_Lambertw;
    procedure Test_Inverse_Li (T : in out Test_Case'Class);
    procedure Test_Inverse_Li (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("inverse_li");
    end Test_Inverse_Li;
    procedure Test_Inverse_Li_Nv (T : in out Test_Case'Class);
    procedure Test_Inverse_Li_Nv (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("inverse_li_nv");
    end Test_Inverse_Li_Nv;
    procedure Test_Pi (T : in out Test_Case'Class);
    procedure Test_Pi (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("Pi");
    end Test_Pi;
    procedure Test_Bernreal (T : in out Test_Case'Class);
    procedure Test_Bernreal (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("bernreal");
    end Test_Bernreal;
    procedure Test_Harmreal (T : in out Test_Case'Class);
    procedure Test_Harmreal (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("harmreal");
    end Test_Harmreal;

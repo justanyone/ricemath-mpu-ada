@@ -1,20 +1,27 @@
 with Ada.Command_Line;
+with AUnit;
 with AUnit.Options;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Filters;
 with All_Suites;
 
+--  Run all tests, or the AUnit name prefix in the first argument.
+--  Report failed assertions and errors through the process exit status.
 procedure Test_Runner is
-   procedure Run is new AUnit.Run.Test_Runner (All_Suites.Suite);
+   use type AUnit.Status;
+   function Run is new AUnit.Run.Test_Runner_With_Status (All_Suites.Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
-   Options : AUnit.Options.AUnit_Options;
+   Filter : aliased AUnit.Test_Filters.Name_Filter;
+   Options : AUnit.Options.AUnit_Options := AUnit.Options.Default_Options;
+   Status : AUnit.Status;
 begin
-   if Ada.Command_Line.Argument_Count = 1 then
-      Options.Filter := new AUnit.Test_Filters.Name_Filter;
-      AUnit.Test_Filters.Set_Name
-        (AUnit.Test_Filters.Name_Filter (Options.Filter.all),
-         Ada.Command_Line.Argument (1));
+   if Ada.Command_Line.Argument_Count > 0 then
+      AUnit.Test_Filters.Set_Name (Filter, Ada.Command_Line.Argument (1));
+      Options.Filter := Filter'Unchecked_Access;
    end if;
-   Run (Reporter, Options);
+   Status := Run (Reporter, Options);
+   if Status /= AUnit.Success then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
 end Test_Runner;

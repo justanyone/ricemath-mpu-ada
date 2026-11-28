@@ -77,6 +77,7 @@ package body Math_Prime_Util.Iter is
         with Pre => Context.Active;
       procedure Write_Prime (Value : U64; Context : in out Loop_Context) is
       begin
+         pragma Assert (Context.Active);
          Number_IO.Put (File, Value, Width => 0);
          Ada.Text_IO.New_Line (File);
       end Write_Prime;

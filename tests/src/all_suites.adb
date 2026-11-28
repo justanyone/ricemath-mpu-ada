@@ -1,4 +1,5 @@
 with Compat_Range_Helpers;
+with Compat_Top_Lucky;
 with Compat_Bits;
 with Compat_Big_Arith;
 with Compat_Random_Select;
@@ -53,6 +54,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Arith.Suite);
       Result.Add_Test (Compat_Totients.Suite);
       Result.Add_Test (Test_Fixture_Support.Suite);
+      Result.Add_Test (Compat_Top_Lucky.Suite);
       Result.Add_Test (Compat_Iter.Suite);
       Result.Add_Test (Compat_Iter_Ranges.Suite);
       Result.Add_Test (Compat_Int.Suite);

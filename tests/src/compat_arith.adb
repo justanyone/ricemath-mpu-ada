@@ -186,36 +186,43 @@ package body Compat_Arith is
    end Replay;
 
    procedure Test_Euler_Phi (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("euler_phi");
    end Test_Euler_Phi;
 
    procedure Test_Jordan_Totient (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("jordan_totient");
    end Test_Jordan_Totient;
 
    procedure Test_Moebius (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("moebius");
    end Test_Moebius;
 
    procedure Test_Mertens (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("mertens");
    end Test_Mertens;
 
    procedure Test_Liouville (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("liouville");
    end Test_Liouville;
 
    procedure Test_Exp_Mangoldt (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("exp_mangoldt");
    end Test_Exp_Mangoldt;
 
    procedure Test_Properties (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Sum_Phi : U64;
       Sum_Mu : Integer;
       Running : I128 := 0;
