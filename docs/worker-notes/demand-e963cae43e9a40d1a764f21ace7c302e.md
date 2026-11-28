@@ -8,3 +8,4 @@ Focused AUnit build passes; fixed-width tests are running. The compact skip comm
 All four focused tests pass (under 0.1 seconds each). Loaded genuine cached pytest-bdd dependencies offline under ignored obj/; pyright and the full project gate are running. gnatcheck is not installed in Alire's environment.
 Pyright reports zero errors with the cached dependencies and all four pytest-bdd scenarios pass. Simplified parity generation to explicit edges plus seeded values; rerunning the gate after the final test compaction.
 Final source compaction is below the 400-line total including current notes. Checked the vector bounds and GNAT line length; waiting for builds and the full caller suite before final verification.
+Final build passes. A BDD rerun overlapped executable linking and hit a transient permission error; builds have finished, so rerunning acceptance tests without concurrent builds. Total added lines including notes: 397.
