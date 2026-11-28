@@ -14,7 +14,7 @@ STATUS = ROOT / "STATUS.md"
 SOURCE = ROOT / "src"
 FUNCTIONS_HEADING = "## Functions"
 STATUS_ROW = re.compile(
-    r"^(?P<prefix>- \[)(?P<tick>[ x-])(?P<middle>\] `[^`]+` -> `)"
+    r"^(?P<prefix>- \[)(?P<tick>[ x-])(?P<middle>\] `(?P<mpu>[^`]+)` -> `)"
     r"(?P<name>[^`]+)(?P<suffix>`.*)$"
 )
 DECLARATION = re.compile(
@@ -39,7 +39,7 @@ def public_subprograms(source: Path) -> set[str]:
 
 def render(status: Path, source: Path) -> tuple[str, list[str]]:
     """Render ticks in memory; reject invalid or non-428 function lists."""
-    lines = status.read_text(encoding="utf-8").splitlines(keepends=True)
+    lines = status.read_bytes().decode("utf-8").splitlines(keepends=True)
     declared = public_subprograms(source)
     try:
         start = next(i for i, line in enumerate(lines)
@@ -69,7 +69,7 @@ def render(status: Path, source: Path) -> tuple[str, list[str]]:
             lines[index] = (match.group("prefix") + tick
                             + match.group("middle") + match.group("name")
                             + match.group("suffix") + ending)
-            changed.append(match.group("middle").split("`")[1])
+            changed.append(match.group("mpu"))
     if count != 428:
         raise ValueError(f"expected 428 function rows, found {count}")
     return "".join(lines), changed
