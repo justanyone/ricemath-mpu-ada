@@ -283,7 +283,8 @@ package body Math_Prime_Util.Proving is
                Finish := Finish - 1;
             end loop;
             declare
-               Line : constant String := (if First = Finish then "" else Text (First + 1 .. Finish));
+               Line : constant String :=
+                 (if First = Finish then "" else Text (First + 1 .. Finish));
             begin
                if Line'Length = 0 or else Line (Line'First) = '#' then
                   null;
@@ -303,9 +304,8 @@ package body Math_Prime_Util.Proving is
                   end if;
                   Stage := 3;
                elsif Stage = 3 or else Stage = 5 then
-                  if Line'Length < 3 or else Line (Line'First .. First + 1)
-                    /= "N " or else not Decimal
-                      (Line (Line'Line'First + 2 .. Finish), Value)
+                  if Line'Length < 3 or else
+                    Line (Line'First .. Line'First + 1) /= "N "
                   then
                      return Malformed;
                   end if;
@@ -334,7 +334,8 @@ package body Math_Prime_Util.Proving is
                elsif Line = "----" then
                   Ended := True;
                elsif Line'Length >= 6 and then
-                 Line (Line'First) in 'Q' | 'A' and then Line (Line'First + 1) = '['
+                 Line (Line'First) in 'Q' | 'A' and then 
+                   Line (Line'First + 1) = '['
                then
                   declare
                      Close : Integer := Line'First + 2;
