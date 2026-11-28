@@ -1,16 +1,21 @@
 with Compat_Range_Helpers;
+with Compat_Top_Lucky;
 with Compat_Bits;
 with Compat_Big_Arith;
+with Compat_Random_Select;
+with Compat_Bit_Positions;
 with Compat_Totients;
 with Compat_Primality;
 with Prop_Primality;
 with Compat_Factor;
 with Compat_Factor_Classes;
+with Prop_Factor;
 with Compat_Arith;
 with Compat_Powers;
 with Compat_Families;
 with Prop_Families;
 with Version_Suite;
+with Random_Suite;
 with Test_Fixture_Support;
 with Compat_Iter;
 with Compat_Iter_Ranges;
@@ -35,6 +40,7 @@ with Compat_Arith;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;
+with Prop_Vec;
 
 package body All_Suites is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -46,6 +52,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Arith.Suite);
       Result.Add_Test (Compat_Totients.Suite);
       Result.Add_Test (Test_Fixture_Support.Suite);
+      Result.Add_Test (Compat_Top_Lucky.Suite);
       Result.Add_Test (Compat_Iter.Suite);
       Result.Add_Test (Compat_Iter_Ranges.Suite);
       Result.Add_Test (Compat_Int.Suite);
@@ -66,16 +73,22 @@ package body All_Suites is
       Result.Add_Test (Compat_Real.Suite);
       Result.Add_Test (Prop_Real.Suite);
       Result.Add_Test (Compat_Vec.Suite);
+      Result.Add_Test (Prop_Vec.Suite);
       Result.Add_Test (Compat_Count.Suite);
       Result.Add_Test (Prop_Count.Suite);
       Result.Add_Test (Compat_Primality.Suite);
       Result.Add_Test (Prop_Primality.Suite);
       Result.Add_Test (Compat_Factor.Suite);
+      Result.Add_Test (Compat_Factor.Ecm_Suite);
+      Result.Add_Test (Random_Suite.Suite);
       Result.Add_Test (Compat_Factor_Classes.Suite);
+      Result.Add_Test (Prop_Factor.Suite);
       Result.Add_Test (Compat_Arith.Suite);
       Result.Add_Test (Compat_Powers.Suite);
       Result.Add_Test (Compat_Families.Suite);
       Result.Add_Test (Prop_Families.Suite);
+      Result.Add_Test (Compat_Random_Select.Suite);
+      Result.Add_Test (Compat_Bit_Positions.Suite);
       return Result;
    end Suite;
 end All_Suites;

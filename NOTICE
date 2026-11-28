@@ -28,4 +28,7 @@ the test asserts the correct value and skips the row with a named comment; such
 differences and review limits are listed in
 [docs/upstream-findings.md](docs/upstream-findings.md).
 
+The cipher replay in tests/src/compat_random.adb uses the plaintext test
+vector from reference/mpu/t/35-cipher.t under the MPU terms above.
+
 MPU is not affiliated with this port and has not endorsed it.
