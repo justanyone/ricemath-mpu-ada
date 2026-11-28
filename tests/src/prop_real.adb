@@ -8,6 +8,7 @@ package body Prop_Real is
    use Math_Prime_Util.Real;
    use Ada.Numerics.Long_Elementary_Functions;
    type Real_Case is new Test_Case with null record;
+   type Real_Case_Access is access all Real_Case;
    overriding function Name (T : Real_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Real_Case);
    overriding function Name (T : Real_Case) return AUnit.Message_String is
@@ -87,7 +88,7 @@ package body Prop_Real is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Real_Case);
+      Result.Add_Test (Real_Case_Access'(new Real_Case));
       return Result;
    end Suite;
 end Prop_Real;

@@ -9,6 +9,7 @@ package body Prop_Rational is
    use type U64;
    use type I128;
    type Rational_Case is new Test_Case with null record;
+   type Rational_Case_Access is access all Rational_Case;
    overriding function Name (T : Rational_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Rational_Case);
 
@@ -91,7 +92,7 @@ package body Prop_Rational is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Rational_Case);
+      Result.Add_Test (Rational_Case_Access'(new Rational_Case));
       return Result;
    end Suite;
 end Prop_Rational;

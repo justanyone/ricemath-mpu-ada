@@ -17,9 +17,11 @@ package body Compat_Powers is
    use Math_Prime_Util;
    use Math_Prime_Util.Powers;
    use type U64;
+   use type AUnit.Message_String;
    use type Int.I128;
 
    type Powers_Case is new Test_Case with null record;
+   type Powers_Case_Access is access all Powers_Case;
    overriding function Name (T : Powers_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Powers_Case);
    overriding function Name (T : Powers_Case) return AUnit.Message_String is
@@ -70,6 +72,7 @@ package body Compat_Powers is
          Actual : Unbounded_String;
          Defined : Boolean := True;
       begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
          --  families.tsv class: unsigned API inputs outside U64 (including
          --  negative primality inputs) cannot be passed to the native API.
          --  Perfect-power predicates/neighbors instead use Power_Domain.
@@ -376,7 +379,7 @@ package body Compat_Powers is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Powers_Case);
+      Result.Add_Test (Powers_Case_Access'(new Powers_Case));
       return Result;
    end Suite;
 end Compat_Powers;

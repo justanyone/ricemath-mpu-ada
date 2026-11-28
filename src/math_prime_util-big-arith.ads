@@ -53,4 +53,46 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    --  Kronecker symbol (A/B), including zero, negative and even B.
    function Kronecker (A, B : BI.Big_Integer) return Integer
      with Post => Kronecker'Result in -1 .. 1;
+   --  True when N is a perfect square; negative N gives False; no errors.
+   function Is_Square (N : BI.Big_Integer) return Boolean;
+   --  Floor of the square root; N must be nonnegative (contract error).
+   function Sqrtint (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Sqrtint'Result >= 0
+            and then Sqrtint'Result * Sqrtint'Result <= N
+            and then (Sqrtint'Result + 1) * (Sqrtint'Result + 1) > N;
+   --  Floor of the K-th root of N; N nonnegative and K positive (contract
+   --  error otherwise). A root of zero is zero; K beyond the bits of N
+   --  gives one.
+   function Rootint (N, K : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0 and then K > 0,
+          Post => Rootint'Result >= 0 and then Rootint'Result <= N
+            and then (if N > 0 then Rootint'Result >= 1);
+   --  Floor of the logarithm of N to base B; N positive and B above one
+   --  (contract error otherwise). The result is zero exactly when N < B.
+   function Logint (N, B : BI.Big_Integer) return Natural
+     with Pre => N > 0 and then B > 1,
+          Post => (Logint'Result = 0) = (N < B);
+   --  Largest exponent E >= 2 with N an exact E-th power, or zero.
+   --  Magnitudes up to 3 give zero; negative N allows only odd exponents.
+   function Is_Power_Exp (N : BI.Big_Integer) return Natural
+     with Post => Is_Power_Exp'Result /= 1;
+   --  True when N is an exact K-th power (negative N needs odd K).
+   --  Every N is a first power; K = 0 asks for any power, as Is_Power_Exp.
+   function Is_Power (N : BI.Big_Integer; K : BI.Big_Integer) return Boolean
+     with Pre => K >= 0;
+   --  Count of times K divides N, using the absolute value of N.
+   --  Undefined for N = 0; K must exceed one (contract error).
+   function Valuation (N, K : BI.Big_Integer) return Optional_Big
+     with Pre => K > 1,
+          Post => Valuation'Result.Defined = (N /= 0) and then
+            (if Valuation'Result.Defined then Valuation'Result.Value >= 0);
+   --  N! for a native unsigned N; a larger or negative N is a contract error.
+   function Factorial (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => Fits_U64 (N), Post => Factorial'Result >= 1;
+   --  Binomial coefficient for signed N and K, zero outside the Pascal range
+   --  and (-1)**K times C(K-N-1, K) for negative N. The index used for the
+   --  product must fit U64, otherwise Constraint_Error is raised; the
+   --  indices N and N - 1 are exempt, as in PP.pm.
+   function Binomial (N, K : BI.Big_Integer) return BI.Big_Integer;
 end Math_Prime_Util.Big.Arith;

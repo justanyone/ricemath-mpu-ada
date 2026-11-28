@@ -20,6 +20,7 @@ package body Compat_Iter is
    use type U64;
 
    type Iter_Case is new Test_Case with null record;
+   type Iter_Case_Access is access all Iter_Case;
    overriding function Name (T : Iter_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Iter_Case);
 
@@ -857,7 +858,7 @@ package body Compat_Iter is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Iter_Case);
+      Result.Add_Test (Iter_Case_Access'(new Iter_Case));
       return Result;
    end Suite;
 end Compat_Iter;

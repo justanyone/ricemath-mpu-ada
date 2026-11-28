@@ -17,6 +17,7 @@ package body Compat_Primality is
    use type Prime_Result;
    use type Interfaces.Integer_64;
    type Primality_Case is new Test_Case with null record;
+   type Primality_Case_Access is access all Primality_Case;
    overriding function Name (T : Primality_Case)
       return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Primality_Case);
@@ -316,9 +317,9 @@ package body Compat_Primality is
         (Header & "N " & N & LF & LF & "Type BLS5" & LF &
          "N " & Body_N & LF & Fields);
       Edges : constant array (Positive range <>) of U64 :=
-        (0, 1, 2, 3, 4, 2 ** 32 - 1, 2 ** 32 + 1,
+        [0, 1, 2, 3, 4, 2 ** 32 - 1, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63 + 1, U64'Last,
-         18_446_744_073_709_551_557);
+         18_446_744_073_709_551_557];
    begin
       for N of Edges loop
          declare
@@ -422,7 +423,7 @@ package body Compat_Primality is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Primality_Case);
+      Result.Add_Test (Primality_Case_Access'(new Primality_Case));
       return Result;
    end Suite;
 end Compat_Primality;

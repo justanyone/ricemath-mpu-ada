@@ -12,6 +12,7 @@ package body Prop_Digits is
    use type U128;
    use type I128;
    type Digits_Case is new Test_Case with null record;
+   type Digits_Case_Access is access all Digits_Case;
    overriding function Name (T : Digits_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Digits_Case);
 
@@ -104,7 +105,7 @@ package body Prop_Digits is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Digits_Case);
+      Result.Add_Test (Digits_Case_Access'(new Digits_Case));
       return Result;
    end Suite;
 end Prop_Digits;

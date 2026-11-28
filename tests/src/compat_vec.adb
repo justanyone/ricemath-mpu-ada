@@ -19,6 +19,7 @@ package body Compat_Vec is
    use type BI.Big_Integer;
 
    type Vec_Case is new Test_Case with null record;
+   type Vec_Case_Access is access all Vec_Case;
    overriding function Name (T : Vec_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Vec_Case);
 
@@ -1118,7 +1119,7 @@ package body Compat_Vec is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Vec_Case);
+      Result.Add_Test (Vec_Case_Access'(new Vec_Case));
       return Result;
    end Suite;
 end Compat_Vec;

@@ -10,11 +10,13 @@ package body Compat_Bit_Positions is
    use Math_Prime_Util;
    use Math_Prime_Util.Bit_Positions;
    use type U64;
+   use type AUnit.Message_String;
    use type Int.Optional_U64;
 
    type U64_Array is array (Positive range <>) of U64;
 
    type Bit_Case is new Test_Case with null record;
+   type Bit_Case_Access is access all Bit_Case;
    overriding function Name (T : Bit_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Bit_Case);
    overriding function Name (T : Bit_Case) return AUnit.Message_String is
@@ -23,6 +25,7 @@ package body Compat_Bit_Positions is
    procedure Set_Bits (T : in out Test_Case'Class) is
       Mask : U64 := 1;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       --  Given zero/all ones, when setting each position, then preserve
       --  all other bits and report undefined beyond the native width.
       for I in U64 range 0 .. 64 loop
@@ -42,6 +45,7 @@ package body Compat_Bit_Positions is
    procedure Clear_Bits (T : in out Test_Case'Class) is
       Mask : U64 := 1;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for I in U64 range 0 .. 64 loop
          Assert (Bitclear (0, I) = 0, "clear zero" & I'Image);
          Assert (Bitclear (U64'Last, I) = U64'Last - Mask,
@@ -53,6 +57,7 @@ package body Compat_Bit_Positions is
    procedure Flip_Bits (T : in out Test_Case'Class) is
       Mask : U64 := 1;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for I in U64 range 0 .. 64 loop
          if I < 64 then
             Assert (Bitflip (0, I) = (True, Mask), "flip zero" & I'Image);
@@ -68,6 +73,7 @@ package body Compat_Bit_Positions is
 
    procedure Test_Bits (T : in out Test_Case'Class) is
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for I in U64 range 0 .. 64 loop
          Assert (not Bittest (0, I), "test zero" & I'Image);
          Assert (Bittest (U64'Last, I) = (I < 64), "test ones" & I'Image);
@@ -76,6 +82,7 @@ package body Compat_Bit_Positions is
 
    procedure Scan_Zeros (T : in out Test_Case'Class) is
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for I in U64 range 0 .. 64 loop
          Assert (Bitscan0 (0, I) = I, "scan zero in zero" & I'Image);
          Assert (Bitscan0 (U64'Last, I) = 64,
@@ -86,6 +93,7 @@ package body Compat_Bit_Positions is
 
    procedure Scan_Ones (T : in out Test_Case'Class) is
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       for I in U64 range 0 .. 64 loop
          Assert (not Bitscan1 (0, I).Defined, "scan one in zero" & I'Image);
          if I < 64 then
@@ -103,6 +111,7 @@ package body Compat_Bit_Positions is
       Set_Value, Clear_Value, Scan_Zero, Scan_One : U64;
       Is_Set : Boolean;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       --  Given each single bit and its complement, when scanning from
       --  every start, then return that bit only if it is still in range.
       for I in U64 range 0 .. 63 loop
@@ -191,7 +200,7 @@ package body Compat_Bit_Positions is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Bit_Case);
+      Result.Add_Test (Bit_Case_Access'(new Bit_Case));
       return Result;
    end Suite;
 end Compat_Bit_Positions;

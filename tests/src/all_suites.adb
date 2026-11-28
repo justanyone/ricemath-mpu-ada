@@ -1,4 +1,6 @@
 with Compat_Wide;
+with Compat_Proving;
+with Compat_Ranges;
 with Compat_Range_Helpers;
 with Compat_Top_Lucky;
 with Compat_Bits;
@@ -33,21 +35,22 @@ with Compat_Digits;
 with Prop_Digits;
 with Compat_Rational;
 with Prop_Rational;
-with Compat_Modular;
 with Compat_Lucas;
 with Prop_Lucas;
 
-with Compat_Arith;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;
 with Prop_Vec;
+with Prop_Modular;
+with Prop_Arith;
 
 package body All_Suites is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         Version_Suite.Suite;
    begin
+      Result.Add_Test (Compat_Ranges.Suite);
       Result.Add_Test (Compat_Range_Helpers.Suite);
       Result.Add_Test (Compat_Bits.Suite);
       Result.Add_Test (Compat_Big_Arith.Suite);
@@ -75,6 +78,8 @@ package body All_Suites is
       Result.Add_Test (Prop_Real.Suite);
       Result.Add_Test (Compat_Vec.Suite);
       Result.Add_Test (Prop_Vec.Suite);
+      Result.Add_Test (Prop_Modular.Suite);
+      Result.Add_Test (Prop_Arith.Suite);
       Result.Add_Test (Compat_Count.Suite);
       Result.Add_Test (Prop_Count.Suite);
       Result.Add_Test (Compat_Primality.Suite);
@@ -89,6 +94,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Families.Suite);
       Result.Add_Test (Prop_Families.Suite);
       Result.Add_Test (Compat_Random_Select.Suite);
+      Result.Add_Test (Compat_Proving.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
       Result.Add_Test (Compat_Wide.Suite);
       return Result;

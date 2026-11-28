@@ -18,6 +18,7 @@ package body Test_Fixture_Support is
    use type Math_Prime_Util.U128;
 
    type Fixture_Case is new Test_Case with null record;
+   type Fixture_Case_Access is access all Fixture_Case;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Fixture_Case);
 
@@ -159,7 +160,7 @@ package body Test_Fixture_Support is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Fixture_Case);
+      Result.Add_Test (Fixture_Case_Access'(new Fixture_Case));
       return Result;
    end Suite;
 end Test_Fixture_Support;

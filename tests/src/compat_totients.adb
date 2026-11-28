@@ -21,6 +21,7 @@ package body Compat_Totients is
    use type AUnit.Message_String;
 
    type Totients_Case is new Test_Case with null record;
+   type Totients_Case_Access is access all Totients_Case;
    overriding function Name (T : Totients_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Totients_Case);
 
@@ -233,7 +234,7 @@ package body Compat_Totients is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Totients_Case);
+      Result.Add_Test (Totients_Case_Access'(new Totients_Case));
       return Result;
    end Suite;
 end Compat_Totients;

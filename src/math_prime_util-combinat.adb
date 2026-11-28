@@ -91,7 +91,6 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Binomial;
 
    function Catalan_Number (N : U64) return Optional_U64 is
-      use type U128;
       R : U128 := 1;
       M : U128 := 2 * U128 (N);
    begin
@@ -109,7 +108,6 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
 
    function Bell_Number (N : U64) return Optional_U64 is
       --  Wide scratch entries retain the final row's unused large values.
-      use type U128;
       type Bell_Row is array (Natural range 0 .. 26) of U128;
       Row, Next : Bell_Row := [others => 0];
    begin
@@ -154,7 +152,6 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       return (True, Primorials (Prime_Map (Natural (N))));
    end Primorial;
    function Harmfrac (N : U64) return Optional_Fraction is
-      use type U128;
       function Gcd_Wide (A, B : U128) return U128;
       function Split (A, B : U64) return Optional_Fraction;
 
@@ -317,7 +314,6 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Stirling_Second;
 
    function Fubini (N : U64) return Optional_U64 is
-      use type U128;
       Sum : U128 := 1;
    begin
       if N > 18 then
@@ -334,7 +330,6 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Fubini;
 
    function Powersum (N, K : U64) return Optional_U64 is
-      use type U128;
       Sum : U64 := 0;
       Term : U64;
       Wide : U128;
@@ -474,7 +469,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
      return Optional_I128 is
       Cap : constant U128 := 2 ** 100;
       type Row is array (0 .. 130) of U128;
-      Cur, Prev : Row := (others => 0);
+      Cur, Prev : Row := [others => 0];
       Mag : U128;
    begin
       if N = K then
@@ -490,7 +485,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end if;
       Prev (0) := 1;
       for I in 1 .. Natural (N) loop
-         Cur := (others => 0);
+         Cur := [others => 0];
          for J in 1 .. I loop
             declare
                Mul : constant U128 :=
@@ -523,7 +518,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
 
    function Partitions (N : U64) return Optional_U64 is
       type Table is array (0 .. 1000) of U128;
-      P : Table := (others => 0);
+      P : Table := [others => 0];
    begin
       if N > 1000 then
          return (Defined => False);
@@ -565,7 +560,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
 
    function Partitionsq (N : U64) return Optional_U64 is
       type Table is array (0 .. 1500) of U128;
-      Q : Table := (others => 0);
+      Q : Table := [others => 0];
    begin
       if N > 1500 then
          return (Defined => False);
@@ -588,7 +583,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       Pool : Perm_Array (0 .. Natural (N)) := (others => 0);
       Fact : U64 := 1;
       Rest : U64 := K;
-      Count : Natural := Natural (N);
+      Count : constant Natural := Natural (N);
       Idx : U64;
    begin
       Perm := (others => 0);
@@ -615,7 +610,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
 
    function Permtonum (P : Perm_Array) return Optional_U64 is
       Len : constant Natural := P'Length;
-      Seen : array (0 .. 19) of Boolean := (others => False);
+      Seen : array (0 .. 19) of Boolean := [others => False];
       Rank : U64 := 0;
       Fact : U64 := 1;
       Smaller : U64;

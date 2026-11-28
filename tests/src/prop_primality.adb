@@ -11,6 +11,7 @@ package body Prop_Primality is
    use type U64;
    use type Prime_Result;
    type Primality_Case is new Test_Case with null record;
+   type Primality_Case_Access is access all Primality_Case;
    overriding function Name (T : Primality_Case)
       return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Primality_Case);
@@ -78,8 +79,8 @@ package body Prop_Primality is
    procedure Boundaries (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
       Edges : constant array (Positive range <>) of U64 :=
-        (0, 1, 2, 2 ** 32 - 1, 2 ** 32 + 1,
-         2 ** 63 - 1, 2 ** 63 + 1, U64'Last);
+        [0, 1, 2, 2 ** 32 - 1, 2 ** 32 + 1,
+         2 ** 63 - 1, 2 ** 63 + 1, U64'Last];
       Rejected : Boolean := False;
       Value : Boolean := False;
    begin
@@ -142,7 +143,7 @@ package body Prop_Primality is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Primality_Case);
+      Result.Add_Test (Primality_Case_Access'(new Primality_Case));
       return Result;
    end Suite;
 end Prop_Primality;
