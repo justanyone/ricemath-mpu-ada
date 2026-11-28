@@ -102,14 +102,14 @@ package body Compat_Big_Arith is
    begin
       Assert (T.Name /= null, "named Big boundaries");
       for N of Values loop
-         Assert (Fits_U64 (N) = (N >= 0 and N < BI.To_Big_Integer (2) ** 64),
+         Assert (Fits_U64 (N) = (N >= 0 and then N < BI.To_Big_Integer (2) ** 64),
                  "U64 range " & Image (N));
          Assert (Fits_U128 (N) =
-                   (N >= 0 and N < BI.To_Big_Integer (2) ** 128),
+                   (N >= 0 and then N < BI.To_Big_Integer (2) ** 128),
                  "U128 range " & Image (N));
          Assert (Fits_I128 (N) =
                    (N >= -(BI.To_Big_Integer (2) ** 127)
-                    and N < BI.To_Big_Integer (2) ** 127),
+                    and then N < BI.To_Big_Integer (2) ** 127),
                  "I128 range " & Image (N));
          if Fits_U64 (N) then
             Assert (To_Big (To_U64 (N)) = N, "U64 exact");
@@ -152,15 +152,9 @@ package body Compat_Big_Arith is
         (Value ("340282366920938463463374607431768211456"));
       function Bad_Number return BI.Big_Integer is (Value ("+1"));
       function Bad_Contract return BI.Big_Integer is
-      begin
-         raise Ada.Assertions.Assertion_Error with "test contract";
-         return BI.To_Big_Integer (0);
-      end Bad_Contract;
+        (raise Ada.Assertions.Assertion_Error with "test contract");
       function Other_Error return BI.Big_Integer is
-      begin
-         raise Program_Error with "test propagation";
-         return BI.To_Big_Integer (0);
-      end Other_Error;
+        (raise Program_Error with "test propagation");
       procedure Bad_Words (Text : String) is
       begin
          C.Result := To_Unbounded_String (Text);

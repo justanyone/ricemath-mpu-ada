@@ -60,14 +60,14 @@ package Math_Prime_Util.Big with SPARK_Mode => Off is
 
    --  True exactly for the unsigned 64-bit range; no errors.
    function Fits_U64 (N : BI.Big_Integer) return Boolean
-     with Post => Fits_U64'Result = (N >= 0 and N <= To_Big (U64'Last));
+     with Post => Fits_U64'Result = (N >= 0 and then N <= To_Big (U64'Last));
    --  True exactly for the unsigned 128-bit range; no errors.
    function Fits_U128 (N : BI.Big_Integer) return Boolean
-     with Post => Fits_U128'Result = (N >= 0 and N <= To_Big (U128'Last));
+     with Post => Fits_U128'Result = (N >= 0 and then N <= To_Big (U128'Last));
    --  True exactly for the signed 128-bit range; no errors.
    function Fits_I128 (N : BI.Big_Integer) return Boolean
      with Post => Fits_I128'Result =
-       (N >= To_Big (I128'First) and N <= To_Big (I128'Last));
+       (N >= To_Big (I128'First) and then N <= To_Big (I128'Last));
 
    --  Exact narrowing; an unrepresentable input violates the precondition.
    function To_U64 (N : BI.Big_Integer) return U64
