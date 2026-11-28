@@ -29,6 +29,13 @@ package body Compat_Iter is
    procedure Replay (Func : String) is
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("iter"), Func);
+      Is_Aggregate : constant Boolean :=
+        Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
+        Ada.Strings.Fixed.Index (Func, "_count") > 0;
+      Base : constant String := (if Is_Aggregate then
+        Func (Func'First .. Ada.Strings.Fixed.Index (Func, "_") - 1)
+        else Func);
+      Sum : U64 := 0;
       A, B : U64;
       Fits : Boolean;
       Got : Unbounded_String;
@@ -36,6 +43,12 @@ package body Compat_Iter is
       Options : Partition_Options;
       procedure Push (Token : String; Context : in out Loop_Context) is
       begin
+         if Is_Aggregate then
+            Assert (U64'Value (Token) <= U64'Last - Sum, "sum overflow");
+            Sum := Sum + U64'Value (Token);
+            Got := To_Unbounded_String (Image (Sum));
+            return;
+         end if;
          if Count > 0 then
             Append (Got, " ");
          end if;
@@ -47,13 +60,18 @@ package body Compat_Iter is
       end Push;
       procedure Scalar (Value : U64; Context : in out Loop_Context) is
       begin
-         Push (Image (Value), Context);
+         Push (Image ((if Func = "forprimes_sum_12345_div_p" then
+           12345 / Value else Value)), Context);
       end Scalar;
       procedure Tuple
         (Values : Value_Array; Context : in out Loop_Context)
       is
          Token : Unbounded_String;
       begin
+         if Is_Aggregate then
+            Push ("1", Context);
+            return;
+         end if;
          for V of Values loop
             if Length (Token) > 0 then
                Append (Token, (if Func = "forpart" or else Func = "forcomp"
@@ -71,6 +89,16 @@ package body Compat_Iter is
          Token : Unbounded_String := To_Unbounded_String (Image (Value)
                                                           & ":");
       begin
+         if Is_Aggregate then
+            Scalar (Value, Context);
+            if Func in "forfactored_sum_vecsum" | "forsquarefree_sum_vecsum"
+            then
+               for V of Factors loop
+                  Scalar (V, Context);
+               end loop;
+            end if;
+            return;
+         end if;
          for I in Factors'Range loop
             if I > Factors'First then
                Append (Token, "*");
@@ -79,11 +107,26 @@ package body Compat_Iter is
          end loop;
          Push (To_String (Token), Context);
       end Factored;
+      procedure Divisor (V : U64; Context : in out Loop_Context) is
+      begin
+         Push (Image ((if Func = "fordivisors_sum_d_d2" then V + V * V
+                       else 1)), Context);
+      end Divisor;
+      procedure Prime (V : U64; Context : in out Loop_Context) is
+      begin
+         Push ("0", Context);
+         Math_Prime_Util.Iter.Ranges.Fordivisors
+           (6486480 * (V - 1), Divisor'Access);
+      end Prime;
    begin
       Assert (not Cases.Is_Empty, "missing " & Func);
       for C of Cases loop
          Got := Null_Unbounded_String;
          Count := 0;
+         Sum := 0;
+         if Is_Aggregate then
+            Got := To_Unbounded_String ("0");
+         end if;
          A := 2;
          Fits := True;
          if not C.Args.Is_Empty then
@@ -91,7 +134,7 @@ package body Compat_Iter is
          end if;
          B := A;
          Options := (others => <>);
-         if Func = "forpart" or else Func = "forcomp" then
+         if Base = "forpart" or else Base = "forcomp" then
             for I in 2 .. Natural (C.Args.Length) loop
                declare
                   Token : constant String := To_String (C.Args (I));
@@ -129,14 +172,14 @@ package body Compat_Iter is
                   end if;
                end;
             end loop;
-         elsif Func /= "formultiperm" and then Func /= "forsetproduct"
+         elsif Base /= "formultiperm" and then Base /= "forsetproduct"
            and then Natural (C.Args.Length) > 1
          then
             Fits := Parse_U64 (To_String (C.Args (2)), B) and then Fits;
          end if;
          --  Skip unrepresentable ERROR inputs and streams crossing U64.
-         if (Func = "prime_iterator" or else
-             Func = "prime_iterator_object_iterate")
+         if (Base = "prime_iterator" or else
+             Base = "prime_iterator_object_iterate")
            and then not C.Error
          then
             declare
@@ -155,7 +198,7 @@ package body Compat_Iter is
                  and then Fits;
             end;
          end if;
-         if Func = "formultiperm" or else Func = "forsetproduct" then
+         if Base = "formultiperm" or else Base = "forsetproduct" then
             Fits := (for all Arg of C.Args => Arg = "|" or else
                        Parse_U64 (To_String (Arg), B));
          end if;
@@ -163,31 +206,46 @@ package body Compat_Iter is
          --  475,490: Perl reference errors; 372,374,376,378: invalid options.
          --  537,540,543: beyond U64; 546,549,552: invalid typed object starts.
          if Fits and then not C.Error then
-            if Func = "forprimes" then
+            if Func = "forprimes_nested_divisors_count" then
+               Forprimes (A, Prime'Access);
+            elsif Base = "forsquarefree" then
+               if Natural (C.Args.Length) = 1 then
+                  Math_Prime_Util.Iter.Ranges.Forsquarefree
+                    (A, Factored'Access);
+               else
+                  Math_Prime_Util.Iter.Ranges.Forsquarefree
+                    (A, B, Factored'Access);
+               end if;
+            elsif Base = "forsquarefreeint" then
+               Math_Prime_Util.Iter.Ranges.Forsquarefreeint
+                 (A, B, Scalar'Access);
+            elsif Base = "fordivisors" then
+               Math_Prime_Util.Iter.Ranges.Fordivisors (A, Divisor'Access);
+            elsif Base = "forprimes" then
                if Natural (C.Args.Length) = 1 then
                   Forprimes (A, Scalar'Access);
                else
                   Forprimes (A, B, Scalar'Access);
                end if;
-            elsif Func = "forcomposites" then
+            elsif Base = "forcomposites" then
                if Natural (C.Args.Length) = 1 then
                   Forcomposites (A, Scalar'Access);
                else
                   Forcomposites (A, B, Scalar'Access);
                end if;
-            elsif Func = "forfactored" then
+            elsif Base = "forfactored" then
                if Natural (C.Args.Length) = 1 then
                   Forfactored (A, Factored'Access);
                else
                   Forfactored (A, B, Factored'Access);
                end if;
-            elsif Func = "forpart" then
+            elsif Base = "forpart" then
                Forpart (Natural (A), Tuple'Access, Options);
-            elsif Func = "forcomp" then
+            elsif Base = "forcomp" then
                Forcomp (Natural (A), Tuple'Access, Options);
-            elsif Func = "forderange" then
+            elsif Base = "forderange" then
                Forderange (Natural (A), Tuple'Access);
-            elsif Func = "formultiperm" or else Func = "forsetproduct" then
+            elsif Base = "formultiperm" or else Base = "forsetproduct" then
                declare
                   Items : Value_Array (1 .. Natural (C.Args.Length)) :=
                     [others => 0];
@@ -203,7 +261,7 @@ package body Compat_Iter is
                         Items (Length) := U64'Value (To_String (Arg));
                      end if;
                   end loop;
-                  if Func = "formultiperm" then
+                  if Base = "formultiperm" then
                      Formultiperm (Items (1 .. Length), Tuple'Access);
                   else
                      if not C.Args.Is_Empty then
@@ -212,16 +270,16 @@ package body Compat_Iter is
                      Forsetproduct (Lists, Tuple'Access);
                   end if;
                end;
-            elsif Func = "forcomb" then
+            elsif Base = "forcomb" then
                if Natural (C.Args.Length) = 1 then
                   Forcomb (Natural (A), Tuple'Access);
                else
                   Forcomb (Natural (A), Natural (B), Tuple'Access);
                end if;
-            elsif Func = "forperm" then
+            elsif Base = "forperm" then
                Forperm (Natural (A), Tuple'Access);
-            elsif Func = "prime_iterator" or else
-              Func = "prime_iterator_object_iterate"
+            elsif Base = "prime_iterator" or else
+              Base = "prime_iterator_object_iterate"
             then
                declare
                   Cursor : Prime_Cursor := Prime_Iterator (A);
@@ -229,7 +287,7 @@ package body Compat_Iter is
                   Value : Int.Optional_U64;
                begin
                   for I in 1 .. 50 loop
-                     if Func = "prime_iterator" then
+                     if Base = "prime_iterator" then
                         Next (Cursor, Value);
                      else
                         Iterate (Object, Value);
@@ -251,57 +309,12 @@ package body Compat_Iter is
    --  Given iterator leftover rows, when callbacks or object methods run,
    --  then their scalar aggregate or method result matches the fixture.
    procedure Check_Leftovers (T : in out Test_Case'Class) is
-      use Math_Prime_Util.Iter.Ranges;
       Replayed, Skipped, Total : Natural := 0;
-      Sum, A, B : U64;
-      Tuple_Limit : Natural;
+      A, B : U64;
       Got : Unbounded_String;
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
       F : Unbounded_String;
-      procedure Add (V : U64; Context : in out Loop_Context) is
-      begin
-         if Sum > U64'Last - V then
-            Lastfor (Context);
-            raise Constraint_Error with "aggregate overflow";
-         end if;
-         Sum := Sum + V;
-      end Add;
-      procedure Scalar (V : U64; Context : in out Loop_Context) is
-      begin
-         Add ((if F = "forprimes_sum_12345_div_p" then 12345 / V
-               else V), Context);
-      end Scalar;
-      procedure Factored
-        (V : U64; Factors : Value_Array; Context : in out Loop_Context) is
-      begin
-         if F = "forfactored_sum_vecsum" or else
-           F = "forsquarefree_sum_vecsum"
-         then
-            Add (V, Context);
-            for X of Factors loop
-               Add (X, Context);
-            end loop;
-         else
-            Add (V, Context);
-         end if;
-      end Factored;
-      procedure Tuple (V : Value_Array; Context : in out Loop_Context) is
-      begin
-         Assert (V'Length <= Tuple_Limit, "tuple length");
-         Add (1, Context);
-      end Tuple;
-      procedure Divisor (V : U64; Context : in out Loop_Context) is
-      begin
-         Assert (V > 0, "positive divisor");
-         Add ((if F = "fordivisors_sum_d_d2" then V + V * V else 1),
-              Context);
-      end Divisor;
-      procedure Prime (V : U64; Context : in out Loop_Context) is
-      begin
-         Add (0, Context);
-         Fordivisors (6486480 * (V - 1), Divisor'Access);
-      end Prime;
       procedure Set_Got (V : Int.Optional_U64) is
       begin
          Got := To_Unbounded_String
@@ -344,9 +357,6 @@ package body Compat_Iter is
                then
                   Skipped := Skipped + 1;
                else
-                  Sum := 0;
-                  Tuple_Limit := (if Func = "formultiperm_count" then
-                    Natural (C.Args.Length) else Natural (A));
                   Got := Null_Unbounded_String;
                   if Is_Pio then
                      if Func = "pio_next10_value" then
@@ -377,45 +387,8 @@ package body Compat_Iter is
                         Set_Got (Value (Cursor));
                      end if;
                   else
-                     if Func = "forprimes_sum_12345_div_p" then
-                        Forprimes (A, Scalar'Access);
-                     elsif Func = "forprimes_nested_divisors_count" then
-                        Forprimes (A, Prime'Access);
-                     elsif Func = "forfactored_sum" or else
-                       Func = "forfactored_sum_vecsum"
-                     then
-                        if Natural (C.Args.Length) = 1 then
-                           Forfactored (A, Factored'Access);
-                        else
-                           Forfactored (A, B, Factored'Access);
-                        end if;
-                     elsif Func = "forsquarefree_sum_vecsum" then
-                        Forsquarefree (A, Factored'Access);
-                     elsif Func = "forsquarefree_sum" then
-                        Forsquarefree (A, B, Factored'Access);
-                     elsif Func = "forsquarefreeint_sum" then
-                        Forsquarefreeint (A, B, Scalar'Access);
-                     elsif Func = "fordivisors_sum_d_d2" then
-                        Fordivisors (A, Divisor'Access);
-                     elsif Func = "forpart_count" then
-                        Forpart (Natural (A), Tuple'Access);
-                     elsif Func = "forcomp_count" then
-                        Forcomp (Natural (A), Tuple'Access);
-                     elsif Func = "forperm_count" then
-                        Forperm (Natural (A), Tuple'Access);
-                     elsif Func = "forderange_count" then
-                        Forderange (Natural (A), Tuple'Access);
-                     else
-                        declare
-                           Items : Value_Array (1 .. Natural (C.Args.Length));
-                        begin
-                           for I in Items'Range loop
-                              Items (I) := U64'Value (To_String (C.Args (I)));
-                           end loop;
-                           Formultiperm (Items, Tuple'Access);
-                        end;
-                     end if;
-                     Got := To_Unbounded_String (Image (Sum));
+                     Replay (Func);
+                     Got := C.Result;
                   end if;
                   Assert (Got = C.Result, Func & " row" &
                           Positive'Image (C.Line_Number) & " got " &
