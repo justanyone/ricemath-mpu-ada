@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Tags;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 with AUnit.Assertions;
@@ -22,6 +23,7 @@ package body Compat_Config is
       Count : Natural := 0;
       Raised : Boolean;
    begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       --  Given each config.tsv key/value, when Set is called, then Get
       --  agrees or the documented precondition rejects the ERROR row.
       for C of Load ("config") loop
@@ -69,16 +71,18 @@ package body Compat_Config is
       AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
    end Replay;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
-     (AUnit.Format ("Compat_Config"));
+     (AUnit.Format (Ada.Tags.Expanded_Name (T'Tag)));
    overriding procedure Register_Tests (T : in out Fixture_Case) is
    begin
       Registration.Register_Routine (T, Replay'Access, "fixtures");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      type Case_Access is access all Fixture_Case;
+      Item : constant Case_Access := new Fixture_Case;
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Fixture_Case);
+      Result.Add_Test (Item);
       return Result;
    end Suite;
 end Compat_Config;

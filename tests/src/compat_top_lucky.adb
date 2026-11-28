@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Tags;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 with AUnit.Assertions;
@@ -16,11 +17,13 @@ package body Compat_Top_Lucky is
    overriding procedure Register_Tests (T : in out Fixture_Case);
    procedure Replay (T : in out Test_Case'Class) is
       use Math_Prime_Util;
+      use type U64;
       use Math_Prime_Util.Families;
       Count : Natural := 0;
       Raised, B : Boolean;
       V : Int.Optional_U64;
    begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       --  Given native_top_lucky.tsv, when the named function runs, then
       --  its boundary result or documented input error matches the row.
       for C of Load ("native_top_lucky") loop
@@ -60,16 +63,18 @@ package body Compat_Top_Lucky is
       AUnit.Assertions.Assert (Count = 10, "top lucky fixture accounting");
    end Replay;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
-     (AUnit.Format ("Compat_Top_Lucky"));
+     (AUnit.Format (Ada.Tags.Expanded_Name (T'Tag)));
    overriding procedure Register_Tests (T : in out Fixture_Case) is
    begin
       Registration.Register_Routine (T, Replay'Access, "fixtures");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      type Case_Access is access all Fixture_Case;
+      Item : constant Case_Access := new Fixture_Case;
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Fixture_Case);
+      Result.Add_Test (Item);
       return Result;
    end Suite;
 end Compat_Top_Lucky;

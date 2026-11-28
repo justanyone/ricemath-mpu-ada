@@ -70,6 +70,7 @@ package body Compat_Modular is
          return (if Negative (I) and then V /= 0 then N - V else V);
       end Residue;
    begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("modular") loop
          declare
             F : constant String := To_String (C.Func);

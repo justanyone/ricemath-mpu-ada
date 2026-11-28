@@ -258,10 +258,18 @@ package body Compat_Iter is
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
       F : Unbounded_String;
+      procedure Add (V : U64; Context : in out Loop_Context) is
+      begin
+         if Sum > U64'Last - V then
+            Lastfor (Context);
+            raise Constraint_Error with "aggregate overflow";
+         end if;
+         Sum := Sum + V;
+      end Add;
       procedure Scalar (V : U64; Context : in out Loop_Context) is
       begin
-         Sum := Sum + (if F = "forprimes_sum_12345_div_p" then 12345 / V
-                       else V);
+         Add ((if F = "forprimes_sum_12345_div_p" then 12345 / V
+               else V), Context);
       end Scalar;
       procedure Factored
         (V : U64; Factors : Value_Array; Context : in out Loop_Context) is
@@ -270,22 +278,25 @@ package body Compat_Iter is
            F = "forsquarefree_sum_vecsum"
          then
             for X of Factors loop
-               Sum := Sum + X;
+               Add (X, Context);
             end loop;
          else
-            Sum := Sum + V;
+            Add (V, Context);
          end if;
       end Factored;
       procedure Tuple (V : Value_Array; Context : in out Loop_Context) is
       begin
-         Sum := Sum + 1;
+         Assert (V'Length <= Natural (A), "tuple length");
+         Add (1, Context);
       end Tuple;
       procedure Divisor (V : U64; Context : in out Loop_Context) is
       begin
-         Sum := Sum + 1;
+         Assert (V > 0, "positive divisor");
+         Add (1, Context);
       end Divisor;
       procedure Prime (V : U64; Context : in out Loop_Context) is
       begin
+         Add (0, Context);
          for N in U64 range 1 .. V loop
             Fordivisors (N, Divisor'Access);
          end loop;
@@ -296,6 +307,7 @@ package body Compat_Iter is
            ((if V.Defined then Image (V.Value) else "undef"));
       end Set_Got;
    begin
+      Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("iter") loop
          F := C.Func;
          declare
@@ -410,7 +422,7 @@ package body Compat_Iter is
       Ada.Text_IO.Put_Line
         ("replay compat_iter replayed=" & Image (U64 (Replayed)) &
          " skipped=" & Image (U64 (Skipped)));
-      Assert (Replayed + Skipped = Total and then Total > 0,
+      Assert (Replayed + Skipped = Total and then Total = 73,
               "iterator leftover accounting");
    end Check_Leftovers;
 
