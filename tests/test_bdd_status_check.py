@@ -14,25 +14,27 @@ SPEC.loader.exec_module(status_tests)
 bdd.scenarios("features/status_check.feature")
 
 
-def test_status_workspace(request):
+def status_workspace():
     case = status_tests.StatusTests(
         "test_check_modes_preserve_input_and_report_diagnostics")
-    case.setUp()
-    request.addfinalizer(case.tearDown)
     return case
 
 
-def test_run_status_checks(status_case):
-    status_case.test_check_modes_preserve_input_and_report_diagnostics()
-    return status_case
+def run_status_checks(status_case):
+    return status_case.run()
+
+
+def status_checks_pass(checked_case):
+    assert checked_case.testsRun == 1
+    assert checked_case.wasSuccessful(), checked_case.errors + checked_case.failures
 
 
 # New step: reuse the status suite's isolated inputs and build-directory cleanup.
 bdd.given("an isolated status checker workspace", target_fixture="status_case")(
-    test_status_workspace)
+    status_workspace)
 # New step: reuse the offline unit checks rather than duplicating their inputs.
 bdd.when("the status check regression cases run", target_fixture="checked_case")(
-    test_run_status_checks)
-# New step: rerun the same assertions to verify repeatable, non-mutating checks.
+    run_status_checks)
+# New step: report unittest failures through the BDD scenario result.
 bdd.then("consistent, stale and damaged inputs have the expected outcomes")(
-    test_run_status_checks)
+    status_checks_pass)
