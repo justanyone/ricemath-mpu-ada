@@ -210,7 +210,8 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
         ("replay compat_random replayed=" & Image (U64 (Count)) &
          " skipped=" & Image (U64 (Skipped)));
       AUnit.Assertions.Assert
-        (Count = 737 and then Count + Skipped = Total and then Total = 1_535,
+        (Count = 737 and then Count + Skipped = Total
+         and then Total = 1_535,
          "CSPRNG fixture accounting");
    end Replay;
    --  Given the seeded float fixtures, when each output is drawn, then its
