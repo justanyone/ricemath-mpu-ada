@@ -35,11 +35,9 @@ with Compat_Digits;
 with Prop_Digits;
 with Compat_Rational;
 with Prop_Rational;
-with Compat_Modular;
 with Compat_Lucas;
 with Prop_Lucas;
 
-with Compat_Arith;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;

@@ -16,9 +16,11 @@ package body Compat_Factor_Classes is
    use Math_Prime_Util;
    use Math_Prime_Util.Factor.Classes;
    use type U64;
+   use type AUnit.Message_String;
    use type Primality.Prime_Result;
 
    type Classes_Case is new Test_Case with null record;
+   type Classes_Case_Access is access all Classes_Case;
    overriding function Name (T : Classes_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Classes_Case);
 
@@ -32,6 +34,7 @@ package body Compat_Factor_Classes is
       N, K, Expected, Got : U64;
       Native : Boolean;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       --  factor.tsv Native_Above_U64: 9 rows, lines 1647..1649,
       --  1823..1825 and 1839..1841. The native APIs cannot accept them.
       --  Replay factor.tsv independently even where arith.tsv duplicates it.
@@ -371,7 +374,7 @@ package body Compat_Factor_Classes is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Classes_Case);
+      Result.Add_Test (Classes_Case_Access'(new Classes_Case));
       return Result;
    end Suite;
 end Compat_Factor_Classes;

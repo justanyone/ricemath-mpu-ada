@@ -11,6 +11,7 @@ package body Prop_Sieve is
    use type U64;
    use type Prime_Vectors.Vector;
    type Sieve_Case is new Test_Case with null record;
+   type Sieve_Case_Access is access all Sieve_Case;
    overriding function Name (T : Sieve_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Sieve_Case);
 
@@ -143,7 +144,7 @@ package body Prop_Sieve is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Sieve_Case);
+      Result.Add_Test (Sieve_Case_Access'(new Sieve_Case));
       return Result;
    end Suite;
 end Prop_Sieve;

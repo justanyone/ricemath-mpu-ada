@@ -17,8 +17,10 @@ package body Compat_Sieve is
    use Math_Prime_Util;
    use Math_Prime_Util.Sieve;
    use type U64;
+   use type AUnit.Message_String;
    use type Primality.Prime_Result;
    type Sieve_Case is new Test_Case with null record;
+   type Sieve_Case_Access is access all Sieve_Case;
    overriding function Name (T : Sieve_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Sieve_Case);
 
@@ -158,6 +160,7 @@ package body Compat_Sieve is
    procedure Replay_Leftovers (T : in out Test_Case'Class) is
       Count, Skipped, Replayed_Total, Skipped_Total : Natural := 0;
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       Replay ("is_prime", Count, Skipped);
       Replayed_Total := Replayed_Total + Count;
       Skipped_Total := Skipped_Total + Skipped;
@@ -242,7 +245,7 @@ package body Compat_Sieve is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Sieve_Case);
+      Result.Add_Test (Sieve_Case_Access'(new Sieve_Case));
       return Result;
    end Suite;
 end Compat_Sieve;

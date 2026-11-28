@@ -22,6 +22,7 @@ package body Compat_Arith is
    use type AUnit.Message_String;
 
    type Arith_Case is new Test_Case with null record;
+   type Arith_Case_Access is access all Arith_Case;
    overriding function Name (T : Arith_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Arith_Case);
 
@@ -504,7 +505,7 @@ package body Compat_Arith is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Arith_Case);
+      Result.Add_Test (Arith_Case_Access'(new Arith_Case));
       return Result;
    end Suite;
 end Compat_Arith;

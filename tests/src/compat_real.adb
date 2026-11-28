@@ -26,6 +26,7 @@ package body Compat_Real is
    function Number (Text : String) return F64 is
      (F64 (Strtod (Interfaces.C.To_C (Text), System.Null_Address)));
    type Real_Case is new Test_Case with null record;
+   type Real_Case_Access is access all Real_Case;
    overriding function Name (T : Real_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Real_Case);
    overriding function Name (T : Real_Case) return AUnit.Message_String is
@@ -278,7 +279,7 @@ package body Compat_Real is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Real_Case);
+      Result.Add_Test (Real_Case_Access'(new Real_Case));
       return Result;
    end Suite;
 end Compat_Real;

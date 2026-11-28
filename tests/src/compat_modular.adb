@@ -20,6 +20,7 @@ package body Compat_Modular is
    use type I128;
 
    type Modular_Case is new Test_Case with null record;
+   type Modular_Case_Access is access all Modular_Case;
    overriding function Name (T : Modular_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Modular_Case);
 
@@ -721,7 +722,7 @@ package body Compat_Modular is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Modular_Case);
+      Result.Add_Test (Modular_Case_Access'(new Modular_Case));
       return Result;
    end Suite;
 end Compat_Modular;

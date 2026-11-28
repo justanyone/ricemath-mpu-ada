@@ -15,15 +15,18 @@ package body Compat_Factor is
    use Fixture_Support;
    use Math_Prime_Util;
    use type U64;
+   use type AUnit.Message_String;
    use type U128;
    use type Primality.Prime_Result;
 
    type Factor_Case is new Test_Case with null record;
+   type Factor_Case_Access is access all Factor_Case;
    overriding function Name (T : Factor_Case)
       return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Factor_Case);
 
    type Ecm_Case is new Test_Case with null record;
+   type Ecm_Case_Access is access all Ecm_Case;
    overriding function Name (T : Ecm_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Ecm_Case);
 
@@ -477,6 +480,7 @@ package body Compat_Factor is
    procedure Test_Count (T : in out Test_Case'Class);
    procedure Test_Count (T : in out Test_Case'Class) is
    begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
       Replay (Function_Name);
    end Test_Count;
 
@@ -558,7 +562,7 @@ package body Compat_Factor is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Factor_Case);
+      Result.Add_Test (Factor_Case_Access'(new Factor_Case));
       return Result;
    end Suite;
 
@@ -566,7 +570,7 @@ package body Compat_Factor is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Ecm_Case);
+      Result.Add_Test (Ecm_Case_Access'(new Ecm_Case));
       return Result;
    end Ecm_Suite;
 end Compat_Factor;

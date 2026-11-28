@@ -17,6 +17,7 @@ package body Compat_Iter_Ranges is
    type Range_Case is new Test_Case with record
       Routine : Unbounded_String;
    end record;
+   type Range_Case_Access is access all Range_Case;
    overriding function Name (T : Range_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Range_Case);
 
@@ -322,7 +323,7 @@ package body Compat_Iter_Ranges is
    is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
-      C : constant access Range_Case := new Range_Case;
+      C : constant Range_Case_Access := new Range_Case;
    begin
       C.Routine := To_Unbounded_String (Routine);
       Result.Add_Test (C);
