@@ -393,14 +393,17 @@ package body Compat_Big_Arith is
         (Ar.Kronecker (BI.To_Big_Integer (A), BI.To_Big_Integer (B)));
       procedure Reject (B : Integer) is
       begin
-         declare
-            J : constant Integer :=
-              Ar.Jacobi (Value ("1"), BI.To_Big_Integer (B));
          begin
-            Assert (J = 2, "Jacobi accepted invalid denominator");
+            declare
+               J : constant Integer :=
+                 Ar.Jacobi (Value ("1"), BI.To_Big_Integer (B));
+            begin
+               Assert (J in -1 .. 1, "Jacobi result range");
+            end;
+         exception
+            when Ada.Assertions.Assertion_Error => return;
          end;
-      exception
-         when Ada.Assertions.Assertion_Error => null;
+         Assert (False, "Jacobi accepted invalid denominator");
       end Reject;
    begin
       Assert (T.Name /= null, "named symbol edges");
