@@ -31,6 +31,6 @@ Feature: Unbounded modular, Euclidean and residue-symbol arithmetic
 
   Scenario: Modular scope guardrails
     Given the Big foundation sources
-    When the foundation scope is inspected
-    Then the foundation uses the standard backend without dependency changes
+    When the modular backend scope is inspected
+    Then the modular backend has no external dependency
     And modular changes obey the authorized scope

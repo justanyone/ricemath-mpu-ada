@@ -7,8 +7,8 @@ from pytest_bdd import scenarios, then, when
 
 # Reuse the foundation runner, source and backend guardrail step definitions.
 from test_bdd_big_foundation import (
-    ROOT, accounting as foundation_accounting, assert_passed, backend,
-    run_foundation, runner, scope, sources,
+    ROOT, accounting as foundation_accounting, assert_passed,
+    run_foundation, runner, sources,
 )
 
 scenarios("features/big_arith_modular.feature")
@@ -89,3 +89,21 @@ def authorized_scope():
             timeout=5, check=True,
         )
         assert set(result.stdout.splitlines()) <= allowed, result.stdout
+
+
+# Justification: check this backend while preserving unrelated existing comments.
+@when("the modular backend scope is inspected", target_fixture="backend")
+def modular_backend():
+    return subprocess.run(
+        ["rg", "-n", "-i", "gmp", "src/math_prime_util-big-arith.ads",
+         "src/math_prime_util-big-arith.adb", "alire.toml", "tests/alire.toml"],
+        cwd=ROOT, capture_output=True, text=True, timeout=5, check=False,
+    )
+
+
+# Justification: enforce the dependency guardrail with the shared foundation check.
+@then("the modular backend has no external dependency")
+def standard_backend(backend):
+    from test_bdd_big_foundation import scope
+
+    scope(backend)
