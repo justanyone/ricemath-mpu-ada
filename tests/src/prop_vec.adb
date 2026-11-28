@@ -107,7 +107,8 @@ package body Prop_Vec is
       Result : BI.Big_Integer := BI.To_Big_Integer (0);
       Rejected : Boolean;
    begin
-      Assert (Vecsum (Empty) = 0 and then Vecprod (Empty) = 1, 1, "empty folds");
+      Assert (Vecsum (Empty) = 0 and then Vecprod (Empty) = 1,
+              1, "empty folds");
       for Is_Min in Boolean loop
          Rejected := False;
          begin
@@ -147,11 +148,13 @@ package body Prop_Vec is
       end loop;
       Got := Vecextract (Items, Indexes);
       Assert (Got.Length = 4 and then Got.Element (1).Text = "a"
-              and then Got.Element (2).Text = "c" and then Got.Element (3).Missing
+              and then Got.Element (2).Text = "c"
+              and then Got.Element (3).Missing
               and then Got.Element (4).Missing, 1, "indexed extraction");
       Got := Vecextract (Items, BI.To_Big_Integer (13));
       Assert (Got.Length = 3 and then Got.Element (1).Text = "a"
-              and then Got.Element (2).Text = "c" and then Got.Element (3).Missing,
+              and then Got.Element (2).Text = "c"
+              and then Got.Element (3).Missing,
               1, "mask extraction");
    end Windows;
    procedure Predicates (Unused_T : in out Test_Case'Class) is
@@ -193,7 +196,8 @@ package body Prop_Vec is
       First (Empty, Value, Found);
       Assert (not Any_Match (Empty) and then All_Match (Empty)
               and then None_Match (Empty) and then not Not_All (Empty)
-              and then First_Index (Empty) = -1 and then not Found and then Value = 0
+              and then First_Index (Empty) = -1
+              and then not Found and then Value = 0
               and then Visits = 0, 1, "empty predicates");
    end Predicates;
    procedure Generator (Unused_T : in out Test_Case'Class) is
@@ -221,7 +225,7 @@ package body Prop_Vec is
             Reference := Seed;
          end loop;
       end loop;
-      --  Independent sieve establishes every indexed prime and then both endpoints.
+      --  Independent sieve establishes every indexed prime and both endpoints.
       declare
          Composite : array (2 .. 9_999) of Boolean := [others => False];
       begin
@@ -249,8 +253,7 @@ package body Prop_Vec is
             Failure := AUnit.Assertions.First_Failure
               (AUnit.Assertions.Test (T));
             if AUnit.Assertions.Has_Failure (Failure) then
-               Seen := AUnit.To_String
-                 (AUnit.Assertions.Get_Failure (Failure).Message) =
+               Seen := AUnit.Assertions.Get_Failure (Failure).Message.all =
                    "diagnostic suite seed 42 case 7: deliberate failure";
             end if;
             AUnit.Assertions.Clear_Failures (AUnit.Assertions.Test (T));
