@@ -1,6 +1,5 @@
 with AUnit.Assertions;
 with AUnit.Test_Cases;
-with AUnit.Test_Suites;
 with Ada.Containers;
 with Ada.Real_Time;
 with Ada.Strings;
@@ -62,15 +61,17 @@ package body Compat_Ranges is
             begin
                if Func = "semiprime_count" then
                   Got := To_Unbounded_String
-                    (Image ((if Natural (C.Args.Length) = 1 then Semiprime_Count (N)
+                    (Image ((if C.Args.Length = 1 then Semiprime_Count (N)
                              else Semiprime_Count
                                (N, U64'Value (To_String (C.Args (2)))))));
                elsif Func = "semiprime_count_approx" then
-                  Got := To_Unbounded_String (Image (Semiprime_Count_Approx (N)));
+                  Got := To_Unbounded_String
+                    (Image (Semiprime_Count_Approx (N)));
                elsif Func = "nth_semiprime" then
                   Got := To_Unbounded_String (Image (Nth_Semiprime (N)));
                elsif Func = "nth_semiprime_approx" then
-                  Got := To_Unbounded_String (Image (Nth_Semiprime_Approx (N)));
+                  Got := To_Unbounded_String
+                    (Image (Nth_Semiprime_Approx (N)));
                elsif Func = "ramanujan_prime_count" then
                   Got := To_Unbounded_String
                     (Image ((if Natural (C.Args.Length) = 1 then
@@ -80,9 +81,11 @@ package body Compat_Ranges is
                elsif Func = "nth_ramanujan_prime" then
                   Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime (N)));
                elsif Func = "nth_ramanujan_prime_lower" then
-                  Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime_Lower (N)));
+                  Got := To_Unbounded_String
+                    (Image (Nth_Ramanujan_Prime_Lower (N)));
                elsif Func = "nth_ramanujan_prime_upper" then
-                  Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime_Upper (N)));
+                  Got := To_Unbounded_String
+                    (Image (Nth_Ramanujan_Prime_Upper (N)));
                elsif Func = "nth_ramanujan_prime_approx" then
                   Got := To_Unbounded_String
                     (Image (Nth_Ramanujan_Prime_Approx (N)));
@@ -125,7 +128,7 @@ package body Compat_Ranges is
    end Replay;
 
    procedure Boundaries (T : in out Test_Case'Class) is
-      Start : constant Time := Clock;
+      Start : Time := Clock;
       V : Int.Optional_U64;
    begin
       Assert (T in Range_Case, "range boundary case");
@@ -147,7 +150,8 @@ package body Compat_Ranges is
    overriding procedure Register_Tests (T : in out Range_Case) is
    begin
       Registration.Register_Routine (T, Replay'Access, "family replay");
-      Registration.Register_Routine (T, Boundaries'Access, "family boundaries");
+      Registration.Register_Routine
+        (T, Boundaries'Access, "family boundaries");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
