@@ -13,7 +13,7 @@ appended for explicit requests in `reference/mpu/lib/Math/Prime/Util.pm`. Its ot
 `is_higgs_prime`. There are 428 distinct names, without omissions or duplicates.
 
 `python3 -I tools/status.py` produced these states; a second regeneration made no
-change. The checked-in base checklist has 371 completed rows, 56 stale unticked
+change. The initial checkout checklist has 371 completed rows, 56 stale unticked
 rows and one not-applicable row. Its original bytes were restored after verification:
 the factory regenerates STATUS.md after merge, and this task must not commit it.
 
