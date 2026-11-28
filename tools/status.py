@@ -4,7 +4,9 @@
 Run from any directory with ``python3 -I tools/status.py``.
 """
 
+import argparse
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,18 +24,20 @@ DECLARATION = re.compile(
 
 
 def public_subprograms(source: Path) -> set[str]:
-    """Return names declared in Ada specs below source, ignoring comments."""
+    """Return names in spec visible parts, ignoring strings and comments."""
     names: set[str] = set()
     for spec in source.rglob("*.ads"):
         contents = spec.read_text(encoding="utf-8")
-        contents = re.sub(r"--[^\n]*", "", contents)
+        contents = re.sub(r'"(?:[^"\n]|"")*"|--[^\n]*', "", contents)
+        contents = re.split(r"\bprivate\b", contents, maxsplit=1,
+                            flags=re.IGNORECASE)[0]
         names.update(match.group(1).casefold()
                      for match in DECLARATION.finditer(contents))
     return names
 
 
-def regenerate(status: Path = STATUS, source: Path = SOURCE) -> bool:
-    """Update ticks, returning whether changed; reject invalid or non-428 lists."""
+def render(status: Path, source: Path) -> tuple[str, list[str]]:
+    """Render ticks in memory; reject invalid or non-428 function lists."""
     lines = status.read_text(encoding="utf-8").splitlines(keepends=True)
     declared = public_subprograms(source)
     try:
@@ -42,7 +46,7 @@ def regenerate(status: Path = STATUS, source: Path = SOURCE) -> bool:
     except StopIteration:
         raise ValueError(f"missing {FUNCTIONS_HEADING!r} heading") from None
 
-    changed = False
+    changed: list[str] = []
     count = 0
     for index in range(start, len(lines)):
         line = lines[index]
@@ -64,13 +68,39 @@ def regenerate(status: Path = STATUS, source: Path = SOURCE) -> bool:
             lines[index] = (match.group("prefix") + tick
                             + match.group("middle") + match.group("name")
                             + match.group("suffix") + ending)
-            changed = True
+            changed.append(match.group("middle").split("`")[1])
     if count != 428:
         raise ValueError(f"expected 428 function rows, found {count}")
+    return "".join(lines), changed
+
+
+def regenerate(status: Path = STATUS, source: Path = SOURCE) -> bool:
+    """Update ticks, returning whether changed; reject invalid lists first."""
+    rendered, changed = render(status, source)
     if changed:
-        status.write_text("".join(lines), encoding="utf-8")
-    return changed
+        status.write_text(rendered, encoding="utf-8")
+    return bool(changed)
+
+
+def main(argv=None, status: Path = STATUS, source: Path = SOURCE) -> int:
+    """Check without writing, or regenerate; report invalid input as exit 1."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true",
+                        help="report stale ticks without changing STATUS.md")
+    args = parser.parse_args(argv)
+    try:
+        if args.check:
+            _, changed = render(status, source)
+            if changed:
+                print("status: stale ticks: " + ", ".join(changed))
+                return 1
+        else:
+            regenerate(status, source)
+    except (OSError, ValueError) as error:
+        print(f"status: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    regenerate()
+    sys.exit(main())

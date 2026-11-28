@@ -19,10 +19,13 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
 ## Toolchain (use Alire; no system-wide installs)
 
 - `alr build`, `alr test`, `alr exec -- <command>`; pinned dependencies live in `alire.lock`.
-- Gate: `tools/gate.sh` must be green before a head is ready. It runs, in order: format check, gnatcheck,
-  build with `-gnatwa -gnatwe -gnaty` in the debug profile, `alr test` with `-gnata` (contracts on), gnatprove on
-  the SPARK packages, GNATcoverage thresholds, GNATdoc. Keep `tools/gate.sh` and `.github/workflows/ci.yml` in
-  step: same steps, same switches.
+- Gate: `tools/gate.sh` must be green before a head is ready. It runs, in order:
+  `build-development` (`alr -n build --development`), `build-release` (`alr -n build --release`),
+  `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tests/bin/test_runner`, with verdict checks),
+  `status-tests` (`python3 -I tools/test_status.py`), and `status-check` (`python3 -I tools/status.py --check`).
+  Python steps set `PYTHONDONTWRITEBYTECODE=1`. Formatter and gnatcheck steps are not available offline on
+  this host (see PLAN.md section 7). Keep `tools/gate.sh` and `.github/workflows/ci.yml` in step:
+  same steps, same switches; CI invokes the gate directly.
 - Workers may be offline: build and test must not fetch. Run `alr update` once on a connected host after an
   `alire.toml` change and commit `alire.lock`.
 - Run local test runs and builds at `nice -n 10`.

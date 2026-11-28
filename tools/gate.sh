@@ -1,7 +1,7 @@
 #!/bin/sh
 # Merge gate: everything a head must pass before it merges into the dev branch.
 # Library build in the development profile (style checks, contracts on, warnings),
-# release build, tests build and run. Exit 0 = green; the first red step stops the run.
+# release build, tests build and run, status tests and freshness check. Exit 0 = green; the first red step stops the run.
 # The tests step is red when the runner exits non-zero, or when its summary shows a
 # failed test or no summary (tools/gate_verdict.sh).
 # Keep this file and .github/workflows/ci.yml in step (same steps, same switches).
@@ -27,4 +27,8 @@ verdict=0
 gate_verdict "$out" || verdict=$?
 rm -f "$out"
 [ "$verdict" -eq 0 ] || exit 1
+step status-tests
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_status.py
+step status-check
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/status.py --check
 echo "== gate: green"
