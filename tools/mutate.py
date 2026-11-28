@@ -80,7 +80,7 @@ def resolve_unit(root, unit):
         raise ValueError(f"missing regular unit body: {body}")
     parts = name.split(".")[1:]
     aliases = {"digit_operations": "digits", "random_primes": "random",
-               "intmont": "int"}
+               "intmont": "primality"}
     while parts:
         # Nested packages sometimes have a dedicated leaf suite (Arith.Totients).
         for candidate in dict.fromkeys(("_".join(parts), parts[-1])):
