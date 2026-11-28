@@ -10,11 +10,11 @@ package body Prop_Modular is
    use Math_Prime_Util.Modular;
    use Prop_Support;
    use type U64;
-   use type Int.I128;
    type Property_Case is new Test_Case with null record;
-   overriding function Name (T : Property_Case) return AUnit.Message_String;
+   type Property_Case_Access is access all Property_Case;
+   overriding function Name (Unused_T : Property_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Property_Case);
-   overriding function Name (T : Property_Case) return AUnit.Message_String is
+   overriding function Name (Unused_T : Property_Case) return AUnit.Message_String is
      (AUnit.Format ("Prop_Modular seed 20261020"));
    type Law_Kind is
      (Inverse, Square_Root, Root, Division, Powers, Residues, Orders,
@@ -168,8 +168,9 @@ package body Prop_Modular is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
+      Item : constant Property_Case_Access := new Property_Case;
    begin
-      Result.Add_Test (new Property_Case);
+      Result.Add_Test (Item);
       return Result;
    end Suite;
 end Prop_Modular;
