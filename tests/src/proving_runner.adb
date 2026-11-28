@@ -6,6 +6,7 @@ with Compat_Proving;
 
 --  Focused, checked runner for the certificate status BDD scenarios.
 procedure Proving_Runner is
+   use type AUnit.Status;
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
      (Compat_Proving.Suite);

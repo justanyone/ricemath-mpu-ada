@@ -334,7 +334,7 @@ package body Math_Prime_Util.Proving is
                elsif Line = "----" then
                   Ended := True;
                elsif Line'Length >= 6 and then
-                 Line (Line'First) in 'Q' | 'A' and then 
+                 Line (Line'First) in 'Q' | 'A' and then
                    Line (Line'First + 1) = '['
                then
                   declare
