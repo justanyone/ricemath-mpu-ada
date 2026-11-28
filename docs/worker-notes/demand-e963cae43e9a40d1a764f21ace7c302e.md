@@ -9,3 +9,4 @@ Development library build passes. Generated the four Compat_Wide tests and BDD s
 Started focused checked build/run for Compat_Wide; library builds already pass. Existing code emits numerous style warnings, so new changes are kept localized.
 Focused run and declared gate are in progress. The system Python lacks pytest-bdd and gnatprove is absent from PATH; Ada tests remain the executable validation available here.
 The focused tests are compiled; gate development build is green and release build is running. Added explicit documentation for the MPU Lucas parameter exhaustion exception.
+Reviewed wide arithmetic boundaries: N=U128 Last is rejected before N+1; Lucas halving avoids A+N overflow; random shared inputs delegate unchanged. Builds are linking the complete caller suite.
