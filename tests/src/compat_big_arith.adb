@@ -347,20 +347,12 @@ package body Compat_Big_Arith is
    procedure Symbol_Edges (T : in out Test_Case'Class) is
       function K (A, B : Integer) return Integer is
         (Ar.Kronecker (BI.To_Big_Integer (A), BI.To_Big_Integer (B)));
-      procedure Reject (B : Integer) is
+      function Accepted (B : Integer) return Boolean is
       begin
-         begin
-            declare
-               J : constant Integer :=
-                 Ar.Jacobi (Value ("1"), BI.To_Big_Integer (B));
-            begin
-               Assert (J in -1 .. 1, "Jacobi result range");
-            end;
-         exception
-            when Ada.Assertions.Assertion_Error => return;
-         end;
-         Assert (False, "Jacobi accepted invalid denominator");
-      end Reject;
+         return Ar.Jacobi (Value ("1"), BI.To_Big_Integer (B)) in -1 .. 1;
+      exception
+         when Ada.Assertions.Assertion_Error => return False;
+      end Accepted;
    begin
       Assert (T.Name /= null, "named symbol edges");
       Assert (K (0, 0) = 0 and then K (1, 0) = 1 and then K (-1, 0) = 1,
@@ -371,9 +363,8 @@ package body Compat_Big_Arith is
       Assert (K (2, 2) = 0 and then K (3, 2) = -1 and then K (5, 2) = -1
               and then K (7, 2) = 1 and then K (3, 4) = 1, "even denominator");
       Assert (K (-1, 3) = -1 and then K (-1, 5) = 1, "negative numerator");
-      Reject (0);
-      Reject (-1);
-      Reject (2);
+      Assert (not Accepted (0) and then not Accepted (-1)
+              and then not Accepted (2), "Jacobi rejects invalid denominators");
    end Symbol_Edges;
    overriding function Name (T : Modular_Case) return AUnit.Message_String is
      (AUnit.Format ("Big modular"));
