@@ -5,6 +5,7 @@ with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 with Fixture_Support;
 with Math_Prime_Util.Int;
+with Math_Prime_Util.Iter.Ranges;
 with Math_Prime_Util.Iter;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
@@ -26,9 +27,16 @@ package body Compat_Iter is
    function Image (N : U64) return String is
      (Ada.Strings.Fixed.Trim (U64'Image (N), Ada.Strings.Both));
 
-   procedure Replay (Func : String) is
+   procedure Replay (Name : String) is
+      use Ada.Strings.Fixed;
       Cases : constant Case_Vectors.Vector :=
-        For_Function (Load ("iter"), Func);
+        For_Function (Load ("iter"), Name);
+      Is_Aggregate : constant Boolean := Index (Name, "_sum") > 0
+        or else Index (Name, "_count") > 0;
+      Func : constant String := (if Is_Aggregate then
+        Name (Name'First .. Index (Name, "_") - 1)
+        else Name);
+      Sum : U64 := 0;
       A, B : U64;
       Fits : Boolean;
       Got : Unbounded_String;
@@ -36,6 +44,12 @@ package body Compat_Iter is
       Options : Partition_Options;
       procedure Push (Token : String; Context : in out Loop_Context) is
       begin
+         if Is_Aggregate then
+            Assert (U64'Value (Token) <= U64'Last - Sum, "sum overflow");
+            Sum := Sum + U64'Value (Token);
+            Got := To_Unbounded_String (Image (Sum));
+            return;
+         end if;
          if Count > 0 then
             Append (Got, " ");
          end if;
@@ -47,13 +61,18 @@ package body Compat_Iter is
       end Push;
       procedure Scalar (Value : U64; Context : in out Loop_Context) is
       begin
-         Push (Image (Value), Context);
+         Push (Image ((if Name = "forprimes_sum_12345_div_p" then
+           12345 / Value else Value)), Context);
       end Scalar;
       procedure Tuple
         (Values : Value_Array; Context : in out Loop_Context)
       is
          Token : Unbounded_String;
       begin
+         if Is_Aggregate then
+            Push ("1", Context);
+            return;
+         end if;
          for V of Values loop
             if Length (Token) > 0 then
                Append (Token, (if Func = "forpart" or else Func = "forcomp"
@@ -71,6 +90,12 @@ package body Compat_Iter is
          Token : Unbounded_String := To_Unbounded_String (Image (Value)
                                                           & ":");
       begin
+         if Is_Aggregate then
+            Push (Image (Value + (if Name in "forfactored_sum_vecsum" |
+              "forsquarefree_sum_vecsum" then Factors'Reduce ("+", 0)
+              else 0)), Context);
+            return;
+         end if;
          for I in Factors'Range loop
             if I > Factors'First then
                Append (Token, "*");
@@ -79,11 +104,26 @@ package body Compat_Iter is
          end loop;
          Push (To_String (Token), Context);
       end Factored;
+      procedure Divisor (V : U64; Context : in out Loop_Context) is
+      begin
+         Push (Image ((if Name = "fordivisors_sum_d_d2" then V + V * V
+                       else 1)), Context);
+      end Divisor;
+      procedure Prime (V : U64; Context : in out Loop_Context) is
+      begin
+         Push ("0", Context);
+         Math_Prime_Util.Iter.Ranges.Fordivisors
+           (6486480 * (V - 1), Divisor'Access);
+      end Prime;
    begin
       Assert (not Cases.Is_Empty, "missing " & Func);
       for C of Cases loop
          Got := Null_Unbounded_String;
          Count := 0;
+         Sum := 0;
+         if Is_Aggregate then
+            Got := To_Unbounded_String ("0");
+         end if;
          A := 2;
          Fits := True;
          if not C.Args.Is_Empty then
@@ -163,7 +203,18 @@ package body Compat_Iter is
          --  475,490: Perl reference errors; 372,374,376,378: invalid options.
          --  537,540,543: beyond U64; 546,549,552: invalid typed object starts.
          if Fits and then not C.Error then
-            if Func = "forprimes" then
+            if Name = "forprimes_nested_divisors_count" then
+               Forprimes (A, Prime'Access);
+            elsif Func = "forsquarefree" then
+               Math_Prime_Util.Iter.Ranges.Forsquarefree
+                 ((if Natural (C.Args.Length) = 1 then 1 else A),
+                  B, Factored'Access);
+            elsif Func = "forsquarefreeint" then
+               Math_Prime_Util.Iter.Ranges.Forsquarefreeint
+                 (A, B, Scalar'Access);
+            elsif Func = "fordivisors" then
+               Math_Prime_Util.Iter.Ranges.Fordivisors (A, Divisor'Access);
+            elsif Func = "forprimes" then
                if Natural (C.Args.Length) = 1 then
                   Forprimes (A, Scalar'Access);
                else
@@ -248,12 +299,86 @@ package body Compat_Iter is
       end loop;
    end Replay;
 
+   procedure Check_Leftovers (T : in out Test_Case'Class) is
+      use Ada.Strings.Fixed;
+      Replayed, Skipped : Natural := 0;
+      A : U64;
+      Got : Unbounded_String;
+      Cursor : Prime_Object := Prime_Iterator_Object;
+      P : Int.Optional_U64;
+      function Text (V : Int.Optional_U64) return Unbounded_String is
+        (To_Unbounded_String
+          ((if V.Defined then Image (V.Value) else "undef")));
+   begin
+      Assert (T.Name.all'Length > 0, "named test");
+      for C of Load ("iter") loop
+         declare
+            Func : constant String := To_String (C.Func);
+            Is_Pio : constant Boolean := Index (Func, "pio_") = 1;
+         begin
+            if Func = "prime_iterator_object" or else Is_Pio or else
+              ((Index (Func, "_sum") > 0 or else
+                Index (Func, "_count") > 0) and then
+               Index (Func, "lastfor_") /= 1)
+            then
+               --  Perl_Object_Addresses: iter.tsv 494..542 stride 3 (17).
+               --  Typed_Start: iter.tsv 545,548,551: non-U64 (3 errors).
+               --  Bigint_Successor: iter.tsv 561,562 (2); NumSeq_Not_Exposed:
+               --  iter.tsv 563..591: no Ada API (29).
+               if Func = "prime_iterator_object" or else
+                 (Is_Pio and then C.Line_Number >= 561)
+                 or else (for some Arg of C.Args =>
+                   not Parse_U64 (To_String (Arg), A))
+               then
+                  Skipped := Skipped + 1;
+               else
+                  if Is_Pio then
+                     if Func = "pio_next10_value" then
+                        for I in 1 .. 10 loop
+                           Next (Cursor);
+                        end loop;
+                     elsif Func = "pio_prev_value" then
+                        Prev (Cursor);
+                     elsif Func = "pio_peek" then
+                        Got := Text (Peek (Cursor));
+                     elsif Func = "pio_iterate_twice" then
+                        Iterate (Cursor, P);
+                        Got := Text (P);
+                        Iterate (Cursor, P);
+                        Append (Got, " " & Image (P.Value));
+                     else
+                        Rewind (Cursor, (if Func = "pio_rewind1" then 1
+                                         elsif Func = "pio_rewind0" then 0
+                                         else 2));
+                        if Func = "pio_rewind_chain" then
+                           for I in 1 .. 3 loop
+                              Next (Cursor);
+                           end loop;
+                        end if;
+                        Prev (Cursor);
+                     end if;
+                     if Func not in "pio_peek" | "pio_iterate_twice" then
+                        Got := Text (Value (Cursor));
+                     end if;
+                  else
+                     Replay (Func);
+                     Got := C.Result;
+                  end if;
+                  Assert (Got = C.Result, Func & C.Line_Number'Image);
+                  Replayed := Replayed + 1;
+               end if;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("replay compat_iter replayed=" & Image (U64 (Replayed)) &
+         " skipped=" & Image (U64 (Skipped)));
+      Assert (Replayed + Skipped = 72,
+              "iterator leftover accounting");
+   end Check_Leftovers;
    procedure Check_Fixtures (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      --  iter.tsv 494,497,500,503,506,509,512,515,518,521,524,527,530,533,
-      --  536,539,542: Perl object addresses; numeric companions run below.
-      --  545,548,551: invalid typed starts. Other families are out of scope.
       Replay ("forprimes");
       Replay ("forcomposites");
       Replay ("forfactored");
@@ -713,6 +838,7 @@ package body Compat_Iter is
 
    overriding procedure Register_Tests (T : in out Iter_Case) is
    begin
+      Registration.Register_Routine (T, Check_Leftovers'Access, "leftovers");
       Registration.Register_Routine (T, Check_Fixtures'Access, "fixtures");
       Registration.Register_Routine (T, Check_Forcomp'Access, "forcomp");
       Registration.Register_Routine

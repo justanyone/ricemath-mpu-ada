@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Text_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -40,13 +41,19 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
    type Natural_Array is array (Positive range <>) of Natural;
    procedure Replay is
       Mixed_Bits : constant Natural_Array := [32, 64, 0, 32, 5, 32];
-      Count : Natural := 0;
+      Count, Skipped, Total : Natural := 0;
    begin
       for C of Load ("random") loop
          declare
             F : constant String := To_String (C.Func);
             function Has (S : String) return Boolean is
               (Ada.Strings.Fixed.Index (F, S) > 0);
+            Selected : constant Boolean :=
+              (Has ("irand") and then F not in
+                 "tag_irand_irand32_rand" | "blake_drand_after_irand")
+              or else Has ("random_bytes") or else Has ("cipher_")
+              or else F in "urandomb" | "urandomm" | "urandomm_seq" |
+                "urandomr" | "mixed_seq";
             G : Generator;
             V, A, B : U64 := 0;
             Actual : Unbounded_String;
@@ -64,14 +71,43 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                   Add (Hex (Data));
                end if;
             end Bytes;
+            procedure Cipher is
+               --  t/35-cipher.t plaintext as its UTF-8 byte string.
+               Plain : constant Byte_Array := Decode
+                 ("4e6f772049e280996d206e6f7420676f6e6e61206d616b65206120" &
+                 "6c6f74206f66206578747261766167616e7420636c61696d732066" &
+                 "6f722074686973206c6974746c65206d616368696e652e20537572" &
+                 "652c206974e280996c6c206368616e676520796f75722077686f6c" &
+                 "65206c69666520666f7220746865206265747465722c2062757420" &
+                 "74686174e280997320616c6c2e");
+               Data : Byte_Array (Plain'Range);
+            begin
+               AUnit.Assertions.Assert
+                 (Natural'Value (Arg (2)) = Plain'Length,
+                  "cipher fixture byte length");
+               Random_Bytes (G, Data);
+               Data := [for J in Data'Range => Data (J) xor Plain (J)];
+               if Has ("_L") then
+                  V := [for J in 1 .. 4 =>
+                    U64 (Data (J)) * 2 ** (8 * (J - 1))]'Reduce ("+", 0);
+                  Add (Image (V));
+               else
+                  Add (Hex (Data));
+               end if;
+            end Cipher;
          begin
-            --  Other_Families: primes, shuffle, randperm, vecsample,
-            --  cipher XOR belong to separate ports.
-            if ((Has ("irand") and then F not in
-                 "tag_irand_irand32_rand" | "blake_drand_after_irand")
-              or else Has ("random_bytes")
-              or else F in "urandomb" | "urandomm" | "urandomm_seq" |
-                "urandomr" | "mixed_seq")
+            --  Selection_Task: random.tsv randperm=238, shuffle=98,
+            --  vecsample=112, random_strong_prime=84,
+            --  random_factored_integer=126 (658 rows) are owned by
+            --  MPUADA-RANDOM-SELECTIONS-STRONG-PRIMES-AND-CERTS.
+            if F in "randperm" | "shuffle" | "vecsample" |
+              "random_strong_prime" | "random_factored_integer"
+            then
+               Total := Total + 1;
+               Skipped := Skipped + 1;
+            end if;
+            Total := Total + Boolean'Pos (Selected);
+            if Selected
               and then not
                 ((F = "urandomb" and then Natural'Value (Arg (2)) > 64)
                  or else (F in "urandomm" | "urandomm_seq" | "urandomr"
@@ -94,7 +130,9 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                     elsif F /= "random_bytes_seq" and then
                       Has ("_seq") then 20 else 1)
                   loop
-                     if F in "random_bytes" | "random_bytes_seq" |
+                     if Has ("cipher_") then
+                        Cipher;
+                     elsif F in "random_bytes" | "random_bytes_seq" |
                        "srand15_random_bytes4" | "blake_random_bytes7" |
                        "random_bytes_len_tail" or else
                        (F = "mixed_seq" and then I = 3)
@@ -130,10 +168,22 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                Count := Count + 1;
                AUnit.Assertions.Assert (Actual = C.Result,
                  F & " line" & Positive'Image (C.Line_Number));
+            elsif Selected then
+               --  Native_Arguments (140): random.tsv:73..76,91..92,
+               --  99..100,103,105 and these same offsets in each of
+               --  the other 13 seed blocks (stride 232, through 3121).
+               --  Native_Arguments: signed/>64-bit inputs need bigint.
+               Skipped := Skipped + 1;
             end if;
          end;
       end loop;
-      AUnit.Assertions.Assert (Count = 731, "CSPRNG fixture count changed");
+      Ada.Text_IO.Put_Line
+        ("replay compat_random replayed=" & Image (U64 (Count)) &
+         " skipped=" & Image (U64 (Skipped)));
+      AUnit.Assertions.Assert
+        (Count = 737 and then Count + Skipped = Total
+         and then Total = 1_535,
+         "CSPRNG fixture accounting");
    end Replay;
    --  Given the seeded float fixtures, when each output is drawn, then its
    --  15 significant decimal digits match the committed oracle spelling.

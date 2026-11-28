@@ -1,11 +1,11 @@
 with Interfaces;
+with Math_Prime_Util.Wide_Primality;
 with Math_Prime_Util.Count;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
 
 package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
    use type Primality.Prime_Result;
-   use type U128;
    function Prime (N : U64) return Boolean is
      (Primality.Is_Prime (N) = 2);
 
@@ -118,6 +118,41 @@ package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
       end loop;
       Value := True;
    end Miller_Rabin_Random;
+   procedure Miller_Rabin_Random
+     (G : in out Generator; N : U128; K : U64 := 1;
+      Value : out Boolean)
+   is
+      High, Low : U64;
+      Base, Limit, Mask : U128;
+   begin
+      if N <= U128 (U64'Last) then
+         Miller_Rabin_Random (G, U64 (N), K, Value);
+         return;
+      elsif U128 (K) >= 3 * (N / 4) then
+         Value := Primality.Is_Prime (N);
+         return;
+      end if;
+      Limit := N - 3;
+      Mask := 1;
+      while Mask < (Limit - 1) / 2 loop
+         Mask := 2 * Mask + 1;
+      end loop;
+      Mask := 2 * Mask + 1;
+      Value := False;
+      for I in 1 .. K loop
+         loop
+            Irand64 (G, High);
+            Irand64 (G, Low);
+            Base := (U128 (High) * 2 ** 64 + U128 (Low)) and Mask;
+            exit when Base < Limit;
+         end loop;
+         if not Wide_Primality.Strong_Test (N, Base + 2) then
+            return;
+         end if;
+      end loop;
+      Value := True;
+   end Miller_Rabin_Random;
+
    procedure Random_Strong_Prime
      (G : in out Generator; Bits : Natural; Value : out U64) is
    begin

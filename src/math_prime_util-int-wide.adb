@@ -36,6 +36,25 @@ package body Math_Prime_Util.Int.Wide with SPARK_Mode => On is
       return R;
    end Mulmod;
 
+   function Powmod (A, K, N : U128) return U128 is
+      X : U128 := A mod N;
+      E : U128 := K;
+      R : U128 := 1 mod N;
+   begin
+      while E > 0 loop
+         pragma Loop_Invariant (X < N and then R < N);
+         pragma Loop_Variant (Decreases => E);
+         if E mod 2 = 1 then
+            R := Mulmod (R, X, N);
+         end if;
+         E := E / 2;
+         if E > 0 then
+            X := Mulmod (X, X, N);
+         end if;
+      end loop;
+      return R;
+   end Powmod;
+
    function Gcd (A, B : U128) return U128 is
       X : U128 := A;
       Y : U128 := B;

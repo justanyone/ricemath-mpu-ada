@@ -1,4 +1,6 @@
 with AUnit.Assertions;
+with Ada.Text_IO;
+with Math_Prime_Util.Int.Wide;
 with AUnit.Test_Cases;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -53,6 +55,97 @@ package body Compat_Modular is
       return True;
    end Signed_Input;
 
+   procedure Check_Basic (T : in out Test_Case'Class) is
+      use type U128;
+      use Math_Prime_Util.Int;
+      A : array (1 .. 4) of U128 := [others => 0];
+      Negative : array (1 .. 4) of Boolean := [others => False];
+      Native, Fits : Boolean;
+      Replayed, Skipped : Natural := 0;
+      R : Int.Optional_U64;
+      W : U128;
+      Current_Last : Positive := 1;
+      function Residue (I : Positive; N : U128) return U128 is
+        (if Negative (I) and then A (I) mod N /= 0
+         then N - A (I) mod N else A (I) mod N);
+      function V (I : Positive) return U64 is
+        (U64 ((if I = Current_Last then A (I)
+               else Residue (I, A (Current_Last)))));
+   begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
+      for C of Load ("modular") loop
+         declare
+            F : constant String := To_String (C.Func);
+         begin
+            if F in "addmod" | "submod" | "mulmod" | "powmod" |
+              "muladdmod" | "mulsubmod" | "negmod" | "invmod"
+            then
+               Current_Last := Positive (C.Args.Length);
+               Native := True;
+               Fits := True;
+               for I in 1 .. Current_Last loop
+                  declare
+                     Text : constant String := To_String (C.Args (I));
+                  begin
+                     Negative (I) := Text (Text'First) = '-';
+                     Fits := Parse_U128
+                       (Text (Text'First + (if Negative (I) then 1 else 0)
+                              .. Text'Last), A (I)) and then Fits;
+                     Native := Native and then A (I) <= U128 (U64'Last);
+                  end;
+               end loop;
+               --  Big_Modular_Only (550), modular.tsv:33429,39874,39878..85;
+               --  33763..38749 and 39363..39867 stride 56, offsets 0..2;
+               --  38754..39307 stride 7, offsets 0..2.
+               --  Beyond U128/no wide form: BIG-MODULAR-AND-MODHELPERS.
+               if not Fits or else (not Native and then F not in
+                  "addmod" | "submod" | "mulmod")
+               then
+                  Skipped := Skipped + 1;
+               else
+                  R := (Defined => False);
+                  if A (Current_Last) /= 0 then
+                     if Native then
+                        R := (if F = "addmod" then Addmod (V (1), V (2), V (3))
+                          elsif F = "submod" then Submod (V (1), V (2), V (3))
+                          elsif F = "mulmod" then Mulmod (V (1), V (2), V (3))
+                          elsif F = "muladdmod" then
+                          Muladdmod (V (1), V (2), V (3), V (4))
+                          elsif F = "mulsubmod" then
+                          Mulsubmod (V (1), V (2), V (3), V (4))
+                          elsif F = "negmod" then Negmod (V (1), V (2))
+                          elsif F = "invmod" or else Negative (2) then
+                          Invmod (V (1), V (Current_Last)) else (True, V (1)));
+                        if F = "powmod" and then R.Defined then
+                           R := Powmod (R.Value, U64 (A (2)), V (3));
+                        end if;
+                        W := (if R.Defined then U128 (R.Value) else 0);
+                     else
+                        W := (if F = "addmod" then Wide.Addmod
+                          (Residue (1, A (3)), Residue (2, A (3)), A (3))
+                          elsif F = "submod" then Wide.Submod
+                          (Residue (1, A (3)), Residue (2, A (3)), A (3))
+                          else Wide.Mulmod
+                          (Residue (1, A (3)), Residue (2, A (3)), A (3)));
+                        R := (True, 0);
+                     end if;
+                  end if;
+                  AUnit.Assertions.Assert
+                    (not C.Error and then R.Defined /= C.Undef and then
+                     (not R.Defined or else
+                      W = U128'Value (To_String (C.Result))),
+                     F & " row" & Positive'Image (C.Line_Number));
+                  Replayed := Replayed + 1;
+               end if;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("replay compat_modular replayed=" & Image (U64 (Replayed)) &
+         " skipped=" & Image (U64 (Skipped)));
+      AUnit.Assertions.Assert (Replayed + Skipped = 5_705,
+                               "basic modular fixture accounting");
+   end Check_Basic;
    procedure Replay_Roots (Func : String) is
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("modular"), Func);
@@ -585,6 +678,7 @@ package body Compat_Modular is
    end Name;
    overriding procedure Register_Tests (T : in out Modular_Case) is
    begin
+      Registration.Register_Routine (T, Check_Basic'Access, "basic modular");
       Registration.Register_Routine (T, Test_Sqrt'Access, "sqrtmod");
       Registration.Register_Routine (T, Test_Allsqrt'Access, "allsqrtmod");
       Registration.Register_Routine (T, Test_Root'Access, "rootmod");
