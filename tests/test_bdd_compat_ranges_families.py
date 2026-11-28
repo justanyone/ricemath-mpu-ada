@@ -1,12 +1,11 @@
 """Range audit checks and bridge to checked Ada replay; build tests/ first."""
 
-import resource
 import subprocess
-from functools import partial
 from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
 from test_bdd_arith import built_runner
+from test_bdd_powers import run_selected
 
 scenarios("features/compat_ranges_families.feature")
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,40 +24,23 @@ def run_suites(runner, selection):
         if selection == "range"
         else ("Compat_Families", "Prop_Families", "Compat_Ranges")
     )
-    return [
-        subprocess.run(
-            ["nice", "-n", "10", str(runner), name],
-            cwd=ROOT / "tests",
-            capture_output=True,
-            text=True,
-            timeout=59,
-            check=False,
-            preexec_fn=partial(
-                resource.setrlimit,
-                resource.RLIMIT_AS,
-                (2_000_000_000, 2_000_000_000),
-            ),
-        )
-        for name in names
-    ]
+    return [run_selected(runner, name, memory_limit=2_000_000_000) for name in names]
 
 
 def check_results(completed, outcome):
     for result in completed:
         output = result.stdout + result.stderr
         assert result.returncode == 0, output
-        assert "Failed Assertions: 0" in output, output
-        assert "Unexpected Errors: 0" in output, output
+        for summary in ("Failed Assertions: 0", "Unexpected Errors: 0"):
+            assert summary in output, output
         assert "Total Tests Run:   0" not in output, output
         if outcome == "every applicable family fixture row is accounted for":
-            functions = set(
-                (
-                    "semiprime_count nth_semiprime semiprime_count_approx "
-                    "nth_semiprime_approx ramanujan_primes ramanujan_prime_count "
-                    "nth_ramanujan_prime nth_ramanujan_prime_lower "
-                    "nth_ramanujan_prime_upper nth_ramanujan_prime_approx"
-                ).split()
-            )
+            functions = (
+                "semiprime_count nth_semiprime semiprime_count_approx "
+                "nth_semiprime_approx ramanujan_primes ramanujan_prime_count "
+                "nth_ramanujan_prime nth_ramanujan_prime_lower "
+                "nth_ramanujan_prime_upper nth_ramanujan_prime_approx"
+            ).split()
             total = sum(
                 line.split("\t")[0] in functions
                 for line in (ROOT / "tests/fixtures/families.tsv")
@@ -74,15 +56,10 @@ def check_results(completed, outcome):
 def check_contracts(sources):
     spec, _ = sources
     for term in (
-        "ptypes.h",
-        "constants.h",
-        "203_280_221",
-        "2_000_000_000",
-        "200_000_000_000_000_000",
-        "1_000_000_000",
-        "C UV bound U64'Last",
-        "203 seconds (>60)",
-    ):
+        "ptypes.h|constants.h|203_280_221|2_000_000_000|"
+        "200_000_000_000_000_000|1_000_000_000|C UV bound U64'Last|"
+        "203 seconds (>60)"
+    ).split("|"):
         assert term in spec
     for name in (
         "Ramanujan_Primes Ramanujan_Prime_Count Nth_Ramanujan_Prime "
@@ -108,38 +85,30 @@ def check_algorithms(sources):
 
 
 def check_integration():
-    diff = subprocess.run(
+    diff = subprocess.check_output(
         [
             "git",
             "diff",
+            "--unified=0",
             "--",
             "tests/src/compat_families.adb",
             "tests/src/all_suites.adb",
         ],
         cwd=ROOT,
-        capture_output=True,
         text=True,
         timeout=5,
-        check=True,
-    ).stdout
+    )
     assert "compat_families.adb" not in diff
-    additions = [
-        line
-        for line in diff.splitlines()
-        if line.startswith("+") and not line.startswith("+++")
-    ]
-    assert all(
-        line
-        in {"+with Compat_Ranges;", "+      Result.Add_Test (Compat_Ranges.Suite);"}
-        for line in additions
-    )
     registration = (ROOT / "tests/src/all_suites.adb").read_text()
-    assert registration.count("with Compat_Ranges;") == 1
-    assert registration.count("Result.Add_Test (Compat_Ranges.Suite);") == 1
-    assert not any(
-        line.startswith("-") and not line.startswith("---")
-        for line in diff.splitlines()
-    )
+    for line in ("with Compat_Ranges;", "      Result.Add_Test (Compat_Ranges.Suite);"):
+        assert registration.count(line) == 1
+    for line in diff.splitlines():
+        if line.startswith("+") and not line.startswith("+++"):
+            assert line[1:].strip() in (
+                "with Compat_Ranges;",
+                "Result.Add_Test (Compat_Ranges.Suite);",
+            )
+        assert not (line.startswith("-") and not line.startswith("---"))
 
 
 # Justification: audit scenarios share the public sources and bound checks.

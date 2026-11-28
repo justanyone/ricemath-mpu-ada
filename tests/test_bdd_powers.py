@@ -17,7 +17,9 @@ def powers_runner():
 
 
 # Justification: fixture replay remains in Ada so BDD never invokes the oracle.
-@when(parsers.parse('I replay the "{function}" fixture family'), target_fixture="result")
+@when(
+    parsers.parse('I replay the "{function}" fixture family'), target_fixture="result"
+)
 def replay_family(powers_runner, function):
     return run_selected(powers_runner, f"Compat_Families : {function}")
 
@@ -30,9 +32,12 @@ def check_laws(powers_runner):
     )
 
 
-def run_selected(runner, selection):
+def run_selected(runner, selection, *, memory_limit=None):
+    command = [str(runner), selection]
+    if memory_limit is not None:
+        command = ["prlimit", f"--as={memory_limit}", "--", *command]
     return subprocess.run(
-        ["nice", "-n", "10", str(runner), selection],
+        ["nice", "-n", "10", *command],
         cwd=runner.parent.parent,
         capture_output=True,
         text=True,
