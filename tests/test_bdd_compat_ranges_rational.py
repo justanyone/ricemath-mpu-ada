@@ -98,7 +98,8 @@ def check_bounds(sources):
         "uint32_t",
         "118_868",
         "4_294_911_711",
-        "Farey_Limit = 9_000",
+        "retained at 1_000_000",
+        "Storage_Error",
         "24_621_519",
         "2 GB",
         "Rank_Limit = 20_000_000",
@@ -107,7 +108,8 @@ def check_bounds(sources):
         "0.2 microseconds",
     ]:
         assert term in spec, term
-    assert "Farey_Limit : constant := 9_000;" in spec
+    assert "Farey_Tested_Order : constant := 9_000;" in spec
+    assert "with Pre => N <= 1_000_000," in spec
     assert "Rank_Limit : constant := 20_000_000;" in spec
 
 

@@ -78,21 +78,22 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
    function Nth_Stern_Diatomic (N : U64) return U64
      with Pre => True, Post => Nth_Stern_Diatomic'Result <= N;
 
-   --  Largest orders of Farey and Farey_Rank, see the bounds below.
-   Farey_Limit : constant := 9_000;
+   --  Largest order of Farey_Rank, and the largest order of Farey that
+   --  the tests build inside 2 GB; see the bounds below.
+   Farey_Tested_Order : constant := 9_000;
    Rank_Limit : constant := 20_000_000;
 
    --  rational.c: farey_array. Ordered fractions in [0,1], order N.
    --  Bounds. C: n is uint32_t and the call returns 0 (undefined) unless
    --  the length 1 + sumtotient (n) is below 4_294_967_295, which holds for
-   --  n <= 118_868 (length 4_294_911_711). Ada: N <= Farey_Limit = 9_000.
-   --  Reason: a Fraction takes 32 bytes (I128, U64, Boolean), so the 118_868
-   --  C array would need about 137 GB; order 9_000 has 24_621_519 members
-   --  (788 MB), and the by-value result is copied once more, so 9_000 is
-   --  the largest round order inside 2 GB. The former bound of 1_000_000
-   --  (3 * 10**11 members) could only end in Storage_Error.
+   --  n <= 118_868 (length 4_294_911_711). Ada: the contract bound is
+   --  retained at 1_000_000. Reason: a Fraction takes 32 bytes (I128, U64,
+   --  Boolean), so the 118_868 C array would need about 137 GB. Inside a
+   --  2 GB address space the largest order that fits is about 9_000
+   --  (24_621_519 members, 788 MB, copied one time); a larger order needs
+   --  more memory and raises Storage_Error when the memory is not there.
    function Farey (N : Positive) return Fraction_Array
-     with Pre => N <= Farey_Limit,
+     with Pre => N <= 1_000_000,
           Post => Farey'Result'Length >= 2;
 
    --  rational.c: farey_length. Count fractions including zero and one.

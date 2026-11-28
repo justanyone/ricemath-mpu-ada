@@ -506,10 +506,10 @@ package body Compat_Ranges is
       --  Farey at its largest order: the array has Farey_Len members, runs
       --  from 0/1 to 1/1, and stays inside 2 GB.
       Start := Clock;
-      Len := Rational.Farey_Len (Rational.Farey_Limit);
+      Len := Rational.Farey_Len (Rational.Farey_Tested_Order);
       declare
          Values : constant Rational.Fraction_Array :=
-           Rational.Farey (Rational.Farey_Limit);
+           Rational.Farey (Rational.Farey_Tested_Order);
       begin
          Assert (Len.Defined and then U64 (Values'Length) = Len.Value,
                  "farey array length");
@@ -517,7 +517,7 @@ package body Compat_Ranges is
                  and then Values (Values'Last) = (1, 1, True),
                  "farey ends");
          Assert (Values (Values'First + 1)
-                 = (1, U64 (Rational.Farey_Limit), True),
+                 = (1, U64 (Rational.Farey_Tested_Order), True),
                  "first positive member");
       end;
       Assert (To_Duration (Clock - Start) < 5.0, "farey budget");
