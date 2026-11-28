@@ -375,7 +375,6 @@ package body Compat_Iter is
       Assert (Replayed + Skipped = 72,
               "iterator leftover accounting");
    end Check_Leftovers;
-
    procedure Check_Fixtures (T : in out Test_Case'Class) is
    begin
       Replay ("forprimes");

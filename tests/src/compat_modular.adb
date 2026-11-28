@@ -147,7 +147,6 @@ package body Compat_Modular is
         (Replayed + Skipped = 5_705,
          "basic modular fixture accounting");
    end Check_Basic;
-
    procedure Replay_Roots (Func : String) is
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("modular"), Func);
