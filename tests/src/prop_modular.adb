@@ -1,30 +1,31 @@
-with AUnit.Test_Cases;
+with Ada.Characters.Handling;
+with AUnit.Simple_Test_Cases;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Modular;
 with Prop_Support;
 
 package body Prop_Modular is
-   use AUnit.Test_Cases;
+   use AUnit.Simple_Test_Cases;
    use Math_Prime_Util;
    use Math_Prime_Util.Int;
    use Math_Prime_Util.Modular;
    use Prop_Support;
    use type U64;
-   type Property_Case is new Test_Case with null record;
-   type Property_Case_Access is access all Property_Case;
-   overriding function Name
-     (Unused_T : Property_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Property_Case);
-   overriding function Name
-     (Unused_T : Property_Case) return AUnit.Message_String is
-     (AUnit.Format ("Prop_Modular seed 20261020"));
    type Law_Kind is
      (Inverse, Square_Root, Root, Division, Powers, Residues, Orders,
       Periods, Factorials_Pascal);
-   generic
+   type Property_Case is new Test_Case with record
       Law : Law_Kind;
-   procedure Run_Law (Unused_T : in out Test_Case'Class);
-   procedure Run_Law (Unused_T : in out Test_Case'Class) is
+   end record;
+   overriding function Name
+     (T : Property_Case) return AUnit.Message_String;
+   overriding procedure Run_Test (T : in out Property_Case);
+   overriding function Name
+     (T : Property_Case) return AUnit.Message_String is
+     (AUnit.Format ("Prop_Modular seed 20261020 : " &
+        Ada.Characters.Handling.To_Lower (T.Law'Image)));
+   overriding procedure Run_Test (T : in out Property_Case) is
+      Law : constant Law_Kind := T.Law;
       Seed : U64 := Default_Seed;
       M, A, B, E, F, X, Y, Z, Expected : U64;
       R : Optional_U64;
@@ -136,43 +137,14 @@ package body Prop_Modular is
          end case;
          Check (Good, "Prop_Modular", Default_Seed, I, Law'Image);
       end loop;
-   end Run_Law;
-   procedure Inverse_Law is new Run_Law (Inverse);
-   procedure Square_Root_Law is new Run_Law (Square_Root);
-   procedure Root_Law is new Run_Law (Root);
-   procedure Division_Law is new Run_Law (Division);
-   procedure Powers_Law is new Run_Law (Powers);
-   procedure Residues_Law is new Run_Law (Residues);
-   procedure Orders_Law is new Run_Law (Orders);
-   procedure Periods_Law is new Run_Law (Periods);
-   procedure Factorials_Pascal_Law is new Run_Law (Factorials_Pascal);
-   overriding procedure Register_Tests (T : in out Property_Case) is
-   begin
-      Registration.Register_Routine (T, Inverse_Law'Access,
-                                     "inverse");
-      Registration.Register_Routine (T, Square_Root_Law'Access,
-                                     "square_root");
-      Registration.Register_Routine (T, Root_Law'Access,
-                                     "root");
-      Registration.Register_Routine (T, Division_Law'Access,
-                                     "division");
-      Registration.Register_Routine (T, Powers_Law'Access,
-                                     "powers");
-      Registration.Register_Routine (T, Residues_Law'Access,
-                                     "residues");
-      Registration.Register_Routine (T, Orders_Law'Access,
-                                     "orders");
-      Registration.Register_Routine (T, Periods_Law'Access,
-                                     "periods");
-      Registration.Register_Routine (T, Factorials_Pascal_Law'Access,
-                                     "factorials_pascal");
-   end Register_Tests;
+   end Run_Test;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
-      Item : constant Property_Case_Access := new Property_Case;
    begin
-      Result.Add_Test (Item);
+      for Law in Law_Kind loop
+         Result.Add_Test (new Property_Case'(Test_Case with Law => Law));
+      end loop;
       return Result;
    end Suite;
 end Prop_Modular;

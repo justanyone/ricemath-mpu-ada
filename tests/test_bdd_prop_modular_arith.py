@@ -4,16 +4,15 @@ Run pytest with PYTHONDONTWRITEBYTECODE=1 and -p no:cacheprovider.
 """
 
 import os
-from pathlib import Path
 import subprocess
 import time
+from pathlib import Path
 
 import pytest
 
-pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
-from pytest_bdd import given, parsers, scenarios, then, when
+bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 
-scenarios("features/prop_modular_arith.feature")
+bdd.scenarios("features/prop_modular_arith.feature")
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -37,19 +36,16 @@ def checked_run():
 
 
 # Justification: previous shared powers bridge was removed; locate the bounded runner.
-@given("the checked modular and arithmetic property runner", target_fixture="runner")
 def runner(checked_run):
     return checked_run
 
 
 # Justification: share one bounded checked AUnit execution across all six scenarios.
-@when("the modular and arithmetic suites run", target_fixture="result")
 def run_suites(runner):
     return runner
 
 
 # Justification: parameterize the same observable law checks for both Ada suites.
-@then(parsers.parse("the {family} laws {laws} pass"))
 def laws_pass(result, family, laws):
     suite = {"modular": "Prop_Modular", "arithmetic": "Prop_Arith"}[family]
     for law in laws.split():
@@ -57,7 +53,6 @@ def laws_pass(result, family, laws):
 
 
 # Justification: count actual discovered native laws and bound total execution time.
-@then("both seeded suites expose nine laws within one minute")
 def discovered(result):
     assert result[1] < 60
     for family in ("Modular", "Arith"):
@@ -68,7 +63,6 @@ def discovered(result):
 
 
 # Justification: prove additive registration directly against the assigned checkout baseline.
-@then("registration adds only the two property suites")
 def registration():
     path = "tests/src/all_suites.adb"
     base = subprocess.run(
@@ -82,3 +76,13 @@ def registration():
             assert actual.count(addition) == 1
             actual = actual.replace(addition, "")
     assert actual == base
+
+bdd.given("the checked modular and arithmetic property runner", target_fixture="runner")(runner)
+
+bdd.when("the modular and arithmetic suites run", target_fixture="result")(run_suites)
+
+bdd.then(bdd.parsers.parse("the {family} laws {laws} pass"))(laws_pass)
+
+bdd.then("both seeded suites expose nine laws within one minute")(discovered)
+
+bdd.then("registration adds only the two property suites")(registration)

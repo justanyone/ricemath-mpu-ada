@@ -1,31 +1,32 @@
-with AUnit.Test_Cases;
+with Ada.Characters.Handling;
+with AUnit.Simple_Test_Cases;
 with Math_Prime_Util.Arith.Totients;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Modular;
 with Prop_Support;
 
 package body Prop_Arith is
-   use AUnit.Test_Cases;
+   use AUnit.Simple_Test_Cases;
    use Math_Prime_Util;
    use Math_Prime_Util.Arith;
    use Math_Prime_Util.Int;
    use Prop_Support;
    use type U64;
-   type Property_Case is new Test_Case with null record;
-   type Property_Case_Access is access all Property_Case;
-   overriding function Name
-     (Unused_T : Property_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Property_Case);
-   overriding function Name
-     (Unused_T : Property_Case) return AUnit.Message_String is
-     (AUnit.Format ("Prop_Arith seed 20261020"));
    type Law_Kind is
      (Sigma, Tau, Phi_Divisors, Moebius_Divisors, Jordan,
       Symbols, Valuations, Ramanujan, Totient_Slices);
-   generic
+   type Property_Case is new Test_Case with record
       Law : Law_Kind;
-   procedure Run_Law (Unused_T : in out Test_Case'Class);
-   procedure Run_Law (Unused_T : in out Test_Case'Class) is
+   end record;
+   overriding function Name
+     (T : Property_Case) return AUnit.Message_String;
+   overriding procedure Run_Test (T : in out Property_Case);
+   overriding function Name
+     (T : Property_Case) return AUnit.Message_String is
+     (AUnit.Format ("Prop_Arith seed 20261020 : " &
+        Ada.Characters.Handling.To_Lower (T.Law'Image)));
+   overriding procedure Run_Test (T : in out Property_Case) is
+      Law : constant Law_Kind := T.Law;
       Seed : U64 := Default_Seed;
       A, B, N, K, Total : U64;
       Mu : Integer;
@@ -120,43 +121,14 @@ package body Prop_Arith is
          end case;
          Check (Good, "Prop_Arith", Default_Seed, I, Law'Image);
       end loop;
-   end Run_Law;
-   procedure Sigma_Law is new Run_Law (Sigma);
-   procedure Tau_Law is new Run_Law (Tau);
-   procedure Phi_Divisors_Law is new Run_Law (Phi_Divisors);
-   procedure Moebius_Divisors_Law is new Run_Law (Moebius_Divisors);
-   procedure Jordan_Law is new Run_Law (Jordan);
-   procedure Symbols_Law is new Run_Law (Symbols);
-   procedure Valuations_Law is new Run_Law (Valuations);
-   procedure Ramanujan_Law is new Run_Law (Ramanujan);
-   procedure Totient_Slices_Law is new Run_Law (Totient_Slices);
-   overriding procedure Register_Tests (T : in out Property_Case) is
-   begin
-      Registration.Register_Routine (T, Sigma_Law'Access,
-                                     "sigma");
-      Registration.Register_Routine (T, Tau_Law'Access,
-                                     "tau");
-      Registration.Register_Routine (T, Phi_Divisors_Law'Access,
-                                     "phi_divisors");
-      Registration.Register_Routine (T, Moebius_Divisors_Law'Access,
-                                     "moebius_divisors");
-      Registration.Register_Routine (T, Jordan_Law'Access,
-                                     "jordan");
-      Registration.Register_Routine (T, Symbols_Law'Access,
-                                     "symbols");
-      Registration.Register_Routine (T, Valuations_Law'Access,
-                                     "valuations");
-      Registration.Register_Routine (T, Ramanujan_Law'Access,
-                                     "ramanujan");
-      Registration.Register_Routine (T, Totient_Slices_Law'Access,
-                                     "totient_slices");
-   end Register_Tests;
+   end Run_Test;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
-      Item : constant Property_Case_Access := new Property_Case;
    begin
-      Result.Add_Test (Item);
+      for Law in Law_Kind loop
+         Result.Add_Test (new Property_Case'(Test_Case with Law => Law));
+      end loop;
       return Result;
    end Suite;
 end Prop_Arith;
