@@ -364,7 +364,7 @@ package body Compat_Big_Arith is
               and then K (7, 2) = 1 and then K (3, 4) = 1, "even denominator");
       Assert (K (-1, 3) = -1 and then K (-1, 5) = 1, "negative numerator");
       Assert (not Accepted (0) and then not Accepted (-1)
-              and then not Accepted (2), "Jacobi rejects invalid denominators");
+              and then not Accepted (2), "invalid Jacobi denominator");
    end Symbol_Edges;
    overriding function Name (T : Modular_Case) return AUnit.Message_String is
      (AUnit.Format ("Big modular"));
