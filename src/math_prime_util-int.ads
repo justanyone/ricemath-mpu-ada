@@ -92,6 +92,21 @@ package Math_Prime_Util.Int with SPARK_Mode => On is
    function Rootint (N, K : U64) return U64
      with Pre => K > 0, Post => Rootint'Result <= N;
 
+   --  Exact square root in integer units; undefined for nonsquares.
+   --  Includes zero and one; no error cases.
+   function Is_Square_Root (N : U64) return Optional_U64
+     with Pre => True,
+          Post => Is_Square_Root'Result.Defined = (Sqrtint (N) ** 2 = N)
+            and then (if Is_Square_Root'Result.Defined then
+                         Is_Square_Root'Result.Value = Sqrtint (N));
+
+   --  Exact K-th root in integer units; undefined for nonpowers.
+   --  Includes zero and one; K = 0 violates the precondition.
+   function Is_Power_Root (N, K : U64) return Optional_U64
+     with Pre => K >= 1,
+          Post => (if Is_Power_Root'Result.Defined then
+                     Is_Power_Root'Result.Value = Rootint (N, K));
+
    --  util.c: crootint. Ceiling K-th root; K = 0 raises Constraint_Error.
    function Crootint (N, K : U64) return U64
      with Pre => K > 0, Post => Crootint'Result <= N;

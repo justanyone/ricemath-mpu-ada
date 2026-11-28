@@ -1,3 +1,5 @@
+with Ada.Text_IO;
+with Math_Prime_Util.Int;
 with Ada.Numerics.Big_Numbers.Big_Integers;
 with Ada.Containers;
 with AUnit.Assertions;
@@ -17,6 +19,7 @@ package body Compat_Digits is
    use Math_Prime_Util;
    use Math_Prime_Util.Digit_Operations;
    use type Ada.Containers.Count_Type;
+   use type U64;
    use type U128;
    use type I128;
 
@@ -28,6 +31,75 @@ package body Compat_Digits is
      (Ada.Strings.Fixed.Trim (I128'Image (N), Ada.Strings.Both));
    function Image (N : U128) return String is
      (Ada.Strings.Fixed.Trim (U128'Image (N), Ada.Strings.Both));
+
+   procedure Replay_Leftovers (T : in out Test_Case'Class) is
+      Replayed, Skipped, Total : Natural := 0;
+      N, K, Expected, Got : U64;
+      Native : Boolean;
+   begin
+      --  digits.tsv Signed_Or_Above_U64: signed or wider-than-native
+      --  arguments to logint/powint cannot be passed to the U64 APIs.
+      --  This class has 95 rows: 77 powint and 18 logint.
+      --  Native power overflow is checked as undefined, not skipped.
+      for C of Load ("digits") loop
+         if C.Func = "logint" or else C.Func = "powint" then
+            Total := Total + 1;
+            Native := Parse_U64 (To_String (C.Args (1)), N);
+            Native := Parse_U64 (To_String (C.Args (2)), K)
+              and then Native;
+            if not Native then
+               Skipped := Skipped + 1;
+            elsif C.Func = "powint" then
+               declare
+                  R : constant Int.Optional_U64 := Int.Powint (N, K);
+                  Fits : constant Boolean :=
+                    Parse_U64 (To_String (C.Result), Expected);
+               begin
+                  AUnit.Assertions.Assert
+                    (not C.Error and then R.Defined = Fits,
+                     "powint defined row" & C.Line_Number'Image);
+                  if Fits then
+                     AUnit.Assertions.Assert
+                       (R.Value = Expected,
+                        "powint row" & C.Line_Number'Image);
+                  end if;
+               end;
+               Replayed := Replayed + 1;
+            elsif C.Error then
+               declare
+                  Rejected : Boolean := False;
+               begin
+                  begin
+                     Got := Int.Logint (N, K);
+                  exception
+                     when Constraint_Error | Ada.Assertions.Assertion_Error =>
+                        Rejected := True;
+                  end;
+                  AUnit.Assertions.Assert
+                    (Rejected, "logint invalid row" & C.Line_Number'Image);
+               end;
+               Replayed := Replayed + 1;
+            else
+               AUnit.Assertions.Assert
+                 (Parse_U64 (To_String (C.Result), Expected),
+                  "logint expected result");
+               Got := Int.Logint (N, K);
+               AUnit.Assertions.Assert
+                 (Got = Expected, "logint row" & C.Line_Number'Image);
+               Replayed := Replayed + 1;
+            end if;
+         end if;
+      end loop;
+      AUnit.Assertions.Assert
+        (Total = 666 and then Replayed + Skipped = Total
+         and then Skipped = 95,
+         "digit leftover inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_digits replayed="
+         & Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both)
+         & " skipped="
+         & Ada.Strings.Fixed.Trim (Skipped'Image, Ada.Strings.Both));
+   end Replay_Leftovers;
 
    procedure Replay_Big (C : Case_Record; Func : String) is
       package BI renames Ada.Numerics.Big_Numbers.Big_Integers;
@@ -641,6 +713,8 @@ package body Compat_Digits is
 
    overriding procedure Register_Tests (T : in out Digits_Case) is
    begin
+      Registration.Register_Routine
+        (T, Replay_Leftovers'Access, "leftover inventory");
       Registration.Register_Routine
         (T, Test_Is_Odd'Access, "is_odd");
       Registration.Register_Routine
