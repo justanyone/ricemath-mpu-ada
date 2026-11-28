@@ -1,26 +1,31 @@
 """Exercise the accounted Ada fixture replay through the existing BDD bridge."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 
-from pytest_bdd import scenarios, then, when
+import pytest
 
 # Reuse the runner and AUnit verdict steps from the existing power feature.
 from test_bdd_powers import run_selected
 
+# Public entry points are discovered dynamically by pytest and pytest-bdd.
+__all__ = ["pytest_plugins", "replay_power_families", "power_inventory"]
+
+bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+
 pytest_plugins = ("test_bdd_powers",)
 
-scenarios("features/compat_power_families.feature")
+bdd.scenarios("features/compat_power_families.feature")
 
 
 # Justification: select the new accounted replay in the existing checked runner.
-@when("I replay all requested power families", target_fixture="result")
+@bdd.when("I replay all requested power families", target_fixture="result")
 def replay_power_families(powers_runner):
     return run_selected(powers_runner, "Compat_Powers : families replay")
 
 
 # Justification: compare the native replay totals with an independent TSV inventory.
-@then("every requested power fixture row is accounted for")
+@bdd.then("every requested power fixture row is accounted for")
 def power_inventory(result):
     functions = {
         "is_safe_prime", "is_chen_prime", "is_perfect_power",
