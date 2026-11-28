@@ -119,24 +119,26 @@ package body Math_Prime_Util.Proving is
    function Is_Provable_Prime (N : U64) return Primality.Prime_Result is
      (Primality.Is_Prime (N));
 
-   function Decimal (Text : String; Value : out U64) return Boolean is
+   function Decimal (Text : String; Value : out U64) return Verify_Status is
       Digit : U64;
+      Overflow : Boolean := False;
    begin
       Value := 0;
       if Text'Length = 0 then
-         return False;
+         return Malformed;
       end if;
       for C of Text loop
          if C not in '0' .. '9' then
-            return False;
+            return Malformed;
          end if;
          Digit := U64 (Character'Pos (C) - Character'Pos ('0'));
          if Value > (U64'Last - Digit) / 10 then
-            return False;
+            Overflow := True;
+         elsif not Overflow then
+            Value := Value * 10 + Digit;
          end if;
-         Value := Value * 10 + Digit;
       end loop;
-      return True;
+      return (if Overflow then Unsupported else Proven);
    end Decimal;
 
    function Prime_Certificate (N : U64) return String is
@@ -242,8 +244,11 @@ package body Math_Prime_Util.Proving is
       end;
    end Check_Bls5;
 
-   function Verify_Prime (Certificate : String) return Boolean is
-      Position : Integer := Certificate'First;
+   function Verify_Prime_Status (Certificate : String) return Verify_Status is
+      --  Count consumed characters, avoiding a sentinel past String'Last.
+      Text : constant String (1 .. Certificate'Length) := Certificate;
+      Position : Natural := 0;
+      Status : Verify_Status;
       Candidate, N, Value, Index : U64 := 0;
       Q : Proof_Values := (0 => 2, others => 0);
       A : Proof_Values := (others => 2);
@@ -253,56 +258,60 @@ package body Math_Prime_Util.Proving is
       Bls : Boolean := False;
       Ended : Boolean := False;
    begin
-      while Position <= Certificate'Last loop
+      while Position < Text'Length loop
          declare
-            First : Integer := Position;
-            Finish : Integer;
+            First : Natural := Position;
+            Finish : Natural;
          begin
-            while Position <= Certificate'Last
-              and then Certificate (Position) /= ASCII.LF
+            while Position < Text'Length
+              and then Text (Position + 1) /= ASCII.LF
             loop
                Position := Position + 1;
             end loop;
-            Finish := Position - 1;
-            if Position <= Certificate'Last then
+            Finish := Position;
+            if Position < Text'Length then
                Position := Position + 1;
             end if;
-            while First <= Finish and then
-              Certificate (First) in ' ' | ASCII.HT | ASCII.CR
+            while First < Finish and then
+              Text (First + 1) in ' ' | ASCII.HT | ASCII.CR
             loop
                First := First + 1;
             end loop;
-            while Finish >= First and then
-              Certificate (Finish) in ' ' | ASCII.HT | ASCII.CR
+            while Finish > First and then
+              Text (Finish) in ' ' | ASCII.HT | ASCII.CR
             loop
                Finish := Finish - 1;
             end loop;
             declare
-               Line : constant String := Certificate (First .. Finish);
+               Line : constant String := (if First = Finish then "" else Text (First + 1 .. Finish));
             begin
-               if Line'Length = 0 or else Line (First) = '#' then
+               if Line'Length = 0 or else Line (Line'First) = '#' then
                   null;
                elsif Stage = 0 then
                   if Line /= "[MPU - Primality Certificate]" then
-                     return False;
+                     return Malformed;
                   end if;
                   Stage := 1;
                elsif Stage = 1 then
                   if Line /= "Version 1.0" then
-                     return False;
+                     return Malformed;
                   end if;
                   Stage := 2;
                elsif Stage = 2 then
                   if Line /= "Proof for:" then
-                     return False;
+                     return Malformed;
                   end if;
                   Stage := 3;
                elsif Stage = 3 or else Stage = 5 then
-                  if Line'Length < 3 or else Line (First .. First + 1)
+                  if Line'Length < 3 or else Line (Line'First .. First + 1)
                     /= "N " or else not Decimal
-                      (Line (First + 2 .. Finish), Value)
+                      (Line (Line'Line'First + 2 .. Finish), Value)
                   then
-                     return False;
+                     return Malformed;
+                  end if;
+                  Status := Decimal (Line (Line'First + 2 .. Finish), Value);
+                  if Status /= Proven then
+                     return Status;
                   end if;
                   if Stage = 3 then
                      Candidate := Value;
@@ -315,33 +324,43 @@ package body Math_Prime_Util.Proving is
                   if Line = "Type BLS5" then
                      Bls := True;
                   elsif Line /= "Type Small" then
-                     return False;
+                     return (if Line'Length > 5 and then
+                       Line (Line'First .. Line'First + 4) = "Type "
+                       then Unsupported else Malformed);
                   end if;
                   Stage := 5;
                elsif not Bls or else Ended then
-                  return False;
+                  return Malformed;
                elsif Line = "----" then
                   Ended := True;
                elsif Line'Length >= 6 and then
-                 Line (First) in 'Q' | 'A' and then Line (First + 1) = '['
+                 Line (Line'First) in 'Q' | 'A' and then Line (Line'First + 1) = '['
                then
                   declare
-                     Close : Integer := First + 2;
+                     Close : Integer := Line'First + 2;
                   begin
-                     while Close <= Finish and then Line (Close) /= ']' loop
+                     while Close < Finish and then Line (Close) /= ']' loop
                         Close := Close + 1;
                      end loop;
-                     if Close + 2 > Finish or else Line (Close + 1) /= ' '
-                       or else not Decimal
-                         (Line (First + 2 .. Close - 1), Index)
-                       or else Index > 63 or else not Decimal
-                         (Line (Close + 2 .. Finish), Value)
+                     if Finish - Close < 2 or else Line (Close) /= ']'
+                       or else Line (Close + 1) /= ' '
                      then
-                        return False;
+                        return Malformed;
                      end if;
-                     if Line (First) = 'Q' then
+                     Status := Decimal
+                       (Line (Line'First + 2 .. Close - 1), Index);
+                     if Status /= Proven then
+                        return Status;
+                     elsif Index > 63 then
+                        return Malformed;
+                     end if;
+                     Status := Decimal (Line (Close + 2 .. Finish), Value);
+                     if Status /= Proven then
+                        return Status;
+                     end if;
+                     if Line (Line'First) = 'Q' then
                         if Index /= U64 (Last) + 1 then
-                           return False;
+                           return Malformed;
                         end if;
                         Last := Factor_Index (Index);
                         Q (Last) := Value;
@@ -349,24 +368,29 @@ package body Math_Prime_Util.Proving is
                         if Index > U64 (Last)
                           or else Seen_A (Factor_Index (Index))
                         then
-                           return False;
+                           return Malformed;
                         end if;
                         A (Factor_Index (Index)) := Value;
                         Seen_A (Factor_Index (Index)) := True;
                      end if;
                   end;
                else
-                  return False;
+                  return Malformed;
                end if;
             end;
          end;
       end loop;
-      if Stage /= 6 or else Candidate /= N then
-         return False;
+      if Stage /= 6 or else (Bls and then not Ended) then
+         return Malformed;
+      elsif Candidate /= N then
+         return Not_Proven;
       elsif Bls then
-         return Ended and then Check_Bls5 (N, Q, A, Last);
+         return (if Check_Bls5 (N, Q, A, Last) then Proven else Not_Proven);
       else
-         return Is_Provable_Prime (N) = 2;
+         return (if Is_Provable_Prime (N) = 2 then Proven else Not_Proven);
       end if;
-   end Verify_Prime;
+   end Verify_Prime_Status;
+
+   function Verify_Prime (Certificate : String) return Boolean is
+     (Verify_Prime_Status (Certificate) = Proven);
 end Math_Prime_Util.Proving;
