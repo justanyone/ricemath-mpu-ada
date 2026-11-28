@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
+bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+
 # Reuse the runner and AUnit verdict steps from the existing power feature.
 from test_bdd_powers import run_selected
 
 # Public entry points are discovered dynamically by pytest and pytest-bdd.
-__all__ = ["pytest_plugins", "replay_power_families", "power_inventory"]
-
-bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+__all__ = ["power_inventory", "pytest_plugins", "replay_power_families"]
 
 pytest_plugins = ("test_bdd_powers",)
 
