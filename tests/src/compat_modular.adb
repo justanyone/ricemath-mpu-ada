@@ -58,6 +58,7 @@ package body Compat_Modular is
    --  integer tier, then the optional result matches the oracle exactly.
    procedure Check_Basic (T : in out Test_Case'Class) is
       use type U128;
+      use Math_Prime_Util.Int;
       A : array (1 .. 4) of U128 := [others => 0];
       Negative : array (1 .. 4) of Boolean := [others => False];
       Native, Fits : Boolean;
@@ -66,10 +67,8 @@ package body Compat_Modular is
       W : U128;
       Current_Last : Positive := 1;
       function Residue (I : Positive; N : U128) return U128 is
-         V : constant U128 := A (I) mod N;
-      begin
-         return (if Negative (I) and then V /= 0 then N - V else V);
-      end Residue;
+        (if Negative (I) and then A (I) mod N /= 0
+         then N - A (I) mod N else A (I) mod N);
       function V (I : Positive) return U64 is
         (U64 ((if I = Current_Last then A (I)
                else Residue (I, A (Current_Last)))));
@@ -102,10 +101,8 @@ package body Compat_Modular is
                --  39878..39885; 33763..38749 every 56 lines, offsets 0..2;
                --  38754..39307 every 7 lines, offsets 0..2;
                --  39363..39867 every 56 lines, offsets 0..2.
-               --  Big_Modular_Only: modular.tsv rows with magnitude above
-               --  U128, or above U64 for powmod/muladdmod/mulsubmod/negmod/
-               --  invmod, require MPUADA-BIG-MODULAR-AND-MODHELPERS.
-               --  Wide addmod/submod/mulmod reduce signed operands first.
+               --  Above U128, or above U64 without a wide form: owned by
+               --  MPUADA-BIG-MODULAR-AND-MODHELPERS; signed inputs reduced.
                if not Fits or else (not Native and then F not in
                   "addmod" | "submod" | "mulmod")
                then
@@ -115,35 +112,30 @@ package body Compat_Modular is
                   if A (Last) /= 0 then
                      if Native then
                         R :=
-                          (if F = "addmod" then
-                             Int.Addmod (V (1), V (2), V (3))
+                          (if F = "addmod" then Addmod (V (1), V (2), V (3))
                            elsif F = "submod" then
-                             Int.Submod (V (1), V (2), V (3))
+                             Submod (V (1), V (2), V (3))
                            elsif F = "mulmod" then
-                             Int.Mulmod (V (1), V (2), V (3))
+                             Mulmod (V (1), V (2), V (3))
                            elsif F = "muladdmod" then
-                             Int.Muladdmod (V (1), V (2), V (3), V (4))
+                             Muladdmod (V (1), V (2), V (3), V (4))
                            elsif F = "mulsubmod" then
-                             Int.Mulsubmod (V (1), V (2), V (3), V (4))
-                           elsif F = "negmod" then Int.Negmod (V (1), V (2))
+                             Mulsubmod (V (1), V (2), V (3), V (4))
+                           elsif F = "negmod" then Negmod (V (1), V (2))
                            elsif F = "invmod" or else Negative (2) then
-                             Int.Invmod (V (1), V (Last))
+                             Invmod (V (1), V (Last))
                            else (True, V (1)));
                         if F = "powmod" and then R.Defined then
-                           R := Int.Powmod (R.Value, U64 (A (2)), V (3));
+                           R := Powmod (R.Value, U64 (A (2)), V (3));
                         end if;
                         W := (if R.Defined then U128 (R.Value) else 0);
                      else
-                        if F = "addmod" then
-                           W := Int.Wide.Addmod
-                             (Residue (1, A (3)), Residue (2, A (3)), A (3));
-                        elsif F = "submod" then
-                           W := Int.Wide.Submod
-                             (Residue (1, A (3)), Residue (2, A (3)), A (3));
-                        else
-                           W := Int.Wide.Mulmod
-                             (Residue (1, A (3)), Residue (2, A (3)), A (3));
-                        end if;
+                        W := (if F = "addmod" then Wide.Addmod
+                          (Residue (1, A (3)), Residue (2, A (3)), A (3))
+                          elsif F = "submod" then Wide.Submod
+                          (Residue (1, A (3)), Residue (2, A (3)), A (3))
+                          else Wide.Mulmod
+                          (Residue (1, A (3)), Residue (2, A (3)), A (3)));
                         R := (True, 0);
                      end if;
                   end if;

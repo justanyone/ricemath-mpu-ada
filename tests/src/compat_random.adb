@@ -72,38 +72,35 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                end if;
             end Bytes;
             procedure Cipher is
+               --  t/35-cipher.t plaintext as its UTF-8 byte string.
+               Plain : constant Byte_Array := Decode
+                 ("4e6f772049e280996d206e6f7420676f6e6e6120" &
+                  "6d616b652061206c6f74206f" &
+                 "66206578747261766167616e7420636c61696d73" &
+                 "20666f722074686973206c69" &
+                 "74746c65206d616368696e652e20537572652c20" &
+                 "6974e280996c6c206368616e" &
+                 "676520796f75722077686f6c65206c6966652066" &
+                 "6f7220746865206265747465" &
+                 "722c206275742074686174e280997320616c6c2e");
+               Data : Byte_Array (Plain'Range);
             begin
-               declare
-                  --  t/35-cipher.t plaintext as its UTF-8 byte string.
-                  Plain : constant Byte_Array := Decode
-                    ("4e6f772049e280996d206e6f7420676f6e6e6120" &
-                     "6d616b652061206c6f74206f" &
-                    "66206578747261766167616e7420636c61696d73" &
-                    "20666f722074686973206c69" &
-                    "74746c65206d616368696e652e20537572652c20" &
-                    "6974e280996c6c206368616e" &
-                    "676520796f75722077686f6c65206c6966652066" &
-                    "6f7220746865206265747465" &
-                    "722c206275742074686174e280997320616c6c2e");
-                  Data : Byte_Array (Plain'Range);
-               begin
-                  AUnit.Assertions.Assert
-                    (Natural'Value (Arg (2)) = Plain'Length,
-                     "cipher fixture byte length");
-                  Random_Bytes (G, Data);
-                  for J in Data'Range loop
-                     Data (J) := Data (J) xor Plain (J);
+               AUnit.Assertions.Assert
+                 (Natural'Value (Arg (2)) = Plain'Length,
+                  "cipher fixture byte length");
+               Random_Bytes (G, Data);
+               for J in Data'Range loop
+                  Data (J) := Data (J) xor Plain (J);
+               end loop;
+               if Has ("_L") then
+                  V := 0;
+                  for J in 1 .. 4 loop
+                     V := V + U64 (Data (J)) * 2 ** (8 * (J - 1));
                   end loop;
-                  if Has ("_L") then
-                     V := 0;
-                     for J in 1 .. 4 loop
-                        V := V + U64 (Data (J)) * 2 ** (8 * (J - 1));
-                     end loop;
-                     Add (Image (V));
-                  else
-                     Add (Hex (Data));
-                  end if;
-               end;
+                  Add (Image (V));
+               else
+                  Add (Hex (Data));
+               end if;
             end Cipher;
          begin
             --  Selection_Task: random.tsv randperm (238), shuffle (98),
