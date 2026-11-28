@@ -49,9 +49,12 @@ package body Compat_Factor_Classes is
             if not Native then
                Skipped := Skipped + 1;
             else
-               AUnit.Assertions.Assert
-                 (Parse_U64 (To_String (C.Result), Expected),
-                  "native factor result row" & C.Line_Number'Image);
+               Expected := 0;
+               if not C.Undef then
+                  AUnit.Assertions.Assert
+                    (Parse_U64 (To_String (C.Result), Expected),
+                     "native factor result row" & C.Line_Number'Image);
+               end if;
                if C.Func = "powerfree_part" then
                   Got := Families.Powerfree_Part (N, K);
                elsif C.Func = "squarefree_kernel" then
@@ -61,12 +64,13 @@ package body Compat_Factor_Classes is
                      R : constant Arith.Optional_U64 := Arith.Divisor_Sum
                        (N, (if C.Func = "divisors_count" then 0 else K));
                   begin
-                     AUnit.Assertions.Assert (R.Defined, "native divisor sum");
-                     Got := R.Value;
+                     AUnit.Assertions.Assert
+                       (R.Defined /= C.Undef, "native divisor sum defined");
+                     Got := (if R.Defined then R.Value else 0);
                   end;
                end if;
                AUnit.Assertions.Assert
-                 (Got = Expected, To_String (C.Func) & " row"
+                 (C.Undef or else Got = Expected, To_String (C.Func) & " row"
                   & C.Line_Number'Image & " got" & Got'Image);
                Replayed := Replayed + 1;
             end if;
