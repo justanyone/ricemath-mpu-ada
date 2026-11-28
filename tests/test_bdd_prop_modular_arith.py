@@ -1,4 +1,4 @@
-"""Bounded AUnit bridge; build prop_modular_arith_runner.adb in tests/ first."""
+"""Bounded AUnit bridge using the project's registered test runner."""
 
 import os
 import subprocess
@@ -16,9 +16,11 @@ def checked_run():
     env = os.environ.copy()
     env.pop("MPUADA_PROP_CASES", None)
     result = subprocess.run(
-        ["nice", "-n", "10", "./bin/prop_modular_arith_runner"], cwd=ROOT / "tests",
+        ["nice", "-n", "10", "./bin/test_runner"], cwd=ROOT / "tests",
         env=env, capture_output=True, text=True, timeout=59, check=True,
     )
+    assert "Failed Assertions: 0" in result.stdout, result.stdout
+    assert "Unexpected Errors: 0" in result.stdout, result.stdout
     return result.stdout
 
 
