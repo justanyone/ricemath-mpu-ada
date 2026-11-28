@@ -14,3 +14,4 @@ Focused arithmetic passed (189 replayed/68 skipped, 0.10s), rational passed (24/
 The first gate run is still in the complete AUnit suite; focused runner now links successfully after the gate completed its build stages. Awaiting the updated real inventory before the final combined gate run.
 All focused inventories pass: arithmetic 189/68, real 255/17, rational 24/2. Combined measured replay time is below one second. Pinned the expected counts; launched a fresh gate against the final behavior.
 Fresh gate has passed development/release/test builds and entered full-suite execution. Focused inventories remain the direct runtime checks; full gate is still pending.
+Final focused rerun passed all three inventories in 0.646 seconds total. All selected fixture rows are accounted for; full gate remains in AUnit execution, and pytest-bdd is unavailable offline.
