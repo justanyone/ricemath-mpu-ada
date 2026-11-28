@@ -371,7 +371,6 @@ package body Compat_Int is
 
    procedure Test_Prime_Set_Config (T : in out Test_Case'Class) is
       use Math_Prime_Util.Config;
-      Saved : constant Config_Record := Prime_Get_Config;
       Count : Natural := 0;
       Raised : Boolean;
    begin
@@ -380,8 +379,7 @@ package body Compat_Int is
       for Row of Load ("config") loop
          declare
             Key : constant String := To_String (Row.Func);
-            Before : constant Config_Record := Prime_Get_Config;
-            Expected : Config_Record := Before;
+            Expected : Config_Record := Prime_Get_Config;
          begin
             AUnit.Assertions.Assert
               (Is_Known_Key (Key) = not Row.Error and then
@@ -407,9 +405,6 @@ package body Compat_Int is
             Count := Count + 1;
          end;
       end loop;
-      Prime_Set_Config ("verbose", Ada.Strings.Fixed.Trim
-                        (Natural'Image (Saved.Verbose), Ada.Strings.Both));
-      Prime_Set_Config ("rh", (if Saved.Assume_RH then "1" else "0"));
       Ada.Text_IO.Put_Line ("replay compat_config replayed=23 skipped=0");
       AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
       --  Restore the defaults after each step: the settings are global.

@@ -74,15 +74,12 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
             procedure Cipher is
                --  t/35-cipher.t plaintext as its UTF-8 byte string.
                Plain : constant Byte_Array := Decode
-                 ("4e6f772049e280996d206e6f7420676f6e6e6120" &
-                  "6d616b652061206c6f74206f" &
-                 "66206578747261766167616e7420636c61696d73" &
-                 "20666f722074686973206c69" &
-                 "74746c65206d616368696e652e20537572652c20" &
-                 "6974e280996c6c206368616e" &
-                 "676520796f75722077686f6c65206c6966652066" &
-                 "6f7220746865206265747465" &
-                 "722c206275742074686174e280997320616c6c2e");
+                 "4e6f772049e280996d206e6f7420676f6e6e61206d616b65206120" &
+                 "6c6f74206f66206578747261766167616e7420636c61696d732066" &
+                 "6f722074686973206c6974746c65206d616368696e652e20537572" &
+                 "652c206974e280996c6c206368616e676520796f75722077686f6c" &
+                 "65206c69666520666f7220746865206265747465722c2062757420" &
+                 "74686174e280997320616c6c2e");
                Data : Byte_Array (Plain'Range);
             begin
                AUnit.Assertions.Assert
@@ -113,9 +110,7 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                Total := Total + 1;
                Skipped := Skipped + 1;
             end if;
-            if Selected then
-               Total := Total + 1;
-            end if;
+            Total := Total + Boolean'Pos (Selected);
             if Selected
               and then not
                 ((F = "urandomb" and then Natural'Value (Arg (2)) > 64)
@@ -181,8 +176,7 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                --  Native_Arguments (140): random.tsv:73..76,91..92,
                --  99..100,103,105 and these same offsets in each of
                --  the other 13 seed blocks (stride 232, through 3121).
-               --  Native_Arguments: signed or >64-bit bounds/bit counts
-               --  are excluded by Random's U64 interface, counted here.
+               --  Native_Arguments: signed/>64-bit inputs need bigint.
                Skipped := Skipped + 1;
             end if;
          end;
