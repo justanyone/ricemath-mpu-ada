@@ -1,3 +1,4 @@
+with Compat_Range_Helpers;
 with Compat_Bits;
 with Compat_Totients;
 with Compat_Primality;
@@ -39,6 +40,7 @@ package body All_Suites is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         Version_Suite.Suite;
    begin
+      Result.Add_Test (Compat_Range_Helpers.Suite);
       Result.Add_Test (Compat_Bits.Suite);
       Result.Add_Test (Compat_Totients.Suite);
       Result.Add_Test (Test_Fixture_Support.Suite);

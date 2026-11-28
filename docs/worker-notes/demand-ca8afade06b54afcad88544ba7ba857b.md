@@ -4,3 +4,4 @@ Replay all relevant fixtures, add exhaustive small-input checks, and run the dec
 Keep generated STATUS.md unchanged and leave git writes to the launcher.
 Added helper specs and implementations; shared segmented factor removal handles high-offset ranges without scalar API loops.
 - 2026-11-28T19:53:38Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-ca8afade06b54afcad88544ba7ba857b.md, src/math_prime_util-arith.adb, src/math_prime_util-arith.ads, src/math_prime_util-int.adb, src/math_prime_util-int.ads, src/math_prime_util-rational.adb, src/math_prime_util-rational.ads.
+Added complete fixture replay and exhaustive small-root/Farey checks, plus native range boundaries; next compile and focused tests.
