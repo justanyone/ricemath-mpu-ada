@@ -3,22 +3,20 @@
 import subprocess
 from pathlib import Path
 
-from pytest_bdd import given, scenarios, then, when
+import pytest
 
-scenarios("features/proving_status.feature")
+# The optional Python bridge needs pytest-bdd; the Ada suite runs independently.
+bdd = pytest.importorskip("pytest_bdd", reason="BDD bridge requires pytest-bdd")
+bdd.scenarios("features/proving_status.feature")
 ROOT = Path(__file__).resolve().parents[1]
 
 
-# Justification: existing runner helpers refer to removed modules; locate this suite.
-@given("the checked proving status runner", target_fixture="runner")
 def proving_runner():
     runner = ROOT / "tests/bin/proving_runner"
     assert runner.is_file(), "Build proving_runner.adb through Alire first"
     return runner
 
 
-# Justification: execute the checked certificate suite with a one-minute bound.
-@when("the certificate status suite runs", target_fixture="completed")
 def run_proving(runner):
     return subprocess.run(
         ["nice", "-n", "10", str(runner)],
@@ -36,10 +34,18 @@ def assert_passed(completed):
     assert "Unexpected Errors: 0" in output, output
 
 
+# Justification: existing runner helpers refer to removed modules; locate this suite.
+bdd.given("the checked proving status runner", target_fixture="runner")(
+    proving_runner
+)
+# Justification: execute the checked certificate suite with a one-minute bound.
+bdd.when("the certificate status suite runs", target_fixture="completed")(
+    run_proving
+)
 # Justification: each scenario is enforced by assertions in the same Ada suite.
 for step in (
     "both public verification APIs compile and pass",
     "Small and BLS5 proofs and invalid certificates are classified",
     "all 669 generated prime certificates are proven",
 ):
-    then(step)(assert_passed)
+    bdd.then(step)(assert_passed)
