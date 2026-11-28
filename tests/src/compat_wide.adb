@@ -37,32 +37,38 @@ package body Compat_Wide is
         (18446744073709551619,
          2,
          170141183460469231731687303715884105727) =
-         110680464442257309707, "independent modular residue");
+         110680464442257309707,
+         "independent modular residue");
       Assert (Int.Wide.Powmod
         (340282366920938463463374607431768211455,
          340282366920938463463374607431768211455,
          340282366920938463463374607431768211297) =
-         35898014598534873870144428801907492363, "independent modular residue");
+         35898014598534873870144428801907492363,
+         "independent modular residue");
       Assert (Int.Wide.Powmod
         (340282366920938463463374607431768211454,
          2,
          340282366920938463463374607431768211455) =
-         1, "independent modular residue");
+         1,
+         "independent modular residue");
       Assert (Int.Wide.Powmod
         (1267650600228229401496703205407,
          36893488147419103233,
          340282366920938463463374607431768211455) =
-         56722943559856325775224053832471602322, "independent modular residue");
+         56722943559856325775224053832471602322,
+         "independent modular residue");
       Assert (Int.Wide.Powmod
         (340282366920938463463374607431768211455,
          123,
          170141183460469231731687303715884105728) =
-         170141183460469231731687303715884105727, "independent modular residue");
+         170141183460469231731687303715884105727,
+         "independent modular residue");
       Assert (Int.Wide.Powmod
         (18446744073709551617,
          1,
          18446744073709551617) =
-         0, "independent modular residue");
+         0,
+         "independent modular residue");
       for A in U64 range 0 .. 20 loop
          for K in U64 range 0 .. 10 loop
             for N in U64 range 1 .. 12 loop

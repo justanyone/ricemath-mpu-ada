@@ -3,7 +3,8 @@ with Math_Prime_Util.Factor;
 with Math_Prime_Util.Random;
 
 --  Native random primes from random_prime.c and RandomPrimes.pm (MPU 0.75).
---  The caller owns and seeds the generator. Sizes beyond U64 require bigint.
+--  The caller owns and seeds the generator. Prime generation is native;
+--  randomized Miller-Rabin also accepts U128.
 package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
    use type U128;
    use type U64;

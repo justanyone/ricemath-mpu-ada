@@ -24,7 +24,8 @@ package Math_Prime_Util.Primality with SPARK_Mode => On is
 
    --  factor128.c: is_bpsw128. Composite or probable-prime classification
    --  for unsigned 128-bit integers; delegates to U64 through U64'Last.
-   --  No error cases; BPSW above the native range is a probable-prime test.
+   --  BPSW above the native range is a probable-prime test. Exhausting
+   --  Lucas parameters raises Errors.Lucas_Parameter_Exceeded.
    function Is_Prime (N : U128) return Boolean
      with Pre => True,
           Post => (if N < 2 then not Is_Prime'Result);
