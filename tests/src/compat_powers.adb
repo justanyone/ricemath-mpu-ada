@@ -91,8 +91,8 @@ package body Compat_Powers is
             return;
          end if;
          --  families.tsv class: exact prime counts above 10**8 and exact
-         --  nth prime powers above 10**6 exceed the replay time budget with
-         --  the current native counting implementation; no rows are sampled.
+         --  nth prime powers above 10**6 are capped to keep native counting
+         --  within the replay time budget; no rows are sampled.
          if (F = Prime_Power_Count and then
              (N > 100_000_000 or else High > 100_000_000))
            or else (F = Nth_Prime_Power and then N > 1_000_000)

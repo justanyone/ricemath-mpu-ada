@@ -6,7 +6,9 @@ import re
 from pytest_bdd import scenarios, then, when
 
 # Reuse the runner and AUnit verdict steps from the existing power feature.
-from test_bdd_powers import powers_runner, run_selected, selected_test_passes
+from test_bdd_powers import run_selected
+
+pytest_plugins = ("test_bdd_powers",)
 
 scenarios("features/compat_power_families.feature")
 
