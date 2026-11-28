@@ -212,20 +212,26 @@ package body Compat_Modular is
       end loop;
    end Replay_Roots;
 
-   generic
-      Func : String;
-      with procedure Replay (Func : String);
-   procedure Check_Fixture (T : in out Test_Case'Class);
-   procedure Check_Fixture (T : in out Test_Case'Class) is
+   procedure Test_Sqrt (T : in out Test_Case'Class) is
    begin
-      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named fixture test");
-      Replay (Func);
-   end Check_Fixture;
-   procedure Test_Sqrt is new Check_Fixture ("sqrtmod", Replay_Roots);
-   procedure Test_Allsqrt is new Check_Fixture ("allsqrtmod", Replay_Roots);
-   procedure Test_Root is new Check_Fixture ("rootmod", Replay_Roots);
-   procedure Test_Allroot is new Check_Fixture ("allrootmod", Replay_Roots);
-   procedure Test_Cornacchia is new Check_Fixture ("cornacchia", Replay_Roots);
+      Replay_Roots ("sqrtmod");
+   end Test_Sqrt;
+   procedure Test_Allsqrt (T : in out Test_Case'Class) is
+   begin
+      Replay_Roots ("allsqrtmod");
+   end Test_Allsqrt;
+   procedure Test_Root (T : in out Test_Case'Class) is
+   begin
+      Replay_Roots ("rootmod");
+   end Test_Root;
+   procedure Test_Allroot (T : in out Test_Case'Class) is
+   begin
+      Replay_Roots ("allrootmod");
+   end Test_Allroot;
+   procedure Test_Cornacchia (T : in out Test_Case'Class) is
+   begin
+      Replay_Roots ("cornacchia");
+   end Test_Cornacchia;
 
    procedure Check_Laws (T : in out Test_Case'Class) is
       Found : Boolean;
@@ -347,13 +353,25 @@ package body Compat_Modular is
       AUnit.Assertions.Assert (Count > 0, "no native rows " & Func);
    end Replay_Helpers;
 
-   procedure Check_Znlog is new Check_Fixture ("znlog", Replay_Helpers);
-   procedure Check_Factorialmod is new Check_Fixture
-     ("factorialmod", Replay_Helpers);
-   procedure Check_Binomialmod is new Check_Fixture
-     ("binomialmod", Replay_Helpers);
-   procedure Check_Pisano is new Check_Fixture
-     ("pisano_period", Replay_Helpers);
+   procedure Check_Znlog (T : in out Test_Case'Class) is
+   begin
+      Replay_Helpers ("znlog");
+   end Check_Znlog;
+
+   procedure Check_Factorialmod (T : in out Test_Case'Class) is
+   begin
+      Replay_Helpers ("factorialmod");
+   end Check_Factorialmod;
+
+   procedure Check_Binomialmod (T : in out Test_Case'Class) is
+   begin
+      Replay_Helpers ("binomialmod");
+   end Check_Binomialmod;
+
+   procedure Check_Pisano (T : in out Test_Case'Class) is
+   begin
+      Replay_Helpers ("pisano_period");
+   end Check_Pisano;
 
    procedure Check_Edges (T : in out Test_Case'Class) is
       Edges : constant array (Positive range <>) of U64 :=
@@ -556,17 +574,26 @@ package body Compat_Modular is
       end if;
    end Check_Residue;
 
-   procedure Check_Kronecker is new Check_Residue ("kronecker");
-   procedure Check_Chinese is new Check_Residue ("chinese");
-   procedure Check_Chinese2 is new Check_Residue ("chinese2");
-   procedure Check_Znorder is new Check_Residue ("znorder");
-   procedure Check_Znprimroot is new Check_Residue ("znprimroot");
+   procedure Check_Kronecker is new Check_Residue
+     ("kronecker");
+   procedure Check_Chinese is new Check_Residue
+     ("chinese");
+   procedure Check_Chinese2 is new Check_Residue
+     ("chinese2");
+   procedure Check_Znorder is new Check_Residue
+     ("znorder");
+   procedure Check_Znprimroot is new Check_Residue
+     ("znprimroot");
    procedure Check_Is_Primitive_Root is new Check_Residue
      ("is_primitive_root");
-   procedure Check_Qnr is new Check_Residue ("qnr");
-   procedure Check_Is_Qr is new Check_Residue ("is_qr");
-   procedure Check_Is_Fundamental is new Check_Residue ("is_fundamental");
-   procedure Check_Divmod is new Check_Residue ("divmod");
+   procedure Check_Qnr is new Check_Residue
+     ("qnr");
+   procedure Check_Is_Qr is new Check_Residue
+     ("is_qr");
+   procedure Check_Is_Fundamental is new Check_Residue
+     ("is_fundamental");
+   procedure Check_Divmod is new Check_Residue
+     ("divmod");
 
    procedure Residue_Laws (T : in out Test_Case'Class) is
       Seed : U64 := 20_261_123;
@@ -658,34 +685,45 @@ package body Compat_Modular is
       return AUnit.Format ("Compat_Modular");
    end Name;
    overriding procedure Register_Tests (T : in out Modular_Case) is
-      use Registration;
    begin
-      Register_Routine (T, Check_Basic'Access, "basic modular");
-      Register_Routine (T, Test_Sqrt'Access, "sqrtmod");
-      Register_Routine (T, Test_Allsqrt'Access, "allsqrtmod");
-      Register_Routine (T, Test_Root'Access, "rootmod");
-      Register_Routine (T, Test_Allroot'Access, "allrootmod");
-      Register_Routine (T, Test_Cornacchia'Access, "cornacchia");
-      Register_Routine (T, Check_Laws'Access, "exhaustive laws");
-      Register_Routine (T, Check_Znlog'Access, "znlog");
-      Register_Routine (T, Check_Factorialmod'Access, "factorialmod");
-      Register_Routine (T, Check_Binomialmod'Access, "binomialmod");
-      Register_Routine (T, Check_Pisano'Access, "pisano_period");
-      Register_Routine (T, Check_Edges'Access, "modular edges");
-      Register_Routine (T, Check_Properties'Access, "modular properties");
-      Register_Routine (T, Check_Kronecker'Access, "kronecker");
-      Register_Routine (T, Check_Chinese'Access, "chinese");
-      Register_Routine (T, Check_Chinese2'Access, "chinese2");
-      Register_Routine (T, Check_Znorder'Access, "znorder");
-      Register_Routine (T, Check_Znprimroot'Access, "znprimroot");
-      Register_Routine
+      Registration.Register_Routine (T, Check_Basic'Access, "basic modular");
+      Registration.Register_Routine (T, Test_Sqrt'Access, "sqrtmod");
+      Registration.Register_Routine (T, Test_Allsqrt'Access, "allsqrtmod");
+      Registration.Register_Routine (T, Test_Root'Access, "rootmod");
+      Registration.Register_Routine (T, Test_Allroot'Access, "allrootmod");
+      Registration.Register_Routine (T, Test_Cornacchia'Access, "cornacchia");
+      Registration.Register_Routine (T, Check_Laws'Access, "exhaustive laws");
+      Registration.Register_Routine (T, Check_Znlog'Access, "znlog");
+      Registration.Register_Routine
+        (T, Check_Factorialmod'Access, "factorialmod");
+      Registration.Register_Routine
+        (T, Check_Binomialmod'Access, "binomialmod");
+      Registration.Register_Routine (T, Check_Pisano'Access, "pisano_period");
+      Registration.Register_Routine (T, Check_Edges'Access, "modular edges");
+      Registration.Register_Routine
+        (T, Check_Properties'Access, "modular properties");
+      Registration.Register_Routine
+        (T, Check_Kronecker'Access, "kronecker");
+      Registration.Register_Routine
+        (T, Check_Chinese'Access, "chinese");
+      Registration.Register_Routine
+        (T, Check_Chinese2'Access, "chinese2");
+      Registration.Register_Routine
+        (T, Check_Znorder'Access, "znorder");
+      Registration.Register_Routine
+        (T, Check_Znprimroot'Access, "znprimroot");
+      Registration.Register_Routine
         (T, Check_Is_Primitive_Root'Access, "is_primitive_root");
-      Register_Routine (T, Check_Qnr'Access, "qnr");
-      Register_Routine (T, Check_Is_Qr'Access, "is_qr");
-      Register_Routine
+      Registration.Register_Routine
+        (T, Check_Qnr'Access, "qnr");
+      Registration.Register_Routine
+        (T, Check_Is_Qr'Access, "is_qr");
+      Registration.Register_Routine
         (T, Check_Is_Fundamental'Access, "is_fundamental");
-      Register_Routine (T, Check_Divmod'Access, "divmod");
-      Register_Routine (T, Residue_Laws'Access, "residue laws seed 20261123");
+      Registration.Register_Routine
+        (T, Check_Divmod'Access, "divmod");
+      Registration.Register_Routine
+        (T, Residue_Laws'Access, "residue laws seed 20261123");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

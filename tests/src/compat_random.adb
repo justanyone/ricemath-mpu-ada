@@ -71,6 +71,40 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                   Add (Hex (Data));
                end if;
             end Bytes;
+            procedure Cipher is
+            begin
+               declare
+                  --  t/35-cipher.t plaintext as its UTF-8 byte string.
+                  Plain : constant Byte_Array := Decode
+                    ("4e6f772049e280996d206e6f7420676f6e6e6120" &
+                     "6d616b652061206c6f74206f" &
+                    "66206578747261766167616e7420636c61696d73" &
+                    "20666f722074686973206c69" &
+                    "74746c65206d616368696e652e20537572652c20" &
+                    "6974e280996c6c206368616e" &
+                    "676520796f75722077686f6c65206c6966652066" &
+                    "6f7220746865206265747465" &
+                    "722c206275742074686174e280997320616c6c2e");
+                  Data : Byte_Array (Plain'Range);
+               begin
+                  AUnit.Assertions.Assert
+                    (Natural'Value (Arg (2)) = Plain'Length,
+                     "cipher fixture byte length");
+                  Random_Bytes (G, Data);
+                  for J in Data'Range loop
+                     Data (J) := Data (J) xor Plain (J);
+                  end loop;
+                  if Has ("_L") then
+                     V := 0;
+                     for J in 1 .. 4 loop
+                        V := V + U64 (Data (J)) * 2 ** (8 * (J - 1));
+                     end loop;
+                     Add (Image (V));
+                  else
+                     Add (Hex (Data));
+                  end if;
+               end;
+            end Cipher;
          begin
             --  Selection_Task: random.tsv randperm (238), shuffle (98),
             --  vecsample (112), random_strong_prime (84), and
@@ -104,72 +138,39 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                   Bytes (Natural'Value (Arg (2)), True);
                end if;
                begin
-                  if Has ("cipher_") then
-                     declare
-                        --  t/35-cipher.t plaintext as its UTF-8 byte string.
-                        Plain : constant Byte_Array := Decode
-                          ("4e6f772049e280996d206e6f7420676f6e6e6120" &
-                           "6d616b652061206c6f74206f" &
-                          "66206578747261766167616e7420636c61696d73" &
-                          "20666f722074686973206c69" &
-                          "74746c65206d616368696e652e20537572652c20" &
-                          "6974e280996c6c206368616e" &
-                          "676520796f75722077686f6c65206c6966652066" &
-                          "6f7220746865206265747465" &
-                          "722c206275742074686174e280997320616c6c2e");
-                        Data : Byte_Array (Plain'Range);
-                     begin
-                        AUnit.Assertions.Assert
-                          (Natural'Value (Arg (2)) = Plain'Length,
-                           "cipher fixture byte length");
-                        Random_Bytes (G, Data);
-                        for J in Data'Range loop
-                           Data (J) := Data (J) xor Plain (J);
-                        end loop;
-                        if Has ("_L") then
-                           V := 0;
-                           for J in 1 .. 4 loop
-                              V := V + U64 (Data (J)) * 2 ** (8 * (J - 1));
-                           end loop;
-                           Add (Image (V));
+                  for I in 1 .. (if F = "mixed_seq" then 6
+                    elsif F /= "random_bytes_seq" and then
+                      Has ("_seq") then 20 else 1)
+                  loop
+                     if Has ("cipher_") then
+                        Cipher;
+                     elsif F in "random_bytes" | "random_bytes_seq" |
+                       "srand15_random_bytes4" | "blake_random_bytes7" |
+                       "random_bytes_len_tail" or else
+                       (F = "mixed_seq" and then I = 3)
+                     then
+                        Bytes ((if F = "mixed_seq" then 3
+                          elsif F = "random_bytes_len_tail" then 8
+                          else Natural'Value (Arg (2))));
+                     else
+                        if F = "urandomr" then
+                           Urandomr (G, A, B, V);
+                        elsif F in "urandomm" | "urandomm_seq" then
+                           Urandomm (G, A, V);
+                        elsif Has ("irand64") then
+                           Irand64 (G, V);
+                        elsif Has ("irand32") then
+                           Irand32 (G, V);
                         else
-                           Add (Hex (Data));
+                           Urandomb (G,
+                             (if F = "mixed_seq" then Mixed_Bits (I)
+                             elsif F = "urandomb" then Natural'Value (Arg (2))
+                             elsif Has ("64")
+                               then 64 else 32), V);
                         end if;
-                     end;
-                  else
-                     for I in 1 .. (if F = "mixed_seq" then 6
-                       elsif F /= "random_bytes_seq" and then
-                         Has ("_seq") then 20 else 1)
-                     loop
-                        if F in "random_bytes" | "random_bytes_seq" |
-                          "srand15_random_bytes4" | "blake_random_bytes7" |
-                          "random_bytes_len_tail" or else
-                          (F = "mixed_seq" and then I = 3)
-                        then
-                           Bytes ((if F = "mixed_seq" then 3
-                             elsif F = "random_bytes_len_tail" then 8
-                             else Natural'Value (Arg (2))));
-                        else
-                           if F = "urandomr" then
-                              Urandomr (G, A, B, V);
-                           elsif F in "urandomm" | "urandomm_seq" then
-                              Urandomm (G, A, V);
-                           elsif Has ("irand64") then
-                              Irand64 (G, V);
-                           elsif Has ("irand32") then
-                              Irand32 (G, V);
-                           else
-                              Urandomb (G,
-                                (if F = "mixed_seq" then Mixed_Bits (I)
-                                elsif F = "urandomb" then
-                                Natural'Value (Arg (2))
-                                elsif Has ("64")
-                                  then 64 else 32), V);
-                           end if;
-                           Add (Image (V));
-                        end if;
-                     end loop;
-                  end if;
+                        Add (Image (V));
+                     end if;
+                  end loop;
                exception
                   when Ada.Assertions.Assertion_Error =>
                      AUnit.Assertions.Assert
