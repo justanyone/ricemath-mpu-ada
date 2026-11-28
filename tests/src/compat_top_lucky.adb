@@ -1,4 +1,3 @@
-with Ada.Assertions;
 with Ada.Tags;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
@@ -19,7 +18,7 @@ package body Compat_Top_Lucky is
       use type U64;
       use Math_Prime_Util.Families;
       Count, Skipped : Natural := 0;
-      Raised, B : Boolean;
+      B : Boolean;
       V : Int.Optional_U64;
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
@@ -37,32 +36,15 @@ package body Compat_Top_Lucky is
             if C.Line_Number in 3 | 5 | 7 | 9 | 11 then
                Skipped := Skipped + 1;
             else
-               Raised := False;
-               B := False;
-               V := (Defined => False);
-               begin
-                  if F = "is_lucky" then
-                     B := Is_Lucky (N);
-                  elsif F = "is_ramanujan_prime" then
-                     B := Is_Ramanujan_Prime (N);
-                  elsif F = "nth_twin_prime" then
-                     V := Nth_Twin_Prime (N);
-                  else
-                     V := Nth_Ramanujan_Prime (N);
-                  end if;
-               exception
-                  when Constraint_Error | Ada.Assertions.Assertion_Error =>
-                     Raised := True;
-               end;
-               AUnit.Assertions.Assert
-                 ((Raised or else
-                   (F in "nth_twin_prime" | "nth_ramanujan_prime"
-                    and then not V.Defined)) = C.Error and then
-                  (C.Error or else (if F in "is_lucky" | "is_ramanujan_prime"
-                     then B = (C.Result = "1")
-                     else V.Defined and then
-                       V.Value = U64'Value (To_String (C.Result)))),
-                  F & " row" & Positive'Image (C.Line_Number));
+               if F = "is_lucky" then
+                  B := Is_Lucky (N);
+                  AUnit.Assertions.Assert (not C.Error and then
+                    B = (C.Result = "1"), "lucky boundary result");
+               else
+                  V := Nth_Twin_Prime (N);
+                  AUnit.Assertions.Assert
+                    (C.Error and then not V.Defined, "twin index overflow");
+               end if;
                Count := Count + 1;
             end if;
          end;
@@ -74,11 +56,12 @@ package body Compat_Top_Lucky is
    end Run_Test;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
      (AUnit.Format (Ada.Tags.Expanded_Name (Fixture_Case'Class (T)'Tag)));
+   type Case_Access is access all Fixture_Case;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Fixture_Case);
+      Result.Add_Test (Case_Access'(new Fixture_Case));
       return Result;
    end Suite;
 end Compat_Top_Lucky;

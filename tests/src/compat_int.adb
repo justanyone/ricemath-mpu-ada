@@ -1,5 +1,7 @@
 with AUnit.Assertions;
 with Ada.Assertions;
+with Ada.Characters.Handling;
+with Ada.Text_IO;
 with AUnit.Test_Cases;
 with Ada.Strings;
 with Ada.Strings.Unbounded;
@@ -355,9 +357,7 @@ package body Compat_Int is
       Replay ("mulsubmod");
    end Test_Mulsubmod;
 
-   --  No int.tsv row names the config functions: their rows are in
-   --  config.tsv, which these tests do not replay. The tests check the
-   --  values that Math::Prime::Util 0.75 gives on a 64-bit build.
+   --  Platform defaults are checked separately from config.tsv replay.
    procedure Test_Prime_Get_Config (T : in out Test_Case'Class) is
       C : constant Math_Prime_Util.Config.Config_Record :=
         Math_Prime_Util.Config.Prime_Get_Config;
@@ -369,20 +369,47 @@ package body Compat_Int is
 
    procedure Test_Prime_Set_Config (T : in out Test_Case'Class) is
       use Math_Prime_Util.Config;
+      Saved : constant Config_Record := Prime_Get_Config;
+      Count : Natural := 0;
+      Raised : Boolean;
    begin
-      --  Restore the defaults after each step: the settings are global.
-      Prime_Set_Config ("VERBOSE", "2");
-      AUnit.Assertions.Assert
-        (Prime_Get_Config.Verbose = 2, "verbose 2");
-      Prime_Set_Config ("verbose", "no");
-      AUnit.Assertions.Assert
-        (Prime_Get_Config.Verbose = 0, "verbose no");
-      Prime_Set_Config ("assume rh", "1");
-      AUnit.Assertions.Assert
-        (Prime_Get_Config.Assume_RH, "assume rh on");
-      Prime_Set_Config ("riemann hypothesis", "0");
-      AUnit.Assertions.Assert
-        (not Prime_Get_Config.Assume_RH, "riemann hypothesis off");
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named config test");
+      --  Given config.tsv, when Set runs, then Get or its contract matches.
+      for Row of Load ("config") loop
+         declare
+            Key : constant String := To_String (Row.Func);
+            Before : constant Config_Record := Prime_Get_Config;
+            Expected : Config_Record := Before;
+         begin
+            AUnit.Assertions.Assert
+              (Is_Known_Key (Key) = not Row.Error and then
+               Is_Valid_Value (Key, To_String (Row.Args (1))) = not Row.Error,
+               "config helpers row" & Positive'Image (Row.Line_Number));
+            Raised := False;
+            begin
+               Prime_Set_Config (Key, To_String (Row.Args (1)));
+            exception
+               when Constraint_Error | Ada.Assertions.Assertion_Error =>
+                  Raised := True;
+            end;
+            if not Row.Error then
+               if Ada.Characters.Handling.To_Lower (Key) = "verbose" then
+                  Expected.Verbose := Natural'Value (To_String (Row.Result));
+               else
+                  Expected.Assume_RH := Row.Result = "1";
+               end if;
+            end if;
+            AUnit.Assertions.Assert
+              (Raised = Row.Error and then Prime_Get_Config = Expected,
+               "config row" & Positive'Image (Row.Line_Number));
+            Count := Count + 1;
+         end;
+      end loop;
+      Prime_Set_Config ("verbose", Ada.Strings.Fixed.Trim
+                        (Natural'Image (Saved.Verbose), Ada.Strings.Both));
+      Prime_Set_Config ("rh", (if Saved.Assume_RH then "1" else "0"));
+      Ada.Text_IO.Put_Line ("replay compat_config replayed=23 skipped=0");
+      AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
    end Test_Prime_Set_Config;
 
    procedure Test_Uvsize (T : in out Test_Case'Class) is

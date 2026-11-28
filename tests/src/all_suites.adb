@@ -1,4 +1,3 @@
-with Compat_Config;
 with Compat_Top_Lucky;
 with Compat_Bits;
 with Compat_Totients;
@@ -44,7 +43,6 @@ package body All_Suites is
       Result.Add_Test (Compat_Bits.Suite);
       Result.Add_Test (Compat_Totients.Suite);
       Result.Add_Test (Test_Fixture_Support.Suite);
-      Result.Add_Test (Compat_Config.Suite);
       Result.Add_Test (Compat_Top_Lucky.Suite);
       Result.Add_Test (Compat_Iter.Suite);
       Result.Add_Test (Compat_Iter_Ranges.Suite);
