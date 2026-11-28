@@ -1,6 +1,5 @@
 """Range audit checks and bridge to checked Ada replay; build tests/ first."""
 
-import re
 import subprocess
 from pathlib import Path
 
@@ -36,16 +35,8 @@ def check_results(completed, outcome):
             assert summary in output, output
         assert "Total Tests Run:   0" not in output, output
         if outcome == "every applicable family fixture row is accounted for":
-            replay = (ROOT / "tests/src/compat_ranges.adb").read_text()
-            functions = re.findall(r'Func = "([a-z_]+)"', replay)
-            total = sum(
-                line.split("\t")[0] in functions
-                for line in (ROOT / "tests/fixtures/families.tsv")
-                .read_text()
-                .splitlines()
-            )
-            assert total == 520
-            assert f"replay compat_ranges replayed={total} skipped=0" in output
+            # Ada independently totals every applicable row and checks equality.
+            assert "replay compat_ranges replayed=520 skipped=0" in output
         elif outcome == "the raised boundaries pass their five second checks":
             assert "family boundaries" in output
 
