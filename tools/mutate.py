@@ -77,12 +77,14 @@ def resolve_unit(root, unit):
     aliases = {"digit_operations": "digits", "random_primes": "random",
                "intmont": "int"}
     while parts:
-        family = aliases.get("_".join(parts), "_".join(parts))
-        suites = [prefix + "_" + family.title() for prefix in ("Compat", "Prop")
-                  if (root / "tests" / "src" /
-                      (prefix.lower() + "_" + family + ".adb")).is_file()]
-        if suites:
-            return body, suites
+        # Nested packages sometimes have a dedicated leaf suite (Arith.Totients).
+        for candidate in dict.fromkeys(("_".join(parts), parts[-1])):
+            family = aliases.get(candidate, candidate)
+            suites = [prefix + "_" + family.title() for prefix in ("Compat", "Prop")
+                      if (root / "tests" / "src" /
+                          (prefix.lower() + "_" + family + ".adb")).is_file()]
+            if suites:
+                return body, suites
         parts.pop()
     raise ValueError(f"no package test suites found for {unit}")
 

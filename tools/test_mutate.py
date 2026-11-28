@@ -188,6 +188,11 @@ class ExecutionTests(unittest.TestCase):
         child.touch()
         self.assertEqual(mutate.resolve_unit(self.root, "Math_Prime_Util.Int.Wide"),
                          (child, ["Compat_Int", "Prop_Int"]))
+        leaf = self.body.with_name("math_prime_util-arith-totients.adb")
+        leaf.touch()
+        (self.root / "tests/src/compat_totients.adb").touch()
+        self.assertEqual(mutate.resolve_unit(self.root, "Math_Prime_Util.Arith.Totients"),
+                         (leaf, ["Compat_Totients"]))
         for unit in ("../int", "/int", "Int", "Math_Prime_Util.Missing",
                      "Math_Prime_Util.Int_", "Math_Prime_Util.Int__X"):
             with self.subTest(unit=unit), self.assertRaises(ValueError):
