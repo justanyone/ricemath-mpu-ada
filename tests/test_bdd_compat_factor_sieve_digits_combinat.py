@@ -8,7 +8,7 @@ import pytest
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 # Reuse the existing runner location, timeout, and AUnit verdict definitions.
-powers = importlib.import_module("test_bdd_powers")
+powers = importlib.import_module("aunit_support")
 
 bdd.scenarios("features/compat_factor_sieve_digits_combinat.feature")
 

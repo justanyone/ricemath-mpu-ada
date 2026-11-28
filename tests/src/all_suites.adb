@@ -1,5 +1,6 @@
 with Compat_Wide;
 with Compat_Proving;
+with Compat_Ranges;
 with Compat_Range_Helpers;
 with Compat_Top_Lucky;
 with Compat_Bits;
@@ -49,6 +50,7 @@ package body All_Suites is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         Version_Suite.Suite;
    begin
+      Result.Add_Test (Compat_Ranges.Suite);
       Result.Add_Test (Compat_Range_Helpers.Suite);
       Result.Add_Test (Compat_Bits.Suite);
       Result.Add_Test (Compat_Big_Arith.Suite);

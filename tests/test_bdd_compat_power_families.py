@@ -8,12 +8,12 @@ import pytest
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 
 # Reuse the runner and AUnit verdict steps from the existing power feature.
-from test_bdd_powers import run_selected
+from aunit_support import run_selected
 
 # Public entry points are discovered dynamically by pytest and pytest-bdd.
 __all__ = ["power_inventory", "pytest_plugins", "replay_power_families"]
 
-pytest_plugins = ("test_bdd_powers",)
+pytest_plugins = ("aunit_support",)
 
 bdd.scenarios("features/compat_power_families.feature")
 
