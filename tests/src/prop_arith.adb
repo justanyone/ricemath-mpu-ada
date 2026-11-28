@@ -14,9 +14,11 @@ package body Prop_Arith is
    use type Int.I128;
    type Property_Case is new Test_Case with null record;
    type Property_Case_Access is access all Property_Case;
-   overriding function Name (Unused_T : Property_Case) return AUnit.Message_String;
+   overriding function Name
+     (Unused_T : Property_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Property_Case);
-   overriding function Name (Unused_T : Property_Case) return AUnit.Message_String is
+   overriding function Name
+     (Unused_T : Property_Case) return AUnit.Message_String is
      (AUnit.Format ("Prop_Arith seed 20261020"));
    type Law_Kind is
      (Sigma, Tau, Phi_Divisors, Moebius_Divisors, Jordan,

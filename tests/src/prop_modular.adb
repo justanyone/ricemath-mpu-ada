@@ -12,9 +12,11 @@ package body Prop_Modular is
    use type U64;
    type Property_Case is new Test_Case with null record;
    type Property_Case_Access is access all Property_Case;
-   overriding function Name (Unused_T : Property_Case) return AUnit.Message_String;
+   overriding function Name
+     (Unused_T : Property_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Property_Case);
-   overriding function Name (Unused_T : Property_Case) return AUnit.Message_String is
+   overriding function Name
+     (Unused_T : Property_Case) return AUnit.Message_String is
      (AUnit.Format ("Prop_Modular seed 20261020"));
    type Law_Kind is
      (Inverse, Square_Root, Root, Division, Powers, Residues, Orders,
