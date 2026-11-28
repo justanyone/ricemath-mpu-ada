@@ -16,6 +16,7 @@ package body Prop_Real is
    end Name;
    procedure Check_Laws (T : in out Test_Case'Class);
    procedure Check_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       X, W : F64;
       Seed : Math_Prime_Util.U64 := 20_261_020;
    begin
@@ -54,6 +55,7 @@ package body Prop_Real is
    end Check_Laws;
    procedure Concurrent_Calls (T : in out Test_Case'Class);
    procedure Concurrent_Calls (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       type Results is array (1 .. 2) of F64;
       Values : Results := [others => 0.0];
       task type Worker (Index : Positive);

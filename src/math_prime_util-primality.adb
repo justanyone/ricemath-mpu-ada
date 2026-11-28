@@ -1,4 +1,5 @@
 with Math_Prime_Util.Sieve;
+with Math_Prime_Util.Wide_Primality;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Intmont;
 with Math_Prime_Util.Lucas;
@@ -363,6 +364,10 @@ package body Math_Prime_Util.Primality is
 
    function Is_Prime (N : U64) return Prime_Result is
      (Is_Prob_Prime (N));
+
+   function Is_Prime (N : U128) return Boolean is
+     (if N <= U128 (U64'Last) then Is_Prime (U64 (N)) /= 0
+      else Wide_Primality.Is_Bpsw (N));
 
    function Is_Safe_Prime (N : U64) return Boolean is
    begin

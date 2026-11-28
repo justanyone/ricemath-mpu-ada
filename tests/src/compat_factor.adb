@@ -85,6 +85,7 @@ package body Compat_Factor is
      (if B then "1" else "0");
 
    procedure Check_Fixtures (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("factor"), "ecm_factor");
       Args : array (1 .. 4) of U64;
@@ -115,6 +116,7 @@ package body Compat_Factor is
    end Check_Fixtures;
 
    procedure Check_Edges (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Inputs : constant array (Positive range <>) of U64 :=
         [0, 1, 2, 2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1, U64'Last];
@@ -405,56 +407,67 @@ package body Compat_Factor is
    end Replay;
 
    procedure Test_Factor (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("factor");
    end Test_Factor;
 
    procedure Test_Trial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("trial_factor");
    end Test_Trial;
 
    procedure Test_Fermat (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fermat_factor");
    end Test_Fermat;
 
    procedure Test_Holf (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("holf_factor");
    end Test_Holf;
 
    procedure Test_Lehman (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lehman_factor");
    end Test_Lehman;
 
    procedure Test_Squfof (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("squfof_factor");
    end Test_Squfof;
 
    procedure Test_Rho (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("prho_factor");
    end Test_Rho;
 
    procedure Test_Brent (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("pbrent_factor");
    end Test_Brent;
 
    procedure Test_Pminus1 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("pminus1_factor");
    end Test_Pminus1;
 
    procedure Test_Pplus1 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("pplus1_factor");
    end Test_Pplus1;
 
    procedure Test_Divisors (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("divisors");
    end Test_Divisors;
@@ -478,6 +491,7 @@ package body Compat_Factor is
    procedure Test_Cheb_Factor is new Test_Count ("cheb_factor");
 
    procedure Test_Wide (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Wide_Runner;
    end Test_Wide;
