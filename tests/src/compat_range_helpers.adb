@@ -144,10 +144,10 @@ package body Compat_Range_Helpers is
             Assert (Natural (Phi.Length) = 21 and then
                     Natural (Mu.Length) = 21, "inclusive range length");
             for I in 0 .. 20 loop
-               Assert (Phi (I) = Euler_Phi
+               Assert (Phi.Element (I) = Euler_Phi
                          (Math_Prime_Util.Int.I128 (Low + U64 (I))),
                        "range phi agrees with scalar");
-               Assert (Mu (I) = Moebius
+               Assert (Mu.Element (I) = Moebius
                          (Math_Prime_Util.Int.I128 (Low + U64 (I))),
                        "range mu agrees with scalar");
             end loop;

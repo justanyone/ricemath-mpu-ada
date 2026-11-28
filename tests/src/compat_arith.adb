@@ -131,19 +131,29 @@ package body Compat_Arith is
               and then (Func = "euler_phi" or else Func = "moebius")
             then
                if Func = "euler_phi" then
-                  for V of Euler_Phi_Range (U64 (A), U64 (B)) loop
-                     if Length (Actual) > 0 then
-                        Append (Actual, " ");
-                     end if;
-                     Append (Actual, Image (V));
-                  end loop;
+                  declare
+                     Values : constant U64_Vectors.Vector :=
+                       Euler_Phi_Range (U64 (A), U64 (B));
+                  begin
+                     for I in Values.First_Index .. Values.Last_Index loop
+                        if Length (Actual) > 0 then
+                           Append (Actual, " ");
+                        end if;
+                        Append (Actual, Image (Values.Element (I)));
+                     end loop;
+                  end;
                else
-                  for V of Moebius_Range (U64 (A), U64 (B)) loop
-                     if Length (Actual) > 0 then
-                        Append (Actual, " ");
-                     end if;
-                     Append (Actual, Image (I128 (V)));
-                  end loop;
+                  declare
+                     Values : constant Sign_Vectors.Vector :=
+                       Moebius_Range (U64 (A), U64 (B));
+                  begin
+                     for I in Values.First_Index .. Values.Last_Index loop
+                        if Length (Actual) > 0 then
+                           Append (Actual, " ");
+                        end if;
+                        Append (Actual, Image (I128 (Values.Element (I))));
+                     end loop;
+                  end;
                end if;
             else
                --  Signed_Range_Compatibility: negative-bound fixture rows
