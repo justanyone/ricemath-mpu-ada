@@ -111,20 +111,17 @@ package body Compat_Modular is
                   R := (Defined => False);
                   if A (Last) /= 0 then
                      if Native then
-                        R :=
-                          (if F = "addmod" then Addmod (V (1), V (2), V (3))
-                           elsif F = "submod" then
-                             Submod (V (1), V (2), V (3))
-                           elsif F = "mulmod" then
-                             Mulmod (V (1), V (2), V (3))
-                           elsif F = "muladdmod" then
-                             Muladdmod (V (1), V (2), V (3), V (4))
-                           elsif F = "mulsubmod" then
-                             Mulsubmod (V (1), V (2), V (3), V (4))
-                           elsif F = "negmod" then Negmod (V (1), V (2))
-                           elsif F = "invmod" or else Negative (2) then
-                             Invmod (V (1), V (Last))
-                           else (True, V (1)));
+                        R := (if F = "addmod" then
+                          Addmod (V (1), V (2), V (3))
+                          elsif F = "submod" then Submod (V (1), V (2), V (3))
+                          elsif F = "mulmod" then Mulmod (V (1), V (2), V (3))
+                          elsif F = "muladdmod" then
+                          Muladdmod (V (1), V (2), V (3), V (4))
+                          elsif F = "mulsubmod" then
+                          Mulsubmod (V (1), V (2), V (3), V (4))
+                          elsif F = "negmod" then Negmod (V (1), V (2))
+                          elsif F = "invmod" or else Negative (2) then
+                          Invmod (V (1), V (Last)) else (True, V (1)));
                         if F = "powmod" and then R.Defined then
                            R := Powmod (R.Value, U64 (A (2)), V (3));
                         end if;
@@ -140,13 +137,10 @@ package body Compat_Modular is
                      end if;
                   end if;
                   AUnit.Assertions.Assert
-                    (not C.Error and then R.Defined /= C.Undef,
-                     F & " definedness row" & Positive'Image (C.Line_Number));
-                  if R.Defined then
-                     AUnit.Assertions.Assert
-                       (W = U128'Value (To_String (C.Result)),
-                        F & " row" & Positive'Image (C.Line_Number));
-                  end if;
+                    (not C.Error and then R.Defined /= C.Undef and then
+                     (not R.Defined or else
+                      W = U128'Value (To_String (C.Result))),
+                     F & " row" & Positive'Image (C.Line_Number));
                   Replayed := Replayed + 1;
                end if;
             end if;

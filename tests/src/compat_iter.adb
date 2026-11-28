@@ -306,8 +306,6 @@ package body Compat_Iter is
       end loop;
    end Replay;
 
-   --  Given iterator leftover rows, when callbacks or object methods run,
-   --  then their scalar aggregate or method result matches the fixture.
    procedure Check_Leftovers (T : in out Test_Case'Class) is
       Replayed, Skipped, Total : Natural := 0;
       A : U64;
@@ -327,38 +325,31 @@ package body Compat_Iter is
             Is_Object : constant Boolean := Func = "prime_iterator_object";
             Is_Pio : constant Boolean :=
               Ada.Strings.Fixed.Index (Func, "pio_") = 1;
-            Is_Aggregate : constant Boolean :=
-              (Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
-               Ada.Strings.Fixed.Index (Func, "_count") > 0) and then
-              Ada.Strings.Fixed.Index (Func, "lastfor_") /= 1;
-            Fits : Boolean := True;
          begin
-            if Is_Object or else Is_Pio or else Is_Aggregate then
+            if Is_Object or else Is_Pio or else
+              ((Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
+                Ada.Strings.Fixed.Index (Func, "_count") > 0) and then
+               Ada.Strings.Fixed.Index (Func, "lastfor_") /= 1)
+            then
                Total := Total + 1;
-               Fits := (for all Arg of C.Args =>
-                 Parse_U64 (To_String (Arg), A));
                --  Perl_Object_Addresses: iter.tsv 494,497,500,503,506,509,
                --  512,515,518,521,524,527,530,533,536,539,542 (17 rows).
-               --  Typed_Start: iter.tsv 545,548,551 (3 ERROR rows): input
-               --  text cannot be represented by the U64 constructor.
+               --  Typed_Start: iter.tsv 545,548,551: non-U64 (3 errors).
                --  Bigint_Successor: iter.tsv 561,562 (2 rows).
-               --  NumSeq_Not_Exposed: iter.tsv 563..591 (29 rows): the Ada
-               --  Prime_Object exposes value/next/prev/peek/iterate/rewind.
-               if not Fits or else Is_Object or else
-                 (Is_Pio and then C.Line_Number >= 561)
+               --  NumSeq_Not_Exposed: iter.tsv 563..591: no Ada API (29).
+               if Is_Object or else (Is_Pio and then C.Line_Number >= 561)
+                 or else (for some Arg of C.Args =>
+                   not Parse_U64 (To_String (Arg), A))
                then
                   Skipped := Skipped + 1;
                else
-                  Got := Null_Unbounded_String;
                   if Is_Pio then
                      if Func = "pio_next10_value" then
                         for I in 1 .. 10 loop
                            Next (Cursor);
                         end loop;
-                        Set_Got (Value (Cursor));
                      elsif Func = "pio_prev_value" then
                         Prev (Cursor);
-                        Set_Got (Value (Cursor));
                      elsif Func = "pio_peek" then
                         Set_Got (Peek (Cursor));
                      elsif Func = "pio_iterate_twice" then
@@ -376,6 +367,8 @@ package body Compat_Iter is
                            end loop;
                         end if;
                         Prev (Cursor);
+                     end if;
+                     if Func not in "pio_peek" | "pio_iterate_twice" then
                         Set_Got (Value (Cursor));
                      end if;
                   else
