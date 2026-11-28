@@ -205,15 +205,6 @@ package body Compat_Sieve is
       Replay ("primes");
    end Test_Primes;
 
-<<<<<<< HEAD
-   procedure Test_Sum (T : in out Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      Replay ("sum_primes");
-   end Test_Sum;
-
-=======
->>>>>>> origin/dev-mpuada-001
    procedure Test_Precalc (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
