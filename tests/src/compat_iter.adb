@@ -222,14 +222,23 @@ package body Compat_Iter is
             elsif Func = "fordivisors" then
                Math_Prime_Util.Iter.Ranges.Fordivisors (A, Divisor'Access);
             elsif Func = "forprimes" then
-               Forprimes ((if Natural (C.Args.Length) = 1 then
-                 2 else A), B, Scalar'Access);
+               if Natural (C.Args.Length) = 1 then
+                  Forprimes (A, Scalar'Access);
+               else
+                  Forprimes (A, B, Scalar'Access);
+               end if;
             elsif Func = "forcomposites" then
-               Forcomposites ((if Natural (C.Args.Length) = 1 then
-                 4 else A), B, Scalar'Access);
+               if Natural (C.Args.Length) = 1 then
+                  Forcomposites (A, Scalar'Access);
+               else
+                  Forcomposites (A, B, Scalar'Access);
+               end if;
             elsif Func = "forfactored" then
-               Forfactored ((if Natural (C.Args.Length) = 1 then
-                 1 else A), B, Factored'Access);
+               if Natural (C.Args.Length) = 1 then
+                  Forfactored (A, Factored'Access);
+               else
+                  Forfactored (A, B, Factored'Access);
+               end if;
             elsif Func = "forpart" then
                Forpart (Natural (A), Tuple'Access, Options);
             elsif Func = "forcomp" then

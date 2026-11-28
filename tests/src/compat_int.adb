@@ -357,7 +357,9 @@ package body Compat_Int is
       Replay ("mulsubmod");
    end Test_Mulsubmod;
 
-   --  Platform defaults are checked separately from config.tsv replay.
+   --  No int.tsv row names the config functions: their rows are in
+   --  config.tsv, replayed below. The default-value tests check the
+   --  values that Math::Prime::Util 0.75 gives on a 64-bit build.
    procedure Test_Prime_Get_Config (T : in out Test_Case'Class) is
       C : constant Math_Prime_Util.Config.Config_Record :=
         Math_Prime_Util.Config.Prime_Get_Config;
@@ -410,6 +412,19 @@ package body Compat_Int is
       Prime_Set_Config ("rh", (if Saved.Assume_RH then "1" else "0"));
       Ada.Text_IO.Put_Line ("replay compat_config replayed=23 skipped=0");
       AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
+      --  Restore the defaults after each step: the settings are global.
+      Prime_Set_Config ("VERBOSE", "2");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = 2, "verbose 2");
+      Prime_Set_Config ("verbose", "no");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = 0, "verbose no");
+      Prime_Set_Config ("assume rh", "1");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Assume_RH, "assume rh on");
+      Prime_Set_Config ("riemann hypothesis", "0");
+      AUnit.Assertions.Assert
+        (not Prime_Get_Config.Assume_RH, "riemann hypothesis off");
    end Test_Prime_Set_Config;
 
    procedure Test_Uvsize (T : in out Test_Case'Class) is
