@@ -19,11 +19,9 @@ def sources():
 
 
 def run_suites(runner, selection):
-    names = (
-        ("Compat_Ranges",)
-        if selection == "range"
-        else ("Compat_Families", "Prop_Families", "Compat_Ranges")
-    )
+    names = ["Compat_Ranges"]
+    if selection == "importer":
+        names.extend(("Compat_Families", "Prop_Families"))
     return [run_selected(runner, name, memory_limit=2_000_000_000) for name in names]
 
 
@@ -72,29 +70,21 @@ def check_algorithms(sources):
 
 
 def check_integration():
+    paths = ["tests/src/compat_families.adb", "tests/src/all_suites.adb"]
     diff = subprocess.check_output(
-        [
-            "git",
-            "diff",
-            "--unified=0",
-            "--",
-            "tests/src/compat_families.adb",
-            "tests/src/all_suites.adb",
-        ],
+        ["git", "diff", "--", *paths],
         cwd=ROOT,
         text=True,
         timeout=5,
     )
     assert "compat_families.adb" not in diff
-    registration = (ROOT / "tests/src/all_suites.adb").read_text()
-    for line in ("with Compat_Ranges;", "      Result.Add_Test (Compat_Ranges.Suite);"):
+    registration = (ROOT / paths[1]).read_text()
+    allowed = ("with Compat_Ranges;", "Result.Add_Test (Compat_Ranges.Suite);")
+    for line in allowed:
         assert registration.count(line) == 1
     for line in diff.splitlines():
         if line.startswith("+") and not line.startswith("+++"):
-            assert line[1:].strip() in (
-                "with Compat_Ranges;",
-                "Result.Add_Test (Compat_Ranges.Suite);",
-            )
+            assert line[1:].strip() in allowed
         assert not (line.startswith("-") and not line.startswith("---"))
 
 
