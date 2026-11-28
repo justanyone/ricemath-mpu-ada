@@ -1,6 +1,6 @@
 """BDD bridge to the checked Ada arithmetic suite and foundation steps.
 
-Use the Python environment containing tests/requirements.txt for both pytest
+Install tests/requirements.txt in the Python environment used for both pytest
 and Pyright (pass its interpreter with --pythonpath).
 """
 
