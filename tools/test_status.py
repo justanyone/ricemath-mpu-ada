@@ -57,6 +57,7 @@ class StatusTests(unittest.TestCase):
             'package Demo is\n'
             '   Message : String := "private function Fake";\n'
             '   -- private function Commented return Boolean;\n'
+            '   type Context is limited private;\n'
             '   function Visible return Boolean;\n'
             'private\n'
             '   function Hidden return Boolean;\n'
