@@ -1,7 +1,7 @@
 """BDD bridge to the checked Ada tests; build with `cd tests && alr build`."""
 
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
 

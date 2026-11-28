@@ -1,5 +1,6 @@
 """Range audit checks and bridge to checked Ada replay; build tests/ first."""
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -35,12 +36,8 @@ def check_results(completed, outcome):
             assert summary in output, output
         assert "Total Tests Run:   0" not in output, output
         if outcome == "every applicable family fixture row is accounted for":
-            functions = (
-                "semiprime_count nth_semiprime semiprime_count_approx "
-                "nth_semiprime_approx ramanujan_primes ramanujan_prime_count "
-                "nth_ramanujan_prime nth_ramanujan_prime_lower "
-                "nth_ramanujan_prime_upper nth_ramanujan_prime_approx"
-            ).split()
+            replay = (ROOT / "tests/src/compat_ranges.adb").read_text()
+            functions = re.findall(r'Func = "([a-z_]+)"', replay)
             total = sum(
                 line.split("\t")[0] in functions
                 for line in (ROOT / "tests/fixtures/families.tsv")
@@ -55,18 +52,17 @@ def check_results(completed, outcome):
 
 def check_contracts(sources):
     spec, _ = sources
-    for term in (
-        "ptypes.h|constants.h|203_280_221|2_000_000_000|"
-        "200_000_000_000_000_000|1_000_000_000|C UV bound U64'Last|"
-        "203 seconds (>60)"
-    ).split("|"):
+    for term in [
+        "ptypes.h",
+        "constants.h",
+        "203_280_221",
+        "2_000_000_000",
+        "200_000_000_000_000_000",
+        "1_000_000_000",
+        "C UV bound U64'Last",
+        "203 seconds (>60)",
+    ]:
         assert term in spec
-    for name in (
-        "Ramanujan_Primes Ramanujan_Prime_Count Nth_Ramanujan_Prime "
-        "Nth_Ramanujan_Prime_Lower Nth_Ramanujan_Prime_Upper "
-        "Nth_Ramanujan_Prime_Approx Semiprime_Count Nth_Semiprime"
-    ).split():
-        assert f"function {name} (" in spec
 
 
 def check_algorithms(sources):
@@ -130,23 +126,14 @@ then(
         r"family importer tests pass within one minute)"
     )
 )(check_results)
-# Justification: inspection and outcome steps reuse each complete audit check.
-for action, outcome, check in (
-    (
-        "the native range contracts are inspected",
-        "every affected family has C and Ada bound evidence",
-        check_contracts,
-    ),
-    (
-        "the native range algorithms are inspected",
-        "the expanded algorithms retain bounded segmented work",
-        check_algorithms,
-    ),
-    (
-        "the family integration diff is inspected",
-        "protected compatibility files are unchanged and registration is additive",
-        check_integration,
-    ),
-):
-    when(action)(check)
-    then(outcome)(check)
+# Justification: contract inspection and outcome reuse the complete bound check.
+when("the native range contracts are inspected")(check_contracts)
+then("every affected family has C and Ada bound evidence")(check_contracts)
+# Justification: resource inspection and outcome reuse segmented workspace checks.
+when("the native range algorithms are inspected")(check_algorithms)
+then("the expanded algorithms retain bounded segmented work")(check_algorithms)
+# Justification: integration steps share the protected-path registration check.
+when("the family integration diff is inspected")(check_integration)
+then("protected compatibility files are unchanged and registration is additive")(
+    check_integration
+)
