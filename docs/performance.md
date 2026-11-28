@@ -68,5 +68,5 @@ started from a cold build, the final run reused the object files, and host load 
 (load average 21 at the original run, 29 at the final run), so the comparison is indicative.
 
 - Original gate seconds: 242 (4m01.6s, 474 tests, green)
-- Final gate seconds: 229 (3m48.6s, 478 tests, green, on the head after merging the newer base; an earlier run on the pre-merge head took 211 seconds)
-- Change: about -5 percent, within the +5 percent limit
+- Final gate seconds: 241 (4m00.9s, 482 tests, green, on the head after merging the newer base; earlier runs on older merged heads took 211 and 229 seconds)
+- Change: about 0 percent, within the +5 percent limit
