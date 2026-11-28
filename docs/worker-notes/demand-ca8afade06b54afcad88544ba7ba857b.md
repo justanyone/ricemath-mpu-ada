@@ -2,3 +2,4 @@ Review the existing range-helper implementation and its validation setup.
 Fix the reported gnatcheck report issue and reduce the change to the 400-line budget.
 Reuse existing helpers and run focused tests followed by the project gate.
 Reused the signed Image helper and a shared serialization loop for both range vectors, removing duplicated fixture replay code without changing row coverage.
+The compact replay exposed unavailable container indexing symbols at link time; switched to the existing Element accessor. The initial build warnings are on unchanged arithmetic test routines.
