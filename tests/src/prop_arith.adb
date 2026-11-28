@@ -11,7 +11,6 @@ package body Prop_Arith is
    use Math_Prime_Util.Int;
    use Prop_Support;
    use type U64;
-   use type Int.I128;
    type Property_Case is new Test_Case with null record;
    type Property_Case_Access is access all Property_Case;
    overriding function Name
@@ -91,7 +90,7 @@ package body Prop_Arith is
                  and then Modular.Kronecker (X, Y * Z) =
                  Modular.Kronecker (X, Y) * Modular.Kronecker (X, Z);
             when Valuations =>
-               --  Additivity needs a prime base; composite bases do not obey it.
+               --  Valuation adds for prime bases, unlike composite bases.
                K := Small_Prime (Prime_Index (In_Range (Seed, 1, 4)));
                A := A * K ** Natural (Below (Seed, 5));
                B := B * K ** Natural (Below (Seed, 5));
