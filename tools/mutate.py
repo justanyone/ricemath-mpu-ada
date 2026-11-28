@@ -2,7 +2,12 @@
 """Bounded Ada body mutations: python3 -I tools/mutate.py Math_Prime_Util.Int --max 10.
 
 No dependencies, backups, or persistent execution state. Survivor reports go to
-stdout. Run on an idle checkout: builds and other writers must not run alongside
+stdout. Noncompiling mutants are excluded; test timeouts count as kills.
+Each mutant shares a 120-second budget across both builds and all selected suites.
+The nearest existing Compat/Prop family selects tests (including parent suites
+for internal child units). Units without such suites are rejected before writing.
+
+Run on an idle checkout: builds and other writers must not run alongside
 mutation. SIGINT/SIGTERM restore source; SIGKILL cannot be handled by any process.
 """
 
