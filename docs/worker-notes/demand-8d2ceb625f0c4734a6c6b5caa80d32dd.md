@@ -8,3 +8,5 @@ Arithmetic and rational inventories are written; corrected the working directory
 The normal runner has no command-line filtering, so added a focused AUnit runner for the three existing suites. Existing BDD helper modules are absent and pytest-bdd is unavailable offline.
 Added all four named BDD scenarios and launched the declared gate. Focused build exposed a missing AUnit Message_String visibility clause, now fixed; running the three inventories next.
 Pytest collected the new module but skipped it because pytest-bdd is not installed (no network installation permitted). Ada gate and focused build remain active; no production API or registration changes are needed.
+Concurrent gate/profile rebuilding invalidated the focused link archive; no source error remains. Serialize the gate and focused link to avoid shared-library races, then rerun behavioral checks.
+Gate output is retained only as an ignored build artifact under obj; next check its verdict and resolve any fixture mismatch in the focused run.
