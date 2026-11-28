@@ -1,6 +1,8 @@
 """Unit tests for status.py."""
 
+import contextlib
 import importlib.util
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +51,57 @@ class StatusTests(unittest.TestCase):
         self.assertTrue(status.regenerate(self.status_file, self.source))
         self.assertEqual(self.status_file.read_text(encoding="utf-8"),
                          before.replace("- [ ] `api`", "- [x] `api`"))
+
+    def test_private_body_comment_and_string_declarations_are_not_public(self):
+        (self.source / "demo.ads").write_text(
+            'package Demo is\n'
+            '   Message : String := "private function Fake";\n'
+            '   -- private function Commented return Boolean;\n'
+            '   function Visible return Boolean;\n'
+            'private\n'
+            '   function Hidden return Boolean;\n'
+            'end Demo;\n', encoding="utf-8")
+        (self.source / "demo.adb").write_text(
+            "package body Demo is function Local return Boolean is (True); "
+            "end Demo;", encoding="utf-8")
+        self.assertEqual(status.public_subprograms(self.source), {"visible"})
+
+    def check(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            result = status.main(["--check"], self.status_file, self.source)
+        return result, output.getvalue()
+
+    def test_check_consistent_returns_zero_without_writing(self):
+        before = self.complete_list("## Functions\n")
+        self.status_file.write_text(before, encoding="utf-8")
+        self.assertEqual(self.check(), (0, ""))
+        self.assertEqual(self.status_file.read_text(encoding="utf-8"), before)
+
+    def test_check_stale_returns_one_and_reports_changed_names_without_writing(self):
+        (self.source / "demo.ads").write_text(
+            "package Demo is function Present return Boolean; end Demo;",
+            encoding="utf-8")
+        before = self.complete_list(
+            "## Functions\n- [ ] `present` -> `Present`\n"
+            "- [x] `absent` -> `Absent`\n- [-] `skip` -> `Skip`\n")
+        self.status_file.write_text(before, encoding="utf-8")
+        result, output = self.check()
+        self.assertEqual(result, 1)
+        self.assertIn("present", output)
+        self.assertIn("absent", output)
+        self.assertNotIn("skip", output)
+        self.assertEqual(self.status_file.read_text(encoding="utf-8"), before)
+
+    def test_check_damaged_returns_one_without_writing(self):
+        for before in ("missing heading\n", "## Functions\n",
+                       self.complete_list("## Functions\n") + "damaged row\n"):
+            with self.subTest(before=before[:40]):
+                self.status_file.write_text(before, encoding="utf-8")
+                result, output = self.check()
+                self.assertEqual(result, 1)
+                self.assertIn("status:", output)
+                self.assertEqual(self.status_file.read_text(encoding="utf-8"), before)
 
     def test_second_run_is_idempotent(self):
         (self.source / "demo.ads").write_text(
