@@ -105,8 +105,7 @@ package body Compat_Modular is
                   R := (Defined => False);
                   if A (Current_Last) /= 0 then
                      if Native then
-                        R := (if F = "addmod" then
-                          Addmod (V (1), V (2), V (3))
+                        R := (if F = "addmod" then Addmod (V (1), V (2), V (3))
                           elsif F = "submod" then Submod (V (1), V (2), V (3))
                           elsif F = "mulmod" then Mulmod (V (1), V (2), V (3))
                           elsif F = "muladdmod" then
@@ -143,9 +142,8 @@ package body Compat_Modular is
       Ada.Text_IO.Put_Line
         ("replay compat_modular replayed=" & Image (U64 (Replayed)) &
          " skipped=" & Image (U64 (Skipped)));
-      AUnit.Assertions.Assert
-        (Replayed + Skipped = 5_705,
-         "basic modular fixture accounting");
+      AUnit.Assertions.Assert (Replayed + Skipped = 5_705,
+                               "basic modular fixture accounting");
    end Check_Basic;
    procedure Replay_Roots (Func : String) is
       Cases : constant Case_Vectors.Vector :=
