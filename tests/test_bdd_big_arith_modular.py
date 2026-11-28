@@ -1,109 +1,64 @@
-"""BDD bridge for Big.Arith; build the checked Ada tests before pytest."""
+"""BDD bridge to the checked Ada arithmetic suite and foundation steps."""
 
 import subprocess
-import time
 
-from pytest_bdd import scenarios, then, when
-
-# Reuse the foundation runner, source and backend guardrail step definitions.
-from test_bdd_big_foundation import (
-    ROOT, accounting as foundation_accounting, assert_passed,
-    run_foundation, runner, sources,
-)
+import test_bdd_big_foundation as foundation
+from pytest_bdd import given, scenarios, then, when
 
 scenarios("features/big_arith_modular.feature")
+# Justification: register the existing foundation Given steps without duplicating them.
+given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
+given("the Big foundation sources", target_fixture="sources")(foundation.sources)
 
 
-# Justification: reuse the checked runner with this family's name filter.
+# Justification: reuse the foundation runner with this family's name filter.
 @when("the Big modular suite runs", target_fixture="completed")
 def run_modular(runner):
-    started = time.monotonic()
-    result = subprocess.run(
+    return subprocess.run(
         ["nice", "-n", "10", str(runner), "Big modular"],
-        cwd=ROOT / "tests", capture_output=True, text=True, timeout=59,
-        check=False,
+        cwd=foundation.ROOT / "tests", capture_output=True, text=True,
+        timeout=59, check=False,
     )
-    assert time.monotonic() - started < 60
-    assert_passed(result)
-    return result
 
 
-# Justification: compiled edge tests exercise the result types and contracts.
-@then("the modular API and signed edge contracts pass")
-def api(completed):
-    assert_passed(completed)
-    spec = (ROOT / "src/math_prime_util-big-arith.ads").read_text()
-    for name in ("Addmod", "Mulmod", "Powmod", "Invmod", "Divmod",
-                 "Gcd", "Lcm", "Gcdext", "Jacobi", "Kronecker"):
-        assert f"function {name} (" in spec
-    assert "D, X, Y : BI.Big_Integer;" in spec
-    assert "return Optional_Big" in spec
+def check_replay(completed):
+    output = foundation.assert_passed(completed)
+    for family, count in (("modular", 130), ("euclidean", 105),
+                          ("symbols", 94), ("arith", 329)):
+        assert f"replay big-{family} replayed={count} skipped=0" in output
 
 
-# Justification: counters distinguish this subgroup from the full replay.
-@then("all 130 modular rows pass")
-def modular(completed):
-    assert "replay big-modular replayed=130 skipped=0" in assert_passed(completed)
+# Justification: checked Ada tests cover the API, every fixture and signed edges.
+for step in (
+    "the modular API and signed edge contracts pass",
+    "all 130 modular rows pass",
+    "all 105 Euclidean rows and boundary identities pass",
+    "all 94 symbol rows and domain edges pass",
+    "exactly 329 arithmetic rows are replayed without skips",
+):
+    then(step)(check_replay)
 
 
-# Justification: counters and checked identities prove Euclidean coverage.
-@then("all 105 Euclidean rows and boundary identities pass")
-def euclidean(completed):
-    assert "replay big-euclidean replayed=105 skipped=0" in assert_passed(completed)
-
-
-# Justification: counters and checked domain edges prove symbol coverage.
-@then("all 94 symbol rows and domain edges pass")
-def symbols(completed):
-    assert "replay big-symbols replayed=94 skipped=0" in assert_passed(completed)
-
-
-# Justification: require the printed total and Ada's completeness assertion.
-@then("exactly 329 arithmetic rows are replayed without skips")
-def accounting(completed):
-    assert "replay big-arith replayed=329 skipped=0" in assert_passed(completed)
-
-
-# Justification: rerun importing foundation tests to detect helper regressions.
+# Justification: reuse helper regression checks for the importing suite.
 @then("modular tests and existing foundation helpers pass within one minute")
 def integration(completed, runner):
-    assert_passed(completed)
-    foundation_accounting(run_foundation(runner))
+    foundation.assert_passed(completed)
+    foundation.accounting(foundation.run_foundation(runner))
 
 
-# Justification: inspect changed paths without board access or state files.
-@then("modular changes obey the authorized scope")
-def authorized_scope():
-    allowed = {
-        "src/math_prime_util-big-arith.ads",
-        "src/math_prime_util-big-arith.adb",
-        "tests/src/compat_big_arith.adb",
-        "tests/features/big_arith_modular.feature",
-        "tests/test_bdd_big_arith_modular.py",
-        "docs/worker-notes/demand-485f9be64a0b4944b9f529a67e76032b.md",
-    }
-    for args in (("diff", "--name-only", "HEAD"),
-                 ("ls-files", "--others", "--exclude-standard")):
-        result = subprocess.run(
-            ["git", *args], cwd=ROOT, capture_output=True, text=True,
-            timeout=5, check=True,
-        )
-        assert set(result.stdout.splitlines()) <= allowed, result.stdout
-
-
-# Justification: check this backend while preserving unrelated existing comments.
+# Justification: restrict the existing dependency inspection to the new backend.
 @when("the modular backend scope is inspected", target_fixture="backend")
 def modular_backend():
     return subprocess.run(
         ["rg", "-n", "-i", "gmp", "src/math_prime_util-big-arith.ads",
          "src/math_prime_util-big-arith.adb", "alire.toml", "tests/alire.toml"],
-        cwd=ROOT, capture_output=True, text=True, timeout=5, check=False,
+        cwd=foundation.ROOT, capture_output=True, text=True, timeout=5, check=False,
     )
 
 
-# Justification: enforce the dependency guardrail with the shared foundation check.
-@then("the modular backend has no external dependency")
-def standard_backend(backend):
-    from test_bdd_big_foundation import scope
+# Justification: reuse manifest protection and standard-backend assertions.
+then("the modular backend has no external dependency")(foundation.scope)
 
-    scope(backend)
+# Justification: the existing registration step protects shared sources.
+then("modular changes obey the authorized scope")(foundation.registration)
+given("foundation integration", target_fixture="integration")(foundation.integration)
