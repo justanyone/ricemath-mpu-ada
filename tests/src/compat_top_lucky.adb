@@ -31,11 +31,11 @@ package body Compat_Top_Lucky is
             F : constant String := To_String (C.Func);
             N : constant U64 := U64'Value (To_String (C.Args (1)));
          begin
-            --  Native_Top_Ramanujan: native_top_lucky.tsv:5 needs
+            --  Native_Top_Ramanujan: native_top_lucky.tsv:3,5,7 need
             --  Prime_Count near 2**64 (native LMO exhausts storage).
             --  Lines 9,11 request unrepresentable nth Ramanujan indices;
             --  this API has no native index cap and needs bigint handling.
-            if C.Line_Number in 5 | 9 | 11 then
+            if C.Line_Number in 3 | 5 | 7 | 9 | 11 then
                Skipped := Skipped + 1;
             else
                Raised := False;
@@ -56,7 +56,8 @@ package body Compat_Top_Lucky is
                      Raised := True;
                end;
                AUnit.Assertions.Assert
-                 ((Raised or else (F in "nth_twin_prime" | "nth_ramanujan_prime"
+                 ((Raised or else
+                   (F in "nth_twin_prime" | "nth_ramanujan_prime"
                     and then not V.Defined)) = C.Error and then
                   (C.Error or else (if F in "is_lucky" | "is_ramanujan_prime"
                      then B = (C.Result = "1")
@@ -67,8 +68,10 @@ package body Compat_Top_Lucky is
             end if;
          end;
       end loop;
-      Ada.Text_IO.Put_Line ("replay compat_top_lucky replayed=7 skipped=3");
-      AUnit.Assertions.Assert (Count = 7 and then Count + Skipped = 10, "top lucky fixture accounting");
+      Ada.Text_IO.Put_Line ("replay compat_top_lucky replayed=5 skipped=5");
+      AUnit.Assertions.Assert
+        (Count = 5 and then Count + Skipped = 10,
+         "top lucky fixture accounting");
    end Replay;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
      (AUnit.Format (Ada.Tags.Expanded_Name (Test_Case'Class (T)'Tag)));

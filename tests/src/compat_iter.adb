@@ -254,6 +254,7 @@ package body Compat_Iter is
       use Math_Prime_Util.Iter.Ranges;
       Replayed, Skipped, Total : Natural := 0;
       Sum, A, B : U64;
+      Tuple_Limit : Natural;
       Got : Unbounded_String;
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
@@ -277,6 +278,7 @@ package body Compat_Iter is
          if F = "forfactored_sum_vecsum" or else
            F = "forsquarefree_sum_vecsum"
          then
+            Add (V, Context);
             for X of Factors loop
                Add (X, Context);
             end loop;
@@ -286,7 +288,7 @@ package body Compat_Iter is
       end Factored;
       procedure Tuple (V : Value_Array; Context : in out Loop_Context) is
       begin
-         Assert (V'Length <= Natural (A), "tuple length");
+         Assert (V'Length <= Tuple_Limit, "tuple length");
          Add (1, Context);
       end Tuple;
       procedure Divisor (V : U64; Context : in out Loop_Context) is
@@ -343,6 +345,8 @@ package body Compat_Iter is
                   Skipped := Skipped + 1;
                else
                   Sum := 0;
+                  Tuple_Limit := (if Func = "formultiperm_count" then
+                    Natural (C.Args.Length) else Natural (A));
                   Got := Null_Unbounded_String;
                   if Is_Pio then
                      if Func = "pio_next10_value" then
