@@ -9,6 +9,7 @@ with Ada.Text_IO;
 with Fixture_Support;
 with Math_Prime_Util.Families;
 with Math_Prime_Util.Int;
+with Math_Prime_Util.Sieve;
 
 package body Compat_Ranges is
    use AUnit.Assertions;
@@ -97,12 +98,14 @@ package body Compat_Ranges is
                      High : constant U64 :=
                        (if C.Args.Length = 1 then N else
                           U64'Value (To_String (C.Args (2))));
+                     Values : constant Sieve.Prime_Vectors.Vector :=
+                       Ramanujan_Primes (Low, High);
                   begin
-                     for P of Ramanujan_Primes (Low, High) loop
+                     for I in Values.First_Index .. Values.Last_Index loop
                         if Length (Got) > 0 then
                            Append (Got, " ");
                         end if;
-                        Append (Got, Image (P));
+                        Append (Got, Image (Values.Element (I)));
                      end loop;
                      if Length (Got) = 0 then
                         Got := To_Unbounded_String ("undef");

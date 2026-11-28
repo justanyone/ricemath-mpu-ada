@@ -139,7 +139,11 @@ def protected(diff):
     assert "compat_families.adb" not in diff
     additions = [line for line in diff.splitlines()
                  if line.startswith("+") and not line.startswith("+++")]
-    assert additions == ["+with Compat_Ranges;",
-                         "+      Result.Add_Test (Compat_Ranges.Suite);"]
+    assert all(line in {"+with Compat_Ranges;",
+                        "+      Result.Add_Test (Compat_Ranges.Suite);"}
+               for line in additions)
+    registration = (ROOT / "tests/src/all_suites.adb").read_text()
+    assert registration.count("with Compat_Ranges;") == 1
+    assert registration.count("Result.Add_Test (Compat_Ranges.Suite);") == 1
     assert not any(line.startswith("-") and not line.startswith("---")
                    for line in diff.splitlines())
