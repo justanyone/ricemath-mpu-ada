@@ -320,11 +320,10 @@ package body Compat_Iter is
                 Index (Func, "_count") > 0) and then
                Index (Func, "lastfor_") /= 1)
             then
-               --  Perl_Object_Addresses: iter.tsv 494,497,500,503,506,509,
-               --  512,515,518,521,524,527,530,533,536,539,542 (17 rows).
+               --  Perl_Object_Addresses: iter.tsv 494..542 stride 3 (17).
                --  Typed_Start: iter.tsv 545,548,551: non-U64 (3 errors).
-               --  Bigint_Successor: iter.tsv 561,562 (2 rows).
-               --  NumSeq_Not_Exposed: iter.tsv 563..591: no Ada API (29).
+               --  Bigint_Successor: iter.tsv 561,562 (2); NumSeq_Not_Exposed:
+               --  iter.tsv 563..591: no Ada API (29).
                if Func = "prime_iterator_object" or else
                  (Is_Pio and then C.Line_Number >= 561)
                  or else (for some Arg of C.Args =>

@@ -75,15 +75,14 @@ package body Compat_Modular is
       for C of Load ("modular") loop
          declare
             F : constant String := To_String (C.Func);
-            Last : constant Positive := Positive (C.Args.Length);
          begin
             if F in "addmod" | "submod" | "mulmod" | "powmod" |
               "muladdmod" | "mulsubmod" | "negmod" | "invmod"
             then
-               Current_Last := Last;
+               Current_Last := Positive (C.Args.Length);
                Native := True;
                Fits := True;
-               for I in 1 .. Last loop
+               for I in 1 .. Current_Last loop
                   declare
                      Text : constant String := To_String (C.Args (I));
                   begin
@@ -97,15 +96,14 @@ package body Compat_Modular is
                --  Big_Modular_Only (550), modular.tsv:33429,39874,39878..85;
                --  33763..38749 and 39363..39867 stride 56, offsets 0..2;
                --  38754..39307 stride 7, offsets 0..2.
-               --  Above U128, or above U64 without a wide form: owned by
-               --  MPUADA-BIG-MODULAR-AND-MODHELPERS; signed inputs reduced.
+               --  Beyond U128/no wide form: BIG-MODULAR-AND-MODHELPERS.
                if not Fits or else (not Native and then F not in
                   "addmod" | "submod" | "mulmod")
                then
                   Skipped := Skipped + 1;
                else
                   R := (Defined => False);
-                  if A (Last) /= 0 then
+                  if A (Current_Last) /= 0 then
                      if Native then
                         R := (if F = "addmod" then
                           Addmod (V (1), V (2), V (3))
@@ -117,7 +115,7 @@ package body Compat_Modular is
                           Mulsubmod (V (1), V (2), V (3), V (4))
                           elsif F = "negmod" then Negmod (V (1), V (2))
                           elsif F = "invmod" or else Negative (2) then
-                          Invmod (V (1), V (Last)) else (True, V (1)));
+                          Invmod (V (1), V (Current_Last)) else (True, V (1)));
                         if F = "powmod" and then R.Defined then
                            R := Powmod (R.Value, U64 (A (2)), V (3));
                         end if;
