@@ -297,9 +297,7 @@ package body Compat_Iter is
       procedure Prime (V : U64; Context : in out Loop_Context) is
       begin
          Add (0, Context);
-         for N in U64 range 1 .. V loop
-            Fordivisors (N, Divisor'Access);
-         end loop;
+         Fordivisors (6486480 * (V - 1), Divisor'Access);
       end Prime;
       procedure Set_Got (V : Int.Optional_U64) is
       begin
