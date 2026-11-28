@@ -1,9 +1,4 @@
-"""Acceptance tests; build arith_real_rational_runner with the tests Alire crate.
-
-Use PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider to avoid source artifacts.
-Existing replay bridges import test_bdd_powers, which is absent in this checkout;
-this bridge uses the same checked-runner/AUnit-verdict convention directly.
-"""
+"""Acceptance bridge to the checked arithmetic, real, and rational runner."""
 
 import re
 import subprocess
@@ -79,9 +74,6 @@ def accounted(inventories):
         }[unit], output
         assert elapsed < 60
 
-
-# Justification: enforce the packet's aggregate runtime bound across the three units.
-def combined_time(inventories):
     assert sum(elapsed for _, elapsed in inventories.values()) < 60
 
 
@@ -107,7 +99,7 @@ bdd.when(
     target_fixture="inventories",
 )(run_inventories)
 bdd.then("every arithmetic real and rational row is accounted for")(accounted)
-bdd.then("the inventories finish within the combined time budget")(combined_time)
+bdd.then("the inventories finish within the combined time budget")(accounted)
 bdd.then("the gate includes the registered arithmetic real and rational suites")(
     gate_integration
 )
