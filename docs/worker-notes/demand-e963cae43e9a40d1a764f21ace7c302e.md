@@ -8,3 +8,4 @@ Initial build exposed missing U128 operator visibility; fixed spec use clauses. 
 Development library build passes. Generated the four Compat_Wide tests and BDD scenarios after correcting the generator working directory; next build and run them.
 Started focused checked build/run for Compat_Wide; library builds already pass. Existing code emits numerous style warnings, so new changes are kept localized.
 Focused run and declared gate are in progress. The system Python lacks pytest-bdd and gnatprove is absent from PATH; Ada tests remain the executable validation available here.
+The focused tests are compiled; gate development build is green and release build is running. Added explicit documentation for the MPU Lucas parameter exhaustion exception.
