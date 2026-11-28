@@ -23,6 +23,7 @@ package body Compat_Range_Helpers is
    use type AUnit.Message_String;
 
    type Helper_Case is new Test_Case with null record;
+   type Helper_Access is access all Helper_Case;
    overriding function Name (T : Helper_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Helper_Case);
 
@@ -144,9 +145,9 @@ package body Compat_Range_Helpers is
             Assert (Natural (Phi.Length) = 21 and then
                     Natural (Mu.Length) = 21, "inclusive range length");
             for I in 0 .. 20 loop
-               Assert (Phi (I) = Euler_Phi (I128 (Low + U64 (I))),
+               Assert (Phi (I) = Euler_Phi (Math_Prime_Util.Int.I128 (Low + U64 (I))),
                        "range phi agrees with scalar");
-               Assert (Mu (I) = Moebius (I128 (Low + U64 (I))),
+               Assert (Mu (I) = Moebius (Math_Prime_Util.Int.I128 (Low + U64 (I))),
                        "range mu agrees with scalar");
             end loop;
          end;
@@ -174,15 +175,13 @@ package body Compat_Range_Helpers is
                when 6 =>
                   Mu := Math_Prime_Util.Arith.Moebius_Range
                     (0, 100_000_000);
-               when others => null;
             end case;
-            Assert (False, "invalid helper input accepted" & I'Image &
-                    R.Defined'Image & F.Defined'Image &
-                    Phi.Length'Image & Mu.Length'Image);
          exception
             when Ada.Assertions.Assertion_Error => Raised := True;
          end;
-         Assert (Raised, "invalid helper input must fail its precondition");
+         Assert (Raised, "invalid helper input accepted" & I'Image &
+                 R.Defined'Image & F.Defined'Image &
+                 Phi.Length'Image & Mu.Length'Image);
       end loop;
    end Contracts;
 
@@ -201,8 +200,9 @@ package body Compat_Range_Helpers is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
+      Item : constant Helper_Access := new Helper_Case;
    begin
-      Result.Add_Test (new Helper_Case);
+      Result.Add_Test (Item);
       return Result;
    end Suite;
 end Compat_Range_Helpers;
