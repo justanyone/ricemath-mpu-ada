@@ -202,6 +202,7 @@ package body Compat_Families is
    end Replay;
 
    procedure Test_Next_Chen_Prime (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("next_chen_prime");
       AUnit.Assertions.Assert
@@ -212,11 +213,13 @@ package body Compat_Families is
    end Test_Next_Chen_Prime;
 
    procedure Test_Is_Gaussian_Prime (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_gaussian_prime");
    end Test_Is_Gaussian_Prime;
 
    procedure Test_Is_Sum_Of_Squares (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_sum_of_squares");
    end Test_Is_Sum_Of_Squares;
@@ -382,111 +385,133 @@ package body Compat_Families is
    end Replay_Powers;
 
    procedure Test_Is_Powerful (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("is_powerful");
    end Test_Is_Powerful;
 
    procedure Test_Powerful_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("powerful_count");
    end Test_Powerful_Count;
 
    procedure Test_Nth_Powerful (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("nth_powerful");
    end Test_Nth_Powerful;
 
    procedure Test_Sumpowerful (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("sumpowerful");
    end Test_Sumpowerful;
 
    procedure Test_Powerful_Numbers (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("powerful_numbers");
    end Test_Powerful_Numbers;
 
    procedure Test_Is_Powerfree (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("is_powerfree");
    end Test_Is_Powerfree;
 
    procedure Test_Powerfree_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("powerfree_count");
    end Test_Powerfree_Count;
 
    procedure Test_Powerfree_Sum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("powerfree_sum");
    end Test_Powerfree_Sum;
 
    procedure Test_Powerfree_Part (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("powerfree_part");
    end Test_Powerfree_Part;
 
    procedure Test_Powerfree_Part_Sum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("powerfree_part_sum");
    end Test_Powerfree_Part_Sum;
 
    procedure Test_Nth_Powerfree (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("nth_powerfree");
    end Test_Nth_Powerfree;
 
    procedure Test_Squarefree_Kernel (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Powers ("squarefree_kernel");
    end Test_Squarefree_Kernel;
 
    procedure Test_Lucky_Numbers (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucky_numbers");
    end Test_Lucky_Numbers;
 
    procedure Test_Is_Lucky (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_lucky");
    end Test_Is_Lucky;
 
    procedure Test_Lucky_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucky_count");
    end Test_Lucky_Count;
 
    procedure Test_Lucky_Count_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucky_count_approx");
    end Test_Lucky_Count_Approx;
 
    procedure Test_Lucky_Count_Lower (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucky_count_lower");
    end Test_Lucky_Count_Lower;
 
    procedure Test_Lucky_Count_Upper (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucky_count_upper");
    end Test_Lucky_Count_Upper;
 
    procedure Test_Nth_Lucky (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_lucky");
    end Test_Nth_Lucky;
 
    procedure Test_Nth_Lucky_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_lucky_approx");
    end Test_Nth_Lucky_Approx;
 
    procedure Test_Nth_Lucky_Lower (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_lucky_lower");
    end Test_Nth_Lucky_Lower;
 
    procedure Test_Nth_Lucky_Upper (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_lucky_upper");
    end Test_Nth_Lucky_Upper;
@@ -494,6 +519,7 @@ package body Compat_Families is
    --  Given the committed MPU family rows, when each native list, count,
    --  or nth API runs, then its serialized result equals the fixture.
    procedure Test_Factor_Families (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       K : Natural;
       Low, High : U64;
       Actual : Unbounded_String;
@@ -631,51 +657,61 @@ package body Compat_Families is
       end loop;
    end Test_Factor_Families;
    procedure Test_Twin_Primes (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("twin_primes");
    end Test_Twin_Primes;
 
    procedure Test_Twin_Prime_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("twin_prime_count");
    end Test_Twin_Prime_Count;
 
    procedure Test_Twin_Prime_Count_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("twin_prime_count_approx");
    end Test_Twin_Prime_Count_Approx;
 
    procedure Test_Nth_Twin_Prime (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_twin_prime");
    end Test_Nth_Twin_Prime;
 
    procedure Test_Nth_Twin_Prime_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_twin_prime_approx");
    end Test_Nth_Twin_Prime_Approx;
 
    procedure Test_Semi_Primes (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("semi_primes");
    end Test_Semi_Primes;
 
    procedure Test_Semiprime_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("semiprime_count");
    end Test_Semiprime_Count;
 
    procedure Test_Semiprime_Count_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("semiprime_count_approx");
    end Test_Semiprime_Count_Approx;
 
    procedure Test_Nth_Semiprime (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_semiprime");
    end Test_Nth_Semiprime;
 
    procedure Test_Nth_Semiprime_Approx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_semiprime_approx");
    end Test_Nth_Semiprime_Approx;
@@ -732,16 +768,19 @@ package body Compat_Families is
    end Replay_Goldbach;
 
    procedure Test_Minimal_Goldbach_Pair (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Goldbach ("minimal_goldbach_pair");
    end Test_Minimal_Goldbach_Pair;
 
    procedure Test_Goldbach_Pair_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Goldbach ("goldbach_pair_count");
    end Test_Goldbach_Pair_Count;
 
    procedure Test_Goldbach_Pairs (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Goldbach ("goldbach_pairs");
    end Test_Goldbach_Pairs;
@@ -749,6 +788,7 @@ package body Compat_Families is
    --  Odd edges follow goldbach.c (only the pair with 2). Even edges check
    --  that the least returned prime really splits N into two primes.
    procedure Goldbach_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Odds : constant array (Positive range 1 .. 5) of U64 :=
         [2 ** 32 - 1, 2 ** 32 + 1, 2 ** 63 - 1, 2 ** 63 + 1, U64'Last];
       Evens : constant array (Positive range 1 .. 3) of U64 :=
@@ -788,6 +828,7 @@ package body Compat_Families is
    end Goldbach_Laws;
 
    procedure Test_Ramanujan (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("ramanujan_primes");
       Replay ("is_ramanujan_prime");
@@ -803,6 +844,7 @@ package body Compat_Families is
 
    --  Noe's window must preserve membership, index, and interval identities.
    procedure Ramanujan_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
          use type Math_Prime_Util.Sieve.Prime_Vectors.Vector;
       Seed : U64 := 20_261_123;
       N, P : U64;

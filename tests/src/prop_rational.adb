@@ -19,6 +19,7 @@ package body Prop_Rational is
    end Name;
 
    procedure Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N : U64;
       CW, SB, R : Fraction;

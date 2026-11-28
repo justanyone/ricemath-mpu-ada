@@ -21,6 +21,7 @@ package body Prop_Digits is
    end Name;
 
    procedure Check_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N, B : U128;
       A : I128;

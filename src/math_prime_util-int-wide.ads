@@ -15,6 +15,11 @@ package Math_Prime_Util.Int.Wide with SPARK_Mode => On is
    function Mulmod (A, B, N : U128) return U128
      with Pre => N > 0, Post => Mulmod'Result < N;
 
+   --  Modular exponentiation in integer units; exponent zero returns 1 mod N.
+   --  A zero modulus violates the precondition.
+   function Powmod (A, K, N : U128) return U128
+     with Pre => N > 0, Post => Powmod'Result < N;
+
    --  gcd128: greatest common divisor in integer units; Gcd (0, 0) = 0.
    function Gcd (A, B : U128) return U128
      with Pre => True,

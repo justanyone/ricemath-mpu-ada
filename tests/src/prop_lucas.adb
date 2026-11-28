@@ -21,6 +21,7 @@ package body Prop_Lucas is
 
    procedure Check_Laws (T : in out Test_Case'Class);
    procedure Check_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N, K : U64;
       P, Q : I64;
@@ -68,6 +69,7 @@ package body Prop_Lucas is
 
    procedure Check_Concurrent (T : in out Test_Case'Class);
    procedure Check_Concurrent (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       task type Worker is
          entry Done (Passed : out Boolean);
       end Worker;

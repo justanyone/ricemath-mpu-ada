@@ -225,71 +225,85 @@ package body Compat_Rational is
    end Replay;
 
    procedure Test_Contfrac (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("contfrac");
    end Test_Contfrac;
 
    procedure Test_From_Contfrac (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("from_contfrac");
    end Test_From_Contfrac;
 
    procedure Test_Convergents (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("convergents");
    end Test_Convergents;
 
    procedure Test_Bestrational (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("bestrational");
    end Test_Bestrational;
 
    procedure Test_Next_Calkin_Wilf (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("next_calkin_wilf");
    end Test_Next_Calkin_Wilf;
 
    procedure Test_Next_Stern_Brocot (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("next_stern_brocot");
    end Test_Next_Stern_Brocot;
 
    procedure Test_Calkin_Wilf_N (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("calkin_wilf_n");
    end Test_Calkin_Wilf_N;
 
    procedure Test_Stern_Brocot_N (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("stern_brocot_n");
    end Test_Stern_Brocot_N;
 
    procedure Test_Nth_Calkin_Wilf (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_calkin_wilf");
    end Test_Nth_Calkin_Wilf;
 
    procedure Test_Nth_Stern_Brocot (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_stern_brocot");
    end Test_Nth_Stern_Brocot;
 
    procedure Test_Nth_Stern_Diatomic (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("nth_stern_diatomic");
    end Test_Nth_Stern_Diatomic;
 
    procedure Test_Farey (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("farey");
    end Test_Farey;
 
    procedure Test_Next_Farey (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("next_farey");
    end Test_Next_Farey;
 
    procedure Test_Farey_Rank (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("farey_rank");
    end Test_Farey_Rank;

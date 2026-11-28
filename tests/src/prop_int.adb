@@ -21,6 +21,7 @@ package body Prop_Int is
    end Name;
 
    procedure Check_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       A, B, N, R : U64;
       Inv : Optional_U64;
@@ -73,6 +74,7 @@ package body Prop_Int is
    --  Laws of prime_set_config and prime_get_config: a set value is
    --  read back, and the platform sizes agree with each other.
    procedure Check_Config_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       use Math_Prime_Util.Config;
       Saved : constant Config_Record := Prime_Get_Config;
    begin
