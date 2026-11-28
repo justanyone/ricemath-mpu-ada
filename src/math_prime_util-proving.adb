@@ -119,6 +119,8 @@ package body Math_Prime_Util.Proving is
    function Is_Provable_Prime (N : U64) return Primality.Prime_Result is
      (Primality.Is_Prime (N));
 
+   --  Parse decimal syntax separately from the native integer range.
+   function Decimal (Text : String; Value : out U64) return Verify_Status;
    function Decimal (Text : String; Value : out U64) return Verify_Status is
       Digit : U64;
       Overflow : Boolean := False;
@@ -250,9 +252,9 @@ package body Math_Prime_Util.Proving is
       Position : Natural := 0;
       Status : Verify_Status;
       Candidate, N, Value, Index : U64 := 0;
-      Q : Proof_Values := (0 => 2, others => 0);
-      A : Proof_Values := (others => 2);
-      Seen_A : array (Factor_Index) of Boolean := (others => False);
+      Q : Proof_Values := [0 => 2, others => 0];
+      A : Proof_Values := [others => 2];
+      Seen_A : array (Factor_Index) of Boolean := [others => False];
       Last : Factor_Index := 0;
       Stage : Natural := 0;
       Bls : Boolean := False;

@@ -14,8 +14,10 @@ package body Compat_Proving is
    Header : constant String := "[MPU - Primality Certificate]" & LF &
      "Version 1.0" & LF & LF & "Proof for:" & LF;
 
+   function Small (N, Body_N : String) return String;
    function Small (N, Body_N : String) return String is
      (Header & "N " & N & LF & "Type Small" & LF & "N " & Body_N & LF);
+   function Bls (N, Body_N, Fields : String) return String;
    function Bls (N, Body_N, Fields : String) return String is
      (Header & "N " & N & LF & LF & "Type BLS5" & LF &
       "N " & Body_N & LF & Fields);
@@ -30,9 +32,9 @@ package body Compat_Proving is
    procedure Outcomes (Unused_T : in out Proving_Case);
    procedure Outcomes (Unused_T : in out Proving_Case) is
       Edges : constant array (Positive range <>) of U64 :=
-        (0, 1, 2, 3, 4, 2 ** 32 - 1, 2 ** 32 + 1,
+        [0, 1, 2, 3, 4, 2 ** 32 - 1, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63 + 1, U64'Last,
-         18_446_744_073_709_551_557);
+         18_446_744_073_709_551_557];
       Large : constant String := "18446744073709551616";
       Shifted : String (Integer'Last - Header'Length + 1 .. Integer'Last);
    begin
@@ -87,6 +89,29 @@ package body Compat_Proving is
       Check (Small ("1", "1"), Not_Proven, "one");
       Check (Small ("18446744073709551615", "18446744073709551615"),
              Not_Proven, "U64 maximum");
+      Check (Small ("340282366920938463463374607431768211455", "2"),
+             Unsupported, "U128 maximum");
+      Check (Bls ("91", "91", "----"), Not_Proven, "composite BLS5");
+      Check (Bls ("101", "101", "A[0] 101" & LF & "----"),
+             Not_Proven, "witness at modulus");
+      Check (Bls ("101", "101", "A[0] 2" & LF & "A[0] 2" & LF &
+             "----"), Malformed, "duplicate witness");
+      Check (Bls ("101", "101", "A[1] 2" & LF & "----"),
+             Malformed, "witness without factor");
+      Check (Bls ("101", "101", "Q[64] 5" & LF & "----"),
+             Malformed, "index outside proof array");
+      Check (Bls ("101", "101", "Q[x] 5" & LF & "----"),
+             Malformed, "invalid index");
+      Check (Bls ("101", "101", "Q[1] x" & LF & "----"),
+             Malformed, "invalid factor");
+      Check (Bls ("101", "101", "----" & LF & "----"),
+             Malformed, "extra proof data");
+      Check (Small ("2", "2") & "extra", Malformed, "Small extra data");
+      Check (Header & "N 2" & LF & "Type" & LF, Malformed, "missing kind");
+      Check (Header & "N 2" & LF & "Type Small" & LF,
+             Malformed, "missing proof N");
+      Check (Small ("2x", "2"), Malformed, "invalid candidate");
+      Check (Small ("2", "x"), Malformed, "invalid proof candidate");
       Shifted := Header;
       Check (Shifted, Malformed, "String upper bound");
       Check (" " & ASCII.HT & ASCII.CR, Malformed, "only whitespace");
