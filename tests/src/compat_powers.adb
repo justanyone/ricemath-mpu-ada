@@ -1,10 +1,14 @@
 with AUnit.Assertions;
 with AUnit.Test_Cases;
 with Ada.Strings.Unbounded;
+with Ada.Strings.Fixed;
+with Ada.Strings.Maps.Constants;
+with Ada.Text_IO;
 with Fixture_Support;
 with Math_Prime_Util;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Powers;
+with Math_Prime_Util.Primality;
 
 package body Compat_Powers is
    use AUnit.Test_Cases;
@@ -20,6 +24,243 @@ package body Compat_Powers is
    overriding procedure Register_Tests (T : in out Powers_Case);
    overriding function Name (T : Powers_Case) return AUnit.Message_String is
      (AUnit.Format ("Compat_Powers"));
+
+   procedure Replay_Families (T : in out Test_Case'Class) is
+      Cases : constant Case_Vectors.Vector := Load ("families");
+      type Function_Name is
+        (Is_Safe_Prime,
+         Is_Chen_Prime,
+         Is_Perfect_Power,
+         Next_Perfect_Power,
+         Prev_Perfect_Power,
+         Is_Prime_Power,
+         Next_Prime_Power,
+         Prev_Prime_Power,
+         Is_Prime_Power_Root,
+         Prime_Power_Count,
+         Perfect_Power_Count,
+         Nth_Perfect_Power,
+         Nth_Prime_Power,
+         Prime_Powers,
+         Nth_Perfect_Power_Approx,
+         Nth_Perfect_Power_Lower,
+         Nth_Perfect_Power_Upper,
+         Nth_Prime_Power_Approx,
+         Nth_Prime_Power_Lower,
+         Nth_Prime_Power_Upper,
+         Perfect_Power_Count_Approx,
+         Perfect_Power_Count_Lower,
+         Perfect_Power_Count_Upper,
+         Prime_Power_Count_Approx,
+         Prime_Power_Count_Lower,
+         Prime_Power_Count_Upper);
+      type Row_Counts is array (Function_Name) of Natural;
+      Inventory, Replayed, Skipped : Row_Counts := [others => 0];
+      Total, Checked, Omitted : Natural := 0;
+
+      function Image (N : Natural) return String is
+        (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
+
+      procedure Check_Row (C : Case_Record; F : Function_Name) is
+         N, High : U64 := 0;
+         Signed_N, Got : Int.I128 := 0;
+         P : Int.Optional_U64;
+         Wide : Optional_I128;
+         Actual : Unbounded_String;
+         Defined : Boolean := True;
+      begin
+         --  families.tsv class: unsigned API inputs outside U64 (including
+         --  negative primality inputs) cannot be passed to the native API.
+         --  Perfect-power predicates/neighbors instead use Power_Domain.
+         if F in Is_Perfect_Power | Next_Perfect_Power | Prev_Perfect_Power
+         then
+            Signed_N := Int.I128'Value (To_String (C.Args (1)));
+            if Signed_N not in Power_Domain then
+               Skipped (F) := Skipped (F) + 1;
+               return;
+            end if;
+         elsif not Parse_U64 (To_String (C.Args (1)), N) then
+            Skipped (F) := Skipped (F) + 1;
+            return;
+         end if;
+         if Natural (C.Args.Length) = 2
+           and then not Parse_U64 (To_String (C.Args (2)), High)
+         then
+            Skipped (F) := Skipped (F) + 1;
+            return;
+         end if;
+         --  families.tsv class: exact prime counts above 10**8 and exact
+         --  nth prime powers above 10**6 exceed the replay time budget with
+         --  the current native counting implementation; no rows are sampled.
+         if (F = Prime_Power_Count and then
+             (N > 100_000_000 or else High > 100_000_000))
+           or else (F = Nth_Prime_Power and then N > 1_000_000)
+         then
+            Skipped (F) := Skipped (F) + 1;
+            return;
+         end if;
+         --  families.tsv:9496,9571,9646 request bigint approximations past
+         --  Max_Perfect_Power_Index; the native bound APIs saturate there.
+         if F in Nth_Perfect_Power_Approx | Nth_Perfect_Power_Lower |
+           Nth_Perfect_Power_Upper and then N > Max_Perfect_Power_Index
+         then
+            Skipped (F) := Skipped (F) + 1;
+            return;
+         end if;
+         case F is
+            when Is_Safe_Prime =>
+               Got := Boolean'Pos (Primality.Is_Safe_Prime (N));
+            when Is_Chen_Prime =>
+               Got := Boolean'Pos (Primality.Is_Chen_Prime (N));
+            when Is_Perfect_Power =>
+               Got := Boolean'Pos (Is_Perfect_Power (Signed_N));
+            when Next_Perfect_Power =>
+               Got := Next_Perfect_Power (Signed_N);
+            when Prev_Perfect_Power =>
+               Got := Prev_Perfect_Power (Signed_N);
+            when Is_Prime_Power =>
+               Got := Int.I128 (Is_Prime_Power (N));
+            when Next_Prime_Power =>
+               P := Next_Prime_Power (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Prev_Prime_Power =>
+               P := Prev_Prime_Power (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Is_Prime_Power_Root =>
+               Actual := To_Unbounded_String
+                 (Image (Is_Prime_Power (N)) & " " &
+                  Ada.Strings.Fixed.Trim
+                    (Prime_Power_Root (N)'Image, Ada.Strings.Both));
+            when Prime_Power_Count =>
+               Got := Int.I128
+                 (if Natural (C.Args.Length) = 1 then Prime_Power_Count (N)
+                  else Prime_Power_Count (N, High));
+            when Perfect_Power_Count =>
+               Got := Int.I128
+                 (if Natural (C.Args.Length) = 1 then Perfect_Power_Count (N)
+                  else Perfect_Power_Count (N, High));
+            when Nth_Perfect_Power =>
+               Wide := Nth_Perfect_Power (N);
+               Defined := Wide.Defined;
+               if Defined then
+                  Got := Wide.Value;
+               end if;
+            when Nth_Prime_Power =>
+               P := Nth_Prime_Power (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Prime_Powers =>
+               declare
+                  Values : constant Power_Vectors.Vector :=
+                    (if Natural (C.Args.Length) = 1 then Prime_Powers (N)
+                     else Prime_Powers (N, High));
+               begin
+                  for V of Values loop
+                     if Length (Actual) > 0 then
+                        Append (Actual, " ");
+                     end if;
+                     Append (Actual, Ada.Strings.Fixed.Trim
+                       (V'Image, Ada.Strings.Both));
+                  end loop;
+                  --  The fixture writer spells an empty list "undef".
+                  Defined := not Values.Is_Empty;
+               end;
+            when Nth_Perfect_Power_Approx =>
+               P := Nth_Perfect_Power_Approx (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Nth_Perfect_Power_Lower =>
+               P := Nth_Perfect_Power_Lower (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Nth_Perfect_Power_Upper =>
+               P := Nth_Perfect_Power_Upper (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Nth_Prime_Power_Approx =>
+               P := Nth_Prime_Power_Approx (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Nth_Prime_Power_Lower =>
+               P := Nth_Prime_Power_Lower (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Nth_Prime_Power_Upper =>
+               P := Nth_Prime_Power_Upper (N);
+               Defined := P.Defined;
+               if Defined then
+                  Got := Int.I128 (P.Value);
+               end if;
+            when Perfect_Power_Count_Approx =>
+               Got := Int.I128 (Perfect_Power_Count_Approx (N));
+            when Perfect_Power_Count_Lower =>
+               Got := Int.I128 (Perfect_Power_Count_Lower (N));
+            when Perfect_Power_Count_Upper =>
+               Got := Int.I128 (Perfect_Power_Count_Upper (N));
+            when Prime_Power_Count_Approx =>
+               Got := Int.I128 (Prime_Power_Count_Approx (N));
+            when Prime_Power_Count_Lower =>
+               Got := Int.I128 (Prime_Power_Count_Lower (N));
+            when Prime_Power_Count_Upper =>
+               Got := Int.I128 (Prime_Power_Count_Upper (N));
+         end case;
+         if not Defined then
+            Actual := To_Unbounded_String ("undef");
+         elsif F not in Prime_Powers | Is_Prime_Power_Root then
+            Actual := To_Unbounded_String
+              (Ada.Strings.Fixed.Trim (Got'Image, Ada.Strings.Both));
+         end if;
+         AUnit.Assertions.Assert
+           (Actual = C.Result,
+            To_String (C.Func) & " families.tsv:" & C.Line_Number'Image &
+            " expected " & To_String (C.Result) & " got " & To_String (Actual));
+         Replayed (F) := Replayed (F) + 1;
+      end Check_Row;
+   begin
+      for C of Cases loop
+         for F in Function_Name loop
+            if Ada.Strings.Fixed.Translate
+              (To_String (C.Func), Ada.Strings.Maps.Constants.Upper_Case_Map)
+              = F'Image
+            then
+               Inventory (F) := Inventory (F) + 1;
+               Check_Row (C, F);
+            end if;
+         end loop;
+      end loop;
+      for F in Function_Name loop
+         AUnit.Assertions.Assert
+           (Inventory (F) > 0 and then Replayed (F) > 0 and then
+            Replayed (F) + Skipped (F) = Inventory (F),
+            F'Image & " fixture accounting");
+         Total := Total + Inventory (F);
+         Checked := Checked + Replayed (F);
+         Omitted := Omitted + Skipped (F);
+      end loop;
+      AUnit.Assertions.Assert
+        (Checked + Omitted = Total, "power fixture inventory");
+      Ada.Text_IO.Put_Line
+        ("replay Compat_Powers replayed=" & Image (Checked) &
+         " skipped=" & Image (Omitted));
+   end Replay_Families;
 
    procedure Prime_Laws (T : in out Test_Case'Class) is
       Cases : constant Case_Vectors.Vector := Load ("families");
@@ -103,6 +344,8 @@ package body Compat_Powers is
 
    overriding procedure Register_Tests (T : in out Powers_Case) is
    begin
+      Registration.Register_Routine
+        (T, Replay_Families'Access, "families replay");
       Registration.Register_Routine (T, Prime_Laws'Access, "prime laws");
       Registration.Register_Routine (T, Perfect_Laws'Access, "perfect laws");
    end Register_Tests;
