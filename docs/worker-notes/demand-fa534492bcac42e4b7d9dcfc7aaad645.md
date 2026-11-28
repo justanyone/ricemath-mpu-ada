@@ -9,27 +9,7 @@ Development build passed; release build is running. Shared-helper smoke checks p
 Gate and focused tests build continue through the existing Ada suites; compiler emits existing style warnings but no build failure so far. Waiting for the unified executable to run targeted ranges/powers checks.
 Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
 All development/release/test builds passed; gate is executing the full suite. First focused ranges check passed; powers briefly hit a concurrent linker permission race, so rerunning all focused suites after linking finished.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
 Focused rerun passed through the migrated memory-limit helper: Compat_Ranges 2/2 (520 fixture rows), Compat_Powers 3/3 (5258 replayed, 18 named skips), Compat_Bit_Positions 7/7. Full gate still running; pytest-bdd scenarios require the absent pytest-bdd dependency.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
-Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
 Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
 Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
 Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
