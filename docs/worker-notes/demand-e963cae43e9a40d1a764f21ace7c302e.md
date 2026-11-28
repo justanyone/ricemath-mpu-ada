@@ -5,3 +5,4 @@ Run focused tests and the declared gate; record any unavailable tools precisely.
 The BDD adapter already reuses powers helpers; most excess lines are repeated skip comments and power assertions. Development build started; checking cached Python dependencies without network.
 Compacted power vectors and grouped named skip ranges without changing replay coverage. Development build passes; dependency cache contains pytest-bdd, and the focused test build is running.
 Focused AUnit build passes; fixed-width tests are running. The compact skip comments need GNAT comment spacing; further reductions will preserve the four acceptance scenarios and random-state comparisons.
+All four focused tests pass (under 0.1 seconds each). Loaded genuine cached pytest-bdd dependencies offline under ignored obj/; pyright and the full project gate are running. gnatcheck is not installed in Alire's environment.
