@@ -24,7 +24,6 @@ FUNCTIONS = {
 
 
 # Justification: the standard test_runner does not implement name filtering.
-@bdd.given("the checked arithmetic real and rational runner", target_fixture="runner")
 def checked_runner():
     runner = ROOT / "tests/bin/arith_real_rational_runner"
     assert runner.is_file(), "Build arith_real_rational_runner.adb in tests/ first"
@@ -36,7 +35,13 @@ def replay_cache():
     return {}
 
 
-def run_inventories(runner, replay_cache, units):
+# Justification: one selection step shares cached replay execution across all scenarios.
+def run_inventories(runner, replay_cache, selection):
+    units = {
+        "the arithmetic leftover inventory runs": ("arith",),
+        "the real and rational leftover inventories run": ("real", "rational"),
+        "all three leftover inventories run": FUNCTIONS,
+    }[selection]
     for unit in units:
         if unit not in replay_cache:
             start = time.monotonic()
@@ -50,26 +55,7 @@ def run_inventories(runner, replay_cache, units):
     return {unit: replay_cache[unit] for unit in units}
 
 
-# Justification: isolate the ten positive hclassno rows and native totient/tau rows.
-@bdd.when("the arithmetic leftover inventory runs", target_fixture="inventories")
-def arithmetic(runner, replay_cache):
-    return run_inventories(runner, replay_cache, ["arith"])
-
-
-# Justification: real approximations and coefficient lists share a packet criterion.
-@bdd.when("the real and rational leftover inventories run", target_fixture="inventories")
-def real_rational(runner, replay_cache):
-    return run_inventories(runner, replay_cache, ["real", "rational"])
-
-
-# Justification: cached runs measure the combined added test time without repetition.
-@bdd.when("all three leftover inventories run", target_fixture="inventories")
-def all_inventories(runner, replay_cache):
-    return run_inventories(runner, replay_cache, FUNCTIONS)
-
-
 # Justification: count immutable fixture rows independently of Ada's inventory totals.
-@bdd.then("every arithmetic real and rational row is accounted for")
 def accounted(inventories):
     for unit, (result, elapsed) in inventories.items():
         output = result.stdout + result.stderr
@@ -95,16 +81,33 @@ def accounted(inventories):
 
 
 # Justification: enforce the packet's aggregate runtime bound across the three units.
-@bdd.then("the inventories finish within the combined time budget")
 def combined_time(inventories):
     assert sum(elapsed for _, elapsed in inventories.values()) < 60
 
 
 # Justification: verify the real gate exercises these existing registered suites.
-@bdd.then("the gate includes the registered arithmetic real and rational suites")
 def gate_integration():
     suites = (ROOT / "tests/src/all_suites.adb").read_text()
     for unit in ("Arith", "Real", "Rational"):
         assert f"Result.Add_Test (Compat_{unit}.Suite);" in suites
     gate = (ROOT / "tools/gate.sh").read_text()
     assert "./bin/test_runner" in gate and "== gate: green" in gate
+
+
+# Register callable steps explicitly, as in the existing factor replay bridge.
+bdd.given("the checked arithmetic real and rational runner", target_fixture="runner")(
+    checked_runner
+)
+bdd.when(
+    bdd.parsers.re(
+        r"(?P<selection>the arithmetic leftover inventory runs|"
+        r"the real and rational leftover inventories run|"
+        r"all three leftover inventories run)"
+    ),
+    target_fixture="inventories",
+)(run_inventories)
+bdd.then("every arithmetic real and rational row is accounted for")(accounted)
+bdd.then("the inventories finish within the combined time budget")(combined_time)
+bdd.then("the gate includes the registered arithmetic real and rational suites")(
+    gate_integration
+)

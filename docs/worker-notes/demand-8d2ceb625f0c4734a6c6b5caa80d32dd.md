@@ -1,3 +1,4 @@
 I will fix the reported BDD bloat and unused-step findings while preserving the existing replay criteria.
 I will inspect repository guidance and reuse the existing replay test helpers where suitable.
 I will run the focused BDD tests and declared gate, recording any toolchain limits.
+Consolidated three inventory steps into one and reused explicit BDD registration from the factor bridge: seven functions remain. Focused pytest skipped because pytest-bdd is absent; gate and tool availability checks are next.
