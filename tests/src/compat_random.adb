@@ -86,14 +86,10 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                  (Natural'Value (Arg (2)) = Plain'Length,
                   "cipher fixture byte length");
                Random_Bytes (G, Data);
-               for J in Data'Range loop
-                  Data (J) := Data (J) xor Plain (J);
-               end loop;
+               Data := [for J in Data'Range => Data (J) xor Plain (J)];
                if Has ("_L") then
-                  V := 0;
-                  for J in 1 .. 4 loop
-                     V := V + U64 (Data (J)) * 2 ** (8 * (J - 1));
-                  end loop;
+                  V := [for J in 1 .. 4 =>
+                    U64 (Data (J)) * 2 ** (8 * (J - 1))]'Reduce ("+", 0);
                   Add (Image (V));
                else
                   Add (Hex (Data));

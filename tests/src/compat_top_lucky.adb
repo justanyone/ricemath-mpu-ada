@@ -19,22 +19,19 @@ package body Compat_Top_Lucky is
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("native_top_lucky") loop
-         declare
-            N : constant U64 := U64'Value (To_String (C.Args (1)));
-         begin
-            --  Native_Top_Ramanujan: native_top_lucky.tsv:3,5,7 exhaust
-            --  native LMO storage; 9,11 need bigint nth indices (5 skips).
-            if C.Line_Number in 3 | 5 | 7 | 9 | 11 then
-               Skipped := Skipped + 1;
-            else
-               AUnit.Assertions.Assert
-                 ((if C.Func = "is_lucky" then not C.Error and then
-                   Is_Lucky (N) = (C.Result = "1")
-                   else C.Error and then not Nth_Twin_Prime (N).Defined),
-                  "top lucky row" & Positive'Image (C.Line_Number));
-               Count := Count + 1;
-            end if;
-         end;
+         --  Native_Top_Ramanujan: native_top_lucky.tsv:3,5,7 exhaust
+         --  native LMO storage; 9,11 need bigint nth indices (5 skips).
+         if C.Line_Number in 3 | 5 | 7 | 9 | 11 then
+            Skipped := Skipped + 1;
+         else
+            AUnit.Assertions.Assert
+              ((if C.Func = "is_lucky" then not C.Error and then
+                Is_Lucky (U64'Value (To_String (C.Args (1)))) = (C.Result = "1")
+                else C.Error and then not Nth_Twin_Prime
+                  (U64'Value (To_String (C.Args (1)))).Defined),
+               "top lucky row" & Positive'Image (C.Line_Number));
+            Count := Count + 1;
+         end if;
       end loop;
       Ada.Text_IO.Put_Line ("replay compat_top_lucky replayed=5 skipped=5");
       AUnit.Assertions.Assert (Count = 5 and then Count + Skipped = 10,

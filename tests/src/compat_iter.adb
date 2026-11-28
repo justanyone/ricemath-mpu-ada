@@ -27,13 +27,13 @@ package body Compat_Iter is
      (Ada.Strings.Fixed.Trim (U64'Image (N), Ada.Strings.Both));
 
    procedure Replay (Name : String) is
+      use Ada.Strings.Fixed;
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("iter"), Name);
-      Is_Aggregate : constant Boolean :=
-        Ada.Strings.Fixed.Index (Name, "_sum") > 0 or else
-        Ada.Strings.Fixed.Index (Name, "_count") > 0;
+      Is_Aggregate : constant Boolean := Index (Name, "_sum") > 0
+        or else Index (Name, "_count") > 0;
       Func : constant String := (if Is_Aggregate then
-        Name (Name'First .. Ada.Strings.Fixed.Index (Name, "_") - 1)
+        Name (Name'First .. Index (Name, "_") - 1)
         else Name);
       Sum : U64 := 0;
       A, B : U64;
@@ -307,6 +307,7 @@ package body Compat_Iter is
    end Replay;
 
    procedure Check_Leftovers (T : in out Test_Case'Class) is
+      use Ada.Strings.Fixed;
       Replayed, Skipped, Total : Natural := 0;
       A : U64;
       Got : Unbounded_String;
@@ -323,13 +324,12 @@ package body Compat_Iter is
          declare
             Func : constant String := To_String (C.Func);
             Is_Object : constant Boolean := Func = "prime_iterator_object";
-            Is_Pio : constant Boolean :=
-              Ada.Strings.Fixed.Index (Func, "pio_") = 1;
+            Is_Pio : constant Boolean := Index (Func, "pio_") = 1;
          begin
             if Is_Object or else Is_Pio or else
-              ((Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
-                Ada.Strings.Fixed.Index (Func, "_count") > 0) and then
-               Ada.Strings.Fixed.Index (Func, "lastfor_") /= 1)
+              ((Index (Func, "_sum") > 0 or else
+                Index (Func, "_count") > 0) and then
+               Index (Func, "lastfor_") /= 1)
             then
                Total := Total + 1;
                --  Perl_Object_Addresses: iter.tsv 494,497,500,503,506,509,
@@ -375,9 +375,7 @@ package body Compat_Iter is
                      Replay (Func);
                      Got := C.Result;
                   end if;
-                  Assert (Got = C.Result, Func & " row" &
-                          Positive'Image (C.Line_Number) & " got " &
-                          To_String (Got));
+                  Assert (Got = C.Result, Func & C.Line_Number'Image);
                   Replayed := Replayed + 1;
                end if;
             end if;
@@ -392,9 +390,6 @@ package body Compat_Iter is
 
    procedure Check_Fixtures (T : in out Test_Case'Class) is
    begin
-      --  iter.tsv 494,497,500,503,506,509,512,515,518,521,524,527,530,533,
-      --  536,539,542: Perl object addresses; numeric companions run below.
-      --  545,548,551: invalid typed starts. Other families are out of scope.
       Replay ("forprimes");
       Replay ("forcomposites");
       Replay ("forfactored");
