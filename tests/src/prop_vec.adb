@@ -211,18 +211,25 @@ package body Prop_Vec is
          for I in 1 .. Case_Count loop
             Reference := Reference * 6_364_136_223_846_793_005 + 1;
             Assert (Next_U64 (Seed) = Reference, I, "LCG reference");
+            Reference := Reference * 6_364_136_223_846_793_005 + 1;
             Value := Below (Seed, 1);
-            Assert (Value = 0, I, "unit bound");
+            Assert (Value = 0 and then Seed = Reference, I, "unit bound");
+            Reference := Reference * 6_364_136_223_846_793_005 + 1;
             Value := Below (Seed, U64'Last);
-            Assert (Value < U64'Last, I, "large bound");
+            Assert (Value = Reference mod U64'Last, I, "large bound");
+            Reference := Reference * 6_364_136_223_846_793_005 + 1;
             Value := In_Range (Seed, U64'Last - 1, U64'Last);
-            Assert (Value >= U64'Last - 1, I, "high interval");
+            Assert (Value = U64'Last - 1 + Reference mod 2,
+                    I, "high interval");
+            Reference := Reference * 6_364_136_223_846_793_005 + 1;
             Value := In_Range (Seed, 0, U64'Last);
-            Assert (Value = Seed, I, "full interval");
+            Assert (Value = Reference, I, "full interval");
+            Reference := Reference * 6_364_136_223_846_793_005 + 1;
             Value := In_Range (Seed, 7, 7);
-            Assert (Value = 7, I, "singleton interval");
-            Assert (Odd (Seed) mod 2 = 1, I, "odd draw");
-            Reference := Seed;
+            Assert (Value = 7 and then Seed = Reference,
+                    I, "singleton interval");
+            Reference := Reference * 6_364_136_223_846_793_005 + 1;
+            Assert (Odd (Seed) = (Reference or 1), I, "odd draw");
          end loop;
       end loop;
       --  Independent sieve establishes every indexed prime and both endpoints.
