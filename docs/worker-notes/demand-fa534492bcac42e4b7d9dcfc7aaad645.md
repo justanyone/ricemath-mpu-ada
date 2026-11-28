@@ -5,3 +5,4 @@ Leave git metadata and generated STATUS.md untouched; the launcher will commit t
 Moved shared runner lookup, verdict checks, and base memory_limit/prlimit addition into tests/aunit_support.py; updated dependent wrappers and kept test_bdd_powers.py deleted.
 Focused pytest collection cannot run because pytest-bdd is absent; initial Alire build/gate cannot write /run/user/1000 temporary files. Updated two stale arith-helper imports; retrying gate with a writable runtime directory.
 Setting XDG_RUNTIME_DIR to obj/tmp fixed Alire startup; the declared gate is building offline. Python syntax and stale-import checks passed for all eight bridge consumers/support files; pytest-bdd execution remains unavailable.
+Development build passed; release build is running. Shared-helper smoke checks passed for capped and uncapped subprocess execution, one/two-test summary counts, and nonzero-status rejection; no source changes needed from those checks.
