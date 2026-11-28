@@ -97,27 +97,33 @@ package body Compat_Modular is
    end Replay_Roots;
 
    procedure Test_Sqrt (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Roots ("sqrtmod");
    end Test_Sqrt;
    procedure Test_Allsqrt (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Roots ("allsqrtmod");
    end Test_Allsqrt;
    procedure Test_Root (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Roots ("rootmod");
    end Test_Root;
    procedure Test_Allroot (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Roots ("allrootmod");
    end Test_Allroot;
    procedure Test_Cornacchia (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Roots ("cornacchia");
    end Test_Cornacchia;
 
    procedure Check_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Found : Boolean;
       Single : Int.Optional_U64;
    begin
@@ -238,26 +244,31 @@ package body Compat_Modular is
    end Replay_Helpers;
 
    procedure Check_Znlog (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Helpers ("znlog");
    end Check_Znlog;
 
    procedure Check_Factorialmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Helpers ("factorialmod");
    end Check_Factorialmod;
 
    procedure Check_Binomialmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Helpers ("binomialmod");
    end Check_Binomialmod;
 
    procedure Check_Pisano (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Helpers ("pisano_period");
    end Check_Pisano;
 
    procedure Check_Edges (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Edges : constant array (Positive range <>) of U64 :=
         [0, 1, 2, 2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1, U64'Last];
@@ -285,6 +296,7 @@ package body Compat_Modular is
    end Check_Edges;
 
    procedure Check_Properties (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       R : Optional_U64;
       V, Least : U64;
       Found : Boolean;
@@ -449,6 +461,7 @@ package body Compat_Modular is
    procedure Check_Residue (T : in out Test_Case'Class);
 
    procedure Check_Residue (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       if Func /= "divmod" then
          Replay_Residues ("arith", Func);
@@ -480,6 +493,7 @@ package body Compat_Modular is
      ("divmod");
 
    procedure Residue_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_123;
       A, N : U64;
       R : Optional_U64;

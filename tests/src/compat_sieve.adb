@@ -132,36 +132,43 @@ package body Compat_Sieve is
    end Replay;
 
    procedure Test_Next (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("next_prime");
    end Test_Next;
 
    procedure Test_Prev (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("prev_prime");
    end Test_Prev;
 
    procedure Test_Range (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sieve_range");
    end Test_Range;
 
    procedure Test_Cluster (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sieve_prime_cluster");
    end Test_Cluster;
 
    procedure Test_Primes (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("primes");
    end Test_Primes;
 
    procedure Test_Sum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sum_primes");
    end Test_Sum;
 
    procedure Test_Precalc (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Prime_Precalc (1_000);
       Prime_Precalc (1_000);
@@ -171,6 +178,7 @@ package body Compat_Sieve is
    end Test_Precalc;
 
    procedure Test_Memfree (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Prime_Memfree;
       Prime_Memfree;

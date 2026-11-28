@@ -124,31 +124,38 @@ package body Compat_Iter_Ranges is
    end Replay;
 
    procedure Check_Odd (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("foroddcomposites");
    end Check_Odd;
    procedure Check_Semi (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("forsemiprimes");
    end Check_Semi;
    procedure Check_Almost (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("foralmostprimes");
    end Check_Almost;
    procedure Check_Square (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("forsquarefree");
    end Check_Square;
    procedure Check_Square_Int (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("forsquarefreeint");
    end Check_Square_Int;
    procedure Check_Divisors (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fordivisors");
    end Check_Divisors;
 
    procedure Check_Lastfor (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Count : Natural := 0;
       First : U64 := 0;
       procedure Stop (Value : U64; Context : in out Loop_Context) is
@@ -201,9 +208,11 @@ package body Compat_Iter_Ranges is
    end Check_Lastfor;
 
    procedure Check_Edges (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Count : Natural := 0;
       Previous : U64 := 0;
       procedure Collect (Value : U64; Context : in out Loop_Context) is
+         pragma Unreferenced (Context);
       begin
          AUnit.Assertions.Assert
            (Value > Previous, "strict ascending order");

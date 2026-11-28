@@ -248,6 +248,7 @@ package body Compat_Iter is
    end Replay;
 
    procedure Check_Fixtures (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       --  iter.tsv 494,497,500,503,506,509,512,515,518,521,524,527,530,533,
       --  536,539,542: Perl object addresses; numeric companions run below.
@@ -265,6 +266,7 @@ package body Compat_Iter is
       Func : String;
    procedure Check_Family (T : in out Test_Case'Class);
    procedure Check_Family (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay (Func);
    end Check_Family;
@@ -273,6 +275,7 @@ package body Compat_Iter is
    procedure Check_Formultiperm is new Check_Family ("formultiperm");
    procedure Check_Forsetproduct is new Check_Family ("forsetproduct");
    procedure Check_Object (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
       procedure Expect (P : Int.Optional_U64; N : U64 := 0) is
@@ -320,6 +323,7 @@ package body Compat_Iter is
       Replay ("prime_iterator_object_iterate");
    end Check_Object;
    procedure Check_Print (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       File : Ada.Text_IO.File_Type;
       Path : constant String := "obj/iter-primes.txt";
       procedure Check (Low, High : U64) is
@@ -347,6 +351,7 @@ package body Compat_Iter is
       Check (0, 1);
    end Check_Print;
    procedure Check_Control (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Rows : constant Case_Vectors.Vector := Load ("iter");
       Got : Unbounded_String;
       Count : Natural;
@@ -371,12 +376,14 @@ package body Compat_Iter is
          end if;
       end Inner;
       procedure Outer (Value : U64; Context : in out Loop_Context) is
+         pragma Unreferenced (Context);
       begin
          Outer_Value := Value;
          Forprimes (1000, Inner'Access);
       end Outer;
       procedure Outer_Composite
         (Value : U64; Context : in out Loop_Context) is
+         pragma Unreferenced (Context);
       begin
          Outer_Value := Value;
          Forcomposites (1000, Inner'Access);
@@ -435,6 +442,7 @@ package body Compat_Iter is
       end Composite_Over_2000;
       procedure Composite_Value
         (Value : U64; Context : in out Loop_Context) is
+         pragma Unreferenced (Context);
       begin
          Push (Value);
       end Composite_Value;
@@ -449,6 +457,7 @@ package body Compat_Iter is
       end Stop_Outer;
       procedure First_Tuple
         (Values : Value_Array; Context : in out Loop_Context) is
+         pragma Unreferenced (Values);
       begin
          Count := Count + 1;
          Lastfor (Context);
@@ -460,6 +469,7 @@ package body Compat_Iter is
       end Fail;
       procedure Collect
         (Values : Value_Array; Context : in out Loop_Context) is
+         pragma Unreferenced (Context);
       begin
          for V of Values loop
             Append (Got, Image (V) & " ");
@@ -468,6 +478,8 @@ package body Compat_Iter is
       procedure First_Factored
         (Value : U64; Factors : Value_Array;
          Context : in out Loop_Context) is
+         pragma Unreferenced (Value);
+         pragma Unreferenced (Factors);
       begin
          Count := Count + 1;
          Lastfor (Context);
@@ -478,6 +490,7 @@ package body Compat_Iter is
       end Fail;
       procedure Catch_Inner
         (Value : U64; Context : in out Loop_Context) is
+         pragma Unreferenced (Value);
       begin
          begin
             Forprimes (10, Fail'Access);
@@ -607,6 +620,7 @@ package body Compat_Iter is
    end Check_Control;
 
    procedure Check_Properties (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       use type U128;
       use type Primality.Prime_Result;
       Seed : U64 := 16#4954_4552#;
@@ -617,6 +631,7 @@ package body Compat_Iter is
         (Value : U64; Factors : Value_Array;
          Context : in out Loop_Context)
       is
+         pragma Unreferenced (Context);
          Product : U128 := 1;
       begin
          for I in Factors'Range loop
@@ -632,6 +647,7 @@ package body Compat_Iter is
       procedure Partition_Check
         (Values : Value_Array; Context : in out Loop_Context)
       is
+         pragma Unreferenced (Context);
          Sum : U64 := 0;
       begin
          for I in Values'Range loop
@@ -645,6 +661,7 @@ package body Compat_Iter is
       end Partition_Check;
       procedure Combination_Check
         (Values : Value_Array; Context : in out Loop_Context) is
+         pragma Unreferenced (Context);
       begin
          Assert (Values'Length = Expected_Length, "combination length");
          for I in Values'Range loop
@@ -655,6 +672,8 @@ package body Compat_Iter is
          Count := Count + 1;
       end Combination_Check;
       procedure No_Value (Value : U64; Context : in out Loop_Context) is
+         pragma Unreferenced (Value);
+         pragma Unreferenced (Context);
       begin
          Count := Count + 1;
       end No_Value;

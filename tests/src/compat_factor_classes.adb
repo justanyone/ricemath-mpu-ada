@@ -147,51 +147,61 @@ package body Compat_Factor_Classes is
    end Replay;
 
    procedure Check_Is_Carmichael (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_carmichael");
    end Check_Is_Carmichael;
 
    procedure Check_Is_Quasi_Carmichael (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_quasi_carmichael");
    end Check_Is_Quasi_Carmichael;
 
    procedure Check_Is_Cyclic (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_cyclic");
    end Check_Is_Cyclic;
 
    procedure Check_Is_Perfect_Number (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_perfect_number");
    end Check_Is_Perfect_Number;
 
    procedure Check_Is_Practical (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_practical");
    end Check_Is_Practical;
 
    procedure Check_Is_Smooth (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_smooth");
    end Check_Is_Smooth;
 
    procedure Check_Is_Rough (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_rough");
    end Check_Is_Rough;
 
    procedure Check_Smooth_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("smooth_count");
    end Check_Smooth_Count;
 
    procedure Check_Rough_Count (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("rough_count");
    end Check_Rough_Count;
 
    procedure Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_123;
       N, K, Smooth, Rough : U64;
    begin
@@ -246,6 +256,7 @@ package body Compat_Factor_Classes is
    end Laws;
 
    procedure Boundaries (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Inputs : constant array (Positive range <>) of U64 :=
         [0, 1, 2, 2 ** 32 - 1, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63 + 1, U64'Last];

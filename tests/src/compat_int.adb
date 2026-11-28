@@ -171,18 +171,22 @@ package body Compat_Int is
       end loop;
    end Replay_Removal;
    procedure Test_Valuation (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Removal ("valuation");
    end Test_Valuation;
    procedure Test_Remove_Factors (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Removal ("remove_factors");
    end Test_Remove_Factors;
    procedure Test_Remove_Factors_Exp (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Removal ("remove_factors_exp");
    end Test_Remove_Factors_Exp;
    procedure Test_Floor_Sum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("bigint_sequences"), "floor_sum");
       A : array (1 .. 4) of U64;
@@ -256,101 +260,121 @@ package body Compat_Int is
    end Name;
 
    procedure Test_Sqrtint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sqrtint");
    end Test_Sqrtint;
 
    procedure Test_Is_Square (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_square");
    end Test_Is_Square;
 
    procedure Test_Rootint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("rootint");
    end Test_Rootint;
 
    procedure Test_Crootint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("crootint");
    end Test_Crootint;
 
    procedure Test_Is_Power (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_power");
    end Test_Is_Power;
 
    procedure Test_Powint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("powint");
    end Test_Powint;
 
    procedure Test_Is_Power_Exp (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_power_exp");
    end Test_Is_Power_Exp;
 
    procedure Test_Logint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("logint");
    end Test_Logint;
 
    procedure Test_Gcd (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("gcd");
    end Test_Gcd;
 
    procedure Test_Lcm (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lcm");
    end Test_Lcm;
 
    procedure Test_Gcdext (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("gcdext");
    end Test_Gcdext;
 
    procedure Test_Negmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("negmod");
    end Test_Negmod;
 
    procedure Test_Invmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("invmod");
    end Test_Invmod;
 
    procedure Test_Sqrmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sqrmod");
    end Test_Sqrmod;
 
    procedure Test_Addmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("addmod");
    end Test_Addmod;
 
    procedure Test_Submod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("submod");
    end Test_Submod;
 
    procedure Test_Mulmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("mulmod");
    end Test_Mulmod;
 
    procedure Test_Powmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("powmod");
    end Test_Powmod;
 
    procedure Test_Muladdmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("muladdmod");
    end Test_Muladdmod;
 
    procedure Test_Mulsubmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("mulsubmod");
    end Test_Mulsubmod;
@@ -359,6 +383,7 @@ package body Compat_Int is
    --  config.tsv, which these tests do not replay. The tests check the
    --  values that Math::Prime::Util 0.75 gives on a 64-bit build.
    procedure Test_Prime_Get_Config (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       C : constant Math_Prime_Util.Config.Config_Record :=
         Math_Prime_Util.Config.Prime_Get_Config;
    begin
@@ -368,6 +393,7 @@ package body Compat_Int is
    end Test_Prime_Get_Config;
 
    procedure Test_Prime_Set_Config (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       use Math_Prime_Util.Config;
    begin
       --  Restore the defaults after each step: the settings are global.
@@ -386,36 +412,42 @@ package body Compat_Int is
    end Test_Prime_Set_Config;
 
    procedure Test_Uvsize (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Math_Prime_Util.Config.Uvsize = 8, "uvsize");
    end Test_Uvsize;
 
    procedure Test_Uvbits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Math_Prime_Util.Config.Uvbits = 64, "uvbits");
    end Test_Uvbits;
 
    procedure Test_Ivsize (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Math_Prime_Util.Config.Ivsize = 8, "ivsize");
    end Test_Ivsize;
 
    procedure Test_Nvsize (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Math_Prime_Util.Config.Nvsize = 8, "nvsize");
    end Test_Nvsize;
 
    procedure Test_Nvmantbits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Math_Prime_Util.Config.Nvmantbits = 53, "nvmantbits");
    end Test_Nvmantbits;
 
    procedure Test_Nvmantdigits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Math_Prime_Util.Config.Nvmantdigits = 16, "nvmantdigits");
