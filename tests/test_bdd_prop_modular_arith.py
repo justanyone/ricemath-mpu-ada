@@ -67,12 +67,12 @@ def discovered(result):
         assert f'Check (Good, "Prop_{family}", Default_Seed, I, Law\'Image)' in source
 
 
-# Justification: prove additive registration directly against the approved dependency head.
+# Justification: prove additive registration directly against the assigned checkout baseline.
 @then("registration adds only the two property suites")
 def registration():
     path = "tests/src/all_suites.adb"
     base = subprocess.run(
-        ["git", "show", f"0db6d42d00129c14d470d9b5cf102ebed93a4780:{path}"],
+        ["git", "show", f"1f149f86b7212c258c87d3ef350daf4be073780f:{path}"],
         cwd=ROOT, capture_output=True, text=True, timeout=5, check=True,
     ).stdout
     actual = (ROOT / path).read_text()
