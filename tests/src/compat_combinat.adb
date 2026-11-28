@@ -57,7 +57,7 @@ package body Compat_Combinat is
                  (Parse_U64 (To_String (C.Result), Expected),
                   "fundamental expected result");
                AUnit.Assertions.Assert
-                 (Boolean'Pos (Modular.Is_Fundamental (D)) = Expected,
+                 (Boolean'Pos (Modular.Is_Fundamental (Modular.I128 (D))) = Expected,
                   "is_fundamental row" & C.Line_Number'Image);
                Replayed := Replayed + 1;
             end if;
@@ -65,7 +65,8 @@ package body Compat_Combinat is
       end loop;
       AUnit.Assertions.Assert
         (Replayed + Skipped = Natural (Cases.Length)
-         and then Replayed = 401 and then Skipped = 2, "fundamental inventory");
+         and then Replayed = 401 and then Skipped = 2,
+         "fundamental inventory");
       Ada.Text_IO.Put_Line
         ("replay compat_combinat replayed="
          & Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both)

@@ -19,6 +19,7 @@ package body Compat_Digits is
    use Math_Prime_Util;
    use Math_Prime_Util.Digit_Operations;
    use type Ada.Containers.Count_Type;
+   use type U64;
    use type U128;
    use type I128;
 
