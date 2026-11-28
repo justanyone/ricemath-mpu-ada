@@ -140,8 +140,9 @@ package body Compat_Arith is
                      Mu := Moebius_Range (U64 (A), U64 (B));
                   end if;
                   for I in 0 .. Natural (B - A) loop
-                     Value := (if Func = "euler_phi" then I128 (Phi.Element (I))
-                               else I128 (Mu.Element (I)));
+                     Value :=
+                       (if Func = "euler_phi" then I128 (Phi.Element (I))
+                        else I128 (Mu.Element (I)));
                      Append (Actual, (if Actual = "" then "" else " ")
                              & Image (Value));
                   end loop;
