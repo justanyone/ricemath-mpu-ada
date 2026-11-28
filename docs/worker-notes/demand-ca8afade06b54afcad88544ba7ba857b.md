@@ -5,3 +5,4 @@ Reused scalar cofactor functions in the segmented sieve and consolidated test se
 Consolidated root assertions and reused test vectors; corrected an overly broad iterator replacement before testing.
 The first build exposed a type-name ambiguity from the consolidated scope; qualified Optional_U64 and rebuilt. Removed repeated range initialization and retained every test case.
 Indexed replay fixes the linker issue. The gate reached its full test run; restored the sieve forward declaration to avoid a new GNAT style diagnostic. Alire cannot spawn gnatcheck on this host.
+The full suite is still running; the final development build checks the restored declaration. No fixture, suite registration, or STATUS changes were introduced during repair.
