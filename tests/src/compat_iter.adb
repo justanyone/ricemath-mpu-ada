@@ -301,7 +301,7 @@ package body Compat_Iter is
    --  then their scalar aggregate or method result matches the fixture.
    procedure Check_Leftovers (T : in out Test_Case'Class) is
       Replayed, Skipped, Total : Natural := 0;
-      A, B : U64;
+      A : U64;
       Got : Unbounded_String;
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
@@ -326,14 +326,8 @@ package body Compat_Iter is
          begin
             if Is_Object or else Is_Pio or else Is_Aggregate then
                Total := Total + 1;
-               A := 2;
-               if not C.Args.Is_Empty then
-                  Fits := Parse_U64 (To_String (C.Args (1)), A);
-               end if;
-               B := A;
-               if Natural (C.Args.Length) > 1 then
-                  Fits := Parse_U64 (To_String (C.Args (2)), B) and then Fits;
-               end if;
+               Fits := (for all Arg of C.Args =>
+                 Parse_U64 (To_String (Arg), A));
                --  Perl_Object_Addresses: iter.tsv 494,497,500,503,506,509,
                --  512,515,518,521,524,527,530,533,536,539,542 (17 rows).
                --  Typed_Start: iter.tsv 545,548,551 (3 ERROR rows): input

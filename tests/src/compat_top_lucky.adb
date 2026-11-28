@@ -5,7 +5,6 @@ with AUnit.Assertions;
 with AUnit.Simple_Test_Cases;
 with Fixture_Support;
 with Math_Prime_Util.Families;
-with Math_Prime_Util.Int;
 
 package body Compat_Top_Lucky is
    use AUnit.Simple_Test_Cases;
@@ -18,8 +17,6 @@ package body Compat_Top_Lucky is
       use type U64;
       use Math_Prime_Util.Families;
       Count, Skipped : Natural := 0;
-      B : Boolean;
-      V : Int.Optional_U64;
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       --  Given native_top_lucky.tsv, when the named function runs, then
@@ -37,13 +34,11 @@ package body Compat_Top_Lucky is
                Skipped := Skipped + 1;
             else
                if F = "is_lucky" then
-                  B := Is_Lucky (N);
                   AUnit.Assertions.Assert (not C.Error and then
-                    B = (C.Result = "1"), "lucky boundary result");
+                    Is_Lucky (N) = (C.Result = "1"), "lucky boundary result");
                else
-                  V := Nth_Twin_Prime (N);
                   AUnit.Assertions.Assert
-                    (C.Error and then not V.Defined, "twin index overflow");
+                    (C.Error and then not Nth_Twin_Prime (N).Defined, "twin index overflow");
                end if;
                Count := Count + 1;
             end if;

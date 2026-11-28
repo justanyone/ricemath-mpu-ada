@@ -115,9 +115,12 @@ package body Compat_Modular is
                   if A (Last) /= 0 then
                      if Native then
                         R :=
-                          (if F = "addmod" then Int.Addmod (V (1), V (2), V (3))
-                           elsif F = "submod" then Int.Submod (V (1), V (2), V (3))
-                           elsif F = "mulmod" then Int.Mulmod (V (1), V (2), V (3))
+                          (if F = "addmod" then
+                             Int.Addmod (V (1), V (2), V (3))
+                           elsif F = "submod" then
+                             Int.Submod (V (1), V (2), V (3))
+                           elsif F = "mulmod" then
+                             Int.Mulmod (V (1), V (2), V (3))
                            elsif F = "muladdmod" then
                              Int.Muladdmod (V (1), V (2), V (3), V (4))
                            elsif F = "mulsubmod" then
@@ -553,26 +556,16 @@ package body Compat_Modular is
       end if;
    end Check_Residue;
 
-   procedure Check_Kronecker is new Check_Residue
-     ("kronecker");
-   procedure Check_Chinese is new Check_Residue
-     ("chinese");
-   procedure Check_Chinese2 is new Check_Residue
-     ("chinese2");
-   procedure Check_Znorder is new Check_Residue
-     ("znorder");
-   procedure Check_Znprimroot is new Check_Residue
-     ("znprimroot");
-   procedure Check_Is_Primitive_Root is new Check_Residue
-     ("is_primitive_root");
-   procedure Check_Qnr is new Check_Residue
-     ("qnr");
-   procedure Check_Is_Qr is new Check_Residue
-     ("is_qr");
-   procedure Check_Is_Fundamental is new Check_Residue
-     ("is_fundamental");
-   procedure Check_Divmod is new Check_Residue
-     ("divmod");
+   procedure Check_Kronecker is new Check_Residue ("kronecker");
+   procedure Check_Chinese is new Check_Residue ("chinese");
+   procedure Check_Chinese2 is new Check_Residue ("chinese2");
+   procedure Check_Znorder is new Check_Residue ("znorder");
+   procedure Check_Znprimroot is new Check_Residue ("znprimroot");
+   procedure Check_Is_Primitive_Root is new Check_Residue ("is_primitive_root");
+   procedure Check_Qnr is new Check_Residue ("qnr");
+   procedure Check_Is_Qr is new Check_Residue ("is_qr");
+   procedure Check_Is_Fundamental is new Check_Residue ("is_fundamental");
+   procedure Check_Divmod is new Check_Residue ("divmod");
 
    procedure Residue_Laws (T : in out Test_Case'Class) is
       Seed : U64 := 20_261_123;
