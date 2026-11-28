@@ -8,12 +8,13 @@ with All_Suites;
 procedure Test_Runner is
    procedure Run is new AUnit.Run.Test_Runner (All_Suites.Suite);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
-   Filter : aliased AUnit.Test_Filters.Name_Filter;
    Options : AUnit.Options.AUnit_Options;
 begin
    if Ada.Command_Line.Argument_Count = 1 then
-      Filter.Set_Name (Ada.Command_Line.Argument (1));
-      Options.Filter := Filter'Unchecked_Access;
+      Options.Filter := new AUnit.Test_Filters.Name_Filter;
+      AUnit.Test_Filters.Set_Name
+        (AUnit.Test_Filters.Name_Filter (Options.Filter.all),
+         Ada.Command_Line.Argument (1));
    end if;
    Run (Reporter, Options);
 end Test_Runner;
