@@ -44,6 +44,8 @@ with Compat_Vec;
 with Prop_Vec;
 with Prop_Modular;
 with Prop_Arith;
+with Prop_Factor_Laws;
+with Prop_Iter;
 
 package body All_Suites is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -80,6 +82,8 @@ package body All_Suites is
       Result.Add_Test (Prop_Vec.Suite);
       Result.Add_Test (Prop_Modular.Suite);
       Result.Add_Test (Prop_Arith.Suite);
+      Result.Add_Test (Prop_Factor_Laws.Suite);
+      Result.Add_Test (Prop_Iter.Suite);
       Result.Add_Test (Compat_Count.Suite);
       Result.Add_Test (Prop_Count.Suite);
       Result.Add_Test (Compat_Primality.Suite);
