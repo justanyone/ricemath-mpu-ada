@@ -1,17 +1,19 @@
 """Exercise seeded Ada laws using the existing bounded AUnit bridge."""
 
 import os
+import subprocess
 import time
 from pathlib import Path
-import subprocess
 
-from pytest_bdd import scenarios, when, then, parsers
-from test_bdd_powers import powers_runner, run_selected, selected_test_passes
+import pytest
+
+bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+from test_bdd_powers import run_selected, selected_test_passes
 
 # Reuse the generated step fixtures as well as their Python implementations.
 pytest_plugins = ("test_bdd_powers",)
 
-scenarios("features/prop_support_vec.feature")
+bdd.scenarios("features/prop_support_vec.feature")
 
 
 def vector_check(runner, name):
@@ -19,35 +21,49 @@ def vector_check(runner, name):
 
 
 # Justification: reuse the native bridge for the shared generator's self-checks.
-@when(parsers.parse("the vector check {name} runs"), target_fixture="result")
+@bdd.when(bdd.parsers.parse("the vector check {name} runs"), target_fixture="result")
 def run_vector_check(powers_runner, name):
     return vector_check(powers_runner, name)
 
 
 # Justification: verify environment parsing in isolated processes without global state.
-@when("case counts and assertion diagnostics are checked", target_fixture="counts")
+@bdd.when("case counts and assertion diagnostics are checked", target_fixture="counts")
 def check_counts(powers_runner):
     results = []
     for setting, expected in (
-        (None, 200), ("3", 3), ("0", 200), ("-1", 200),
-        ("nonnumeric", 200), ("", 200), ("999999999999999999999", 200),
+        (None, 200),
+        ("3", 3),
+        ("0", 200),
+        ("-1", 200),
+        ("nonnumeric", 200),
+        ("", 200),
+        ("999999999999999999999", 200),
     ):
         env = os.environ.copy()
         env.pop("MPUADA_PROP_CASES", None)
         if setting is not None:
             env["MPUADA_PROP_CASES"] = setting
         result = subprocess.run(
-            ["nice", "-n", "10", str(powers_runner),
-             "Prop_Vec seed 20261020 : diagnostics"],
-            cwd=powers_runner.parent.parent, env=env,
-            capture_output=True, text=True, timeout=8, check=False,
+            [
+                "nice",
+                "-n",
+                "10",
+                str(powers_runner),
+                "Prop_Vec seed 20261020 : diagnostics",
+            ],
+            cwd=powers_runner.parent.parent,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=8,
+            check=False,
         )
         results.append((result, expected))
     return results
 
 
 # Justification: assert both actual case-count values and caught AUnit diagnostics.
-@then("each case count and diagnostic check passes")
+@bdd.then("each case count and diagnostic check passes")
 def counts_pass(counts):
     for result, expected in counts:
         selected_test_passes(result)
@@ -55,28 +71,32 @@ def counts_pass(counts):
 
 
 # Justification: select each set operation and standard-sort comparison separately.
-@when("the vector reference laws run", target_fixture="results")
+@bdd.when("the vector reference laws run", target_fixture="results")
 def reference_laws(powers_runner):
-    return [vector_check(powers_runner, name) for name in
-            ("union", "intersection", "minus", "delta", "sort")]
+    return [
+        vector_check(powers_runner, name)
+        for name in ("union", "intersection", "minus", "delta", "sort")
+    ]
 
 
 # Justification: expose empty, overflow, slice and predicate checks in one scenario.
-@when("the vector boundary laws run", target_fixture="results")
+@bdd.when("the vector boundary laws run", target_fixture="results")
 def boundary_laws(powers_runner):
-    return [vector_check(powers_runner, name) for name in
-            ("boundaries", "windows", "predicates")]
+    return [
+        vector_check(powers_runner, name)
+        for name in ("boundaries", "windows", "predicates")
+    ]
 
 
 # Justification: validate every selected native law using the shared summary checks.
-@then("all selected vector laws pass")
+@bdd.then("all selected vector laws pass")
 def laws_pass(results):
     for result in results:
         selected_test_passes(result)
 
 
 # Justification: time suite discovery and all ten registrations as one bounded run.
-@when("the vector suite runs", target_fixture="suite_result")
+@bdd.when("the vector suite runs", target_fixture="suite_result")
 def vector_suite(powers_runner):
     start = time.monotonic()
     result = run_selected(powers_runner, "Prop_Vec seed 20261020")
@@ -84,16 +104,30 @@ def vector_suite(powers_runner):
 
 
 # Justification: observe discovery of eight vector laws and two support checks.
-@then("eight vector laws and support checks pass within one minute")
+@bdd.then("eight vector laws and support checks pass within one minute")
 def suite_passes(suite_result):
     result, elapsed = suite_result
     assert elapsed < 60
     assert result.returncode == 0, result.stderr
-    for name in ("union", "intersection", "minus", "delta", "sort",
-                 "boundaries", "windows", "predicates", "generator", "diagnostics"):
+    for name in (
+        "union",
+        "intersection",
+        "minus",
+        "delta",
+        "sort",
+        "boundaries",
+        "windows",
+        "predicates",
+        "generator",
+        "diagnostics",
+    ):
         assert f"OK Prop_Vec seed 20261020 : {name}" in result.stdout, result.stdout
-    for summary in ("Total Tests Run:   10", "Successful Tests:  10",
-                    "Failed Assertions: 0", "Unexpected Errors: 0"):
+    for summary in (
+        "Total Tests Run:   10",
+        "Successful Tests:  10",
+        "Failed Assertions: 0",
+        "Unexpected Errors: 0",
+    ):
         assert summary in result.stdout, result.stdout
     root = Path(__file__).resolve().parents[1]
     registration = (root / "tests/src/all_suites.adb").read_text()
