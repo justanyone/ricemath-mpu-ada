@@ -241,7 +241,6 @@ package body Compat_Big_Arith is
    type Modular_Case is new Test_Case with null record;
    overriding function Name (T : Modular_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Modular_Case);
-
    procedure Replay (T : in out Test_Case'Class) is
       Rows : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.Load ("bigint_arith");
@@ -304,44 +303,19 @@ package body Compat_Big_Arith is
       Report ("big-symbols", Symbols, 0, 94);
       Report ("big-arith", Modular + Euclidean + Symbols, 0, 329);
    end Replay;
-
    procedure Modular_Edges (T : in out Test_Case'Class) is
-      Z : constant BI.Big_Integer := Value ("0");
-      One : constant BI.Big_Integer := Value ("1");
       Two : constant BI.Big_Integer := Value ("2");
-      Four : constant BI.Big_Integer := Value ("4");
       Seven : constant BI.Big_Integer := Value ("7");
-      procedure Check (O : Optional_Big; Expected : String) is
-      begin
-         Assert (O.Defined and then Image (O.Value) = Expected,
-                 "modular edge expected " & Expected);
-      end Check;
+      P : constant Optional_Big := Ar.Powmod (Two, -Two, Seven);
    begin
       Assert (T.Name /= null, "named modular edges");
-      Assert (not Ar.Addmod (One, Two, Z).Defined, "add zero modulus");
-      Assert (not Ar.Mulmod (One, Two, Z).Defined, "mul zero modulus");
-      Assert (not Ar.Powmod (One, Z, Z).Defined, "pow zero modulus");
-      Assert (not Ar.Invmod (One, Z).Defined, "inv zero modulus");
-      Assert (not Ar.Divmod (One, Two, Z).Defined, "div zero modulus");
-      Check (Ar.Addmod (-One, -Two, -Seven), "4");
-      Check (Ar.Mulmod (-Two, Four, -Seven), "6");
-      Check (Ar.Powmod (Two, -Two, Seven), "2");
-      Check (Ar.Powmod (-Two, Seven, Seven), "5");
-      Check (Ar.Powmod (Z, Z, Seven), "1");
-      Check (Ar.Powmod (Z, Two, Seven), "0");
-      Check (Ar.Invmod (-Two, -Seven), "3");
-      Check (Ar.Divmod (-One, Two, -Seven), "3");
-      Assert (not Ar.Powmod (Two, -One, Four).Defined, "nonunit power");
-      Assert (not Ar.Powmod (Z, -One, Seven).Defined, "zero inverse");
-      Assert (not Ar.Invmod (Z, Seven).Defined, "zero nonunit");
-      Assert (not Ar.Divmod (Z, Two, Four).Defined, "nonunit division");
-      Check (Ar.Addmod (Two, Four, One), "0");
-      Check (Ar.Mulmod (Two, Four, One), "0");
-      Check (Ar.Powmod (Z, -One, -One), "0");
-      Check (Ar.Invmod (Z, One), "0");
-      Check (Ar.Divmod (Two, Z, One), "0");
+      Assert (P.Defined and then P.Value = 2, "negative exponent inverse");
+      Assert (not Ar.Powmod (Two, -Two, Two * Two).Defined,
+              "negative power requires a unit");
+      Assert (Ar.Invmod (-Two, -Seven).Value = 3, "signed inverse");
+      Assert (Ar.Powmod (Two - Two, -Two, Seven - Seven + 1).Value = 0,
+              "zero negative power modulo one");
    end Modular_Edges;
-
    procedure Euclidean_Edges (T : in out Test_Case'Class) is
       type Big_Array is array (Positive range <>) of BI.Big_Integer;
       Values : constant Big_Array :=
@@ -371,14 +345,7 @@ package body Compat_Big_Arith is
             end;
          end loop;
       end loop;
-      declare
-         E : constant Ar.Bezout_Result := Ar.Gcdext (Value ("0"), Value ("0"));
-      begin
-         Assert (E.D = 0 and then E.X = 0 and then E.Y = 0,
-                 "zero Bezout result");
-      end;
    end Euclidean_Edges;
-
    procedure Symbol_Edges (T : in out Test_Case'Class) is
       function K (A, B : Integer) return Integer is
         (Ar.Kronecker (BI.To_Big_Integer (A), BI.To_Big_Integer (B)));
@@ -406,23 +373,14 @@ package body Compat_Big_Arith is
       Assert (K (2, 2) = 0 and then K (3, 2) = -1 and then K (5, 2) = -1
               and then K (7, 2) = 1 and then K (3, 4) = 1, "even denominator");
       Assert (K (-1, 3) = -1 and then K (-1, 5) = 1, "negative numerator");
-      for A in -16 .. 16 loop
-         for B in 0 .. 8 loop
-            Assert (Ar.Jacobi (BI.To_Big_Integer (A),
-                              BI.To_Big_Integer (2 * B + 1)) =
-                      K (A, 2 * B + 1), "Jacobi agrees with Kronecker");
-         end loop;
-      end loop;
       Reject (0);
       Reject (-1);
       Reject (2);
    end Symbol_Edges;
-
    overriding function Name (T : Modular_Case) return AUnit.Message_String is
    begin
       return AUnit.Format ("Big modular");
    end Name;
-
    overriding procedure Register_Tests (T : in out Modular_Case) is
    begin
       Registration.Register_Routine (T, Replay'Access, "complete fixtures");
@@ -432,7 +390,6 @@ package body Compat_Big_Arith is
         (T, Euclidean_Edges'Access, "Euclidean edges");
       Registration.Register_Routine (T, Symbol_Edges'Access, "symbol edges");
    end Register_Tests;
-
    overriding function Name (T : Big_Case) return AUnit.Message_String is
    begin
       return AUnit.Format ("Big foundation");

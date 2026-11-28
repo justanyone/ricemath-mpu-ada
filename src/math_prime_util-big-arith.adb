@@ -3,12 +3,10 @@ package body Math_Prime_Util.Big.Arith is
    function Gcd (A, B : BI.Big_Integer) return BI.Big_Integer is
      (if A = 0 then abs B elsif B = 0 then abs A
       else BI.Greatest_Common_Divisor (abs A, abs B));
-
    --  util.c: lcmsafe; unbounded integers cannot overflow.
    function Lcm (A, B : BI.Big_Integer) return BI.Big_Integer is
      (if A = 0 or else B = 0 then BI.To_Big_Integer (0)
       else abs ((A / Gcd (A, B)) * B));
-
    --  util.c: gcdext; PP.pm signed, truncating extended Euclid recurrence.
    function Gcdext (A, B : BI.Big_Integer) return Bezout_Result is
    begin
@@ -23,14 +21,11 @@ package body Math_Prime_Util.Big.Arith is
          return (E.D, E.Y, E.X - (A / B) * E.Y);
       end;
    end Gcdext;
-
    --  mulmod.h: addmod and mulmod, with PP.pm absolute modulus.
    function Addmod (A, B, N : BI.Big_Integer) return Optional_Big is
      (if N = 0 then Undefined else (True, (A + B) mod abs N));
-
    function Mulmod (A, B, N : BI.Big_Integer) return Optional_Big is
      (if N = 0 then Undefined else (True, (A * B) mod abs N));
-
    --  util.c: modinverse; PP.pm: invmod.
    function Invmod (A, N : BI.Big_Integer) return Optional_Big is
    begin
@@ -48,7 +43,6 @@ package body Math_Prime_Util.Big.Arith is
          return (True, E.X mod abs N);
       end;
    end Invmod;
-
    --  mulmod.h: powmod, with PP.pm negative-exponent behavior.
    function Powmod (A, K, N : BI.Big_Integer) return Optional_Big is
       Base : BI.Big_Integer;
@@ -80,7 +74,6 @@ package body Math_Prime_Util.Big.Arith is
       end loop;
       return (True, Result);
    end Powmod;
-
    --  PP.pm: divmod.
    function Divmod (A, B, N : BI.Big_Integer) return Optional_Big is
       Inverse : constant Optional_Big := Invmod (B, N);
@@ -88,7 +81,6 @@ package body Math_Prime_Util.Big.Arith is
       return (if Inverse.Defined then Mulmod (A, Inverse.Value, N)
               else Undefined);
    end Divmod;
-
    --  PP.pm: kronecker; strip powers of two and apply reciprocity.
    function Kronecker (A, B : BI.Big_Integer) return Integer is
       X : BI.Big_Integer := A;
@@ -133,7 +125,6 @@ package body Math_Prime_Util.Big.Arith is
       end loop;
       return (if Y = 1 then Sign else 0);
    end Kronecker;
-
    function Jacobi (A, B : BI.Big_Integer) return Integer is
      (Kronecker (A, B));
 end Math_Prime_Util.Big.Arith;

@@ -4,7 +4,6 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    type Bezout_Result is record
       D, X, Y : BI.Big_Integer;
    end record;
-
    --  Greatest common divisor of signed integers; Gcd (0, 0) = 0.
    function Gcd (A, B : BI.Big_Integer) return BI.Big_Integer
      with Post => Gcd'Result >= 0 and then
@@ -19,7 +18,6 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    function Gcdext (A, B : BI.Big_Integer) return Bezout_Result
      with Post => Gcdext'Result.D = Gcd (A, B) and then
        A * Gcdext'Result.X + B * Gcdext'Result.Y = Gcdext'Result.D;
-
    --  (A+B) modulo |N|; undefined when N is zero; no errors.
    function Addmod (A, B, N : BI.Big_Integer) return Optional_Big
      with Post => Addmod'Result.Defined = (N /= 0) and then
@@ -48,7 +46,6 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
      with Post => (if Divmod'Result.Defined then
        N /= 0 and then Divmod'Result.Value >= 0
        and then Divmod'Result.Value < abs N);
-
    --  Jacobi symbol (A/B); B must be positive and odd (contract error).
    function Jacobi (A, B : BI.Big_Integer) return Integer
      with Pre => B > 0 and then B mod 2 = 1,
