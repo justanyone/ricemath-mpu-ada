@@ -1,4 +1,8 @@
-"""BDD bridge to the checked Ada foundation tests; build tests/ first."""
+"""BDD bridge to the checked Ada foundation tests; build tests/ first.
+
+Run with PYTHONDONTWRITEBYTECODE=1 and pytest -p no:cacheprovider to keep
+Python test artifacts out of the source tree.
+"""
 
 import subprocess
 from pathlib import Path
