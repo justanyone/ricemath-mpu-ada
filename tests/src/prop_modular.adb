@@ -43,7 +43,6 @@ package body Prop_Modular is
          B := In_Range (Seed, 1, M);
          E := Below (Seed, 10);
          F := Below (Seed, 10);
-         Good := False;
          case Law is
             when Inverse | Division | Orders =>
                --  Walk to a unit: includes composite moduli and modulus one.

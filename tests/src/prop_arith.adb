@@ -42,7 +42,6 @@ package body Prop_Arith is
             A := U64 (I);
             B := 1;
          end if;
-         Good := False;
          case Law is
             when Sigma | Tau =>
                while Gcd (A, B) /= 1 loop
