@@ -21,7 +21,9 @@ package body Compat_Ranges is
    use Math_Prime_Util.Families;
    use type U64;
    use type Ada.Containers.Count_Type;
-   type Range_Case is new Test_Case with null record;
+   type Range_Case is new Test_Case with record
+      Label : String (1 .. 13) := "Compat_Ranges";
+   end record;
    type Range_Access is access all Range_Case;
    overriding function Name (T : Range_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Range_Case);
@@ -50,6 +52,7 @@ package body Compat_Ranges is
       Got : Unbounded_String;
       Start : constant Time := Clock;
    begin
+      Assert (T in Range_Case, "range replay case");
       for C of Cases loop
          if Applicable (To_String (C.Func)) then
             Total := Total + 1;
@@ -125,6 +128,7 @@ package body Compat_Ranges is
       Start : constant Time := Clock;
       V : Int.Optional_U64;
    begin
+      Assert (T in Range_Case, "range boundary case");
       V := Nth_Ramanujan_Prime_Approx (200_000_000_000_000_000);
       Assert (V.Defined and then V.Value > 0, "raised approximation bound");
       Assert (To_Duration (Clock - Start) < 5.0, "approximation budget");
@@ -138,7 +142,7 @@ package body Compat_Ranges is
    end Boundaries;
 
    overriding function Name (T : Range_Case) return AUnit.Message_String is
-     (AUnit.Format ("Compat_Ranges"));
+     (AUnit.Format (T.Label));
 
    overriding procedure Register_Tests (T : in out Range_Case) is
    begin
