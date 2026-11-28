@@ -53,7 +53,8 @@ def check(tests):
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             except (OSError, SyntaxError, UnicodeError) as error:
-                fault(path, getattr(error, "lineno", 1), str(error))
+                fault(path, getattr(error, "lineno", 1),
+                      f"{type(error).__name__}: {error}")
                 parsed[path] = None
             else:
                 parsed[path] = tree

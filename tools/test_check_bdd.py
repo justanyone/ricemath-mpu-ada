@@ -17,6 +17,7 @@ class CheckBddTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=build)
         self.tests = Path(self.temp.name) / "tests"
         self.tests.mkdir()
+        self.write("bdd_steps.py", "")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -95,6 +96,19 @@ class CheckBddTests(unittest.TestCase):
         self.assertIn("test_bdd_example.py", result.stdout)
         self.assertIn("syntax", result.stdout.lower())
         self.assertEqual(result.stderr, "")
+
+    def test_function_local_name_is_not_a_module_export(self):
+        self.write("test_bdd_example.py", "from bridge import hidden\n")
+        self.write("bridge.py", "def outer():\n    hidden = 1\n")
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("has no name 'hidden'", result.stdout)
+
+    def test_circular_local_imports_terminate(self):
+        self.write("test_bdd_example.py", "import bridge\n")
+        self.write("bridge.py", "import test_bdd_example\n")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":
