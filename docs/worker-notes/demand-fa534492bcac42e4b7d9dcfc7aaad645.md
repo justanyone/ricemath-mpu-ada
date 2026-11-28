@@ -7,3 +7,6 @@ Focused pytest collection cannot run because pytest-bdd is absent; initial Alire
 Setting XDG_RUNTIME_DIR to obj/tmp fixed Alire startup; the declared gate is building offline. Python syntax and stale-import checks passed for all eight bridge consumers/support files; pytest-bdd execution remains unavailable.
 Development build passed; release build is running. Shared-helper smoke checks passed for capped and uncapped subprocess execution, one/two-test summary counts, and nonzero-status rejection; no source changes needed from those checks.
 Gate and focused tests build continue through the existing Ada suites; compiler emits existing style warnings but no build failure so far. Waiting for the unified executable to run targeted ranges/powers checks.
+Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
+All development/release/test builds passed; gate is executing the full suite. First focused ranges check passed; powers briefly hit a concurrent linker permission race, so rerunning all focused suites after linking finished.
+Monitoring ongoing gate/build processes; no new code changes. Focused native ranges, powers, and bit-position checks will run with the migrated memory-limit helper once the test executable links.
