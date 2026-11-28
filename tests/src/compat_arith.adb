@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Text_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -99,6 +100,7 @@ package body Compat_Arith is
       A, B, Value : I128;
       Actual : Unbounded_String;
       R : Optional_U64;
+      Range_Count : Natural := 0;
    begin
       AUnit.Assertions.Assert (not Cases.Is_Empty, Func & " has fixtures");
       for C of Cases loop
@@ -107,6 +109,11 @@ package body Compat_Arith is
             A := I128'Value (To_String (C.Args (1)));
             B := (if Natural (C.Args.Length) = 2 then
                     I128'Value (To_String (C.Args (2))) else A);
+            if Natural (C.Args.Length) = 2
+              and then (Func = "euler_phi" or else Func = "moebius")
+            then
+               Range_Count := Range_Count + 1;
+            end if;
             if Func = "jordan_totient" then
                R := Jordan_Totient (U64 (A), U64 (B));
                Actual := To_Unbounded_String
@@ -120,9 +127,29 @@ package body Compat_Arith is
                Actual := To_Unbounded_String (Image (Value));
             elsif B < A then
                Actual := To_Unbounded_String ("undef");
+            elsif Natural (C.Args.Length) = 2 and then A >= 0
+              and then (Func = "euler_phi" or else Func = "moebius")
+            then
+               declare
+                  Phi : U64_Vectors.Vector;
+                  Mu : Sign_Vectors.Vector;
+               begin
+                  if Func = "euler_phi" then
+                     Phi := Euler_Phi_Range (U64 (A), U64 (B));
+                  else
+                     Mu := Moebius_Range (U64 (A), U64 (B));
+                  end if;
+                  for I in 0 .. Natural (B - A) loop
+                     Value :=
+                       (if Func = "euler_phi" then I128 (Phi.Element (I))
+                        else I128 (Mu.Element (I)));
+                     Append (Actual, (if Actual = "" then "" else " ")
+                             & Image (Value));
+                  end loop;
+               end;
             else
-               --  Perl's range forms expand into the same scalar API. I128
-               --  keeps both negative endpoints and U64'Last exact.
+               --  Signed_Range_Compatibility: negative-bound fixture rows
+               --  retain scalar replay because the range APIs take U64.
                for N in A .. B loop
                   if Func = "euler_phi" then
                      Value := I128 (Euler_Phi (N));
@@ -148,6 +175,14 @@ package body Compat_Arith is
             Func & Positive'Image (C.Line_Number) & ": " &
             To_String (Actual) & " expected " & To_String (C.Result));
       end loop;
+      if Func = "euler_phi" or else Func = "moebius" then
+         Assert (Range_Count = (if Func = "euler_phi" then 24 else 23),
+                 "all two-argument range rows");
+         Ada.Text_IO.Put_Line
+           ("replay compat_arith " & Func & " replayed=" &
+            Ada.Strings.Fixed.Trim (Range_Count'Image, Ada.Strings.Both)
+            & " skipped=0");
+      end if;
    end Replay;
 
    procedure Test_Euler_Phi (T : in out Test_Case'Class) is

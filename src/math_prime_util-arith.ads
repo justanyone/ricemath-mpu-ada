@@ -5,6 +5,7 @@ with Math_Prime_Util.Int;
 --  and inverse_sigma0.c.
 package Math_Prime_Util.Arith with SPARK_Mode => On is
    use type U64;
+   use type Ada.Containers.Count_Type;
    use type Int.I128;
    subtype Optional_U64 is Int.Optional_U64;
    subtype I128 is Int.I128;
@@ -59,6 +60,26 @@ package Math_Prime_Util.Arith with SPARK_Mode => On is
 
    package U64_Vectors is new Ada.Containers.Vectors
      (Index_Type => Natural, Element_Type => U64);
+
+   package Sign_Vectors is new Ada.Containers.Vectors
+     (Index_Type => Natural, Element_Type => Sign_Value);
+
+   --  totients.c: range_totient. Totients for inclusive Low .. High.
+   --  Ordered bounds and fewer than 100 million intervals are required.
+   --  Vector storage is outside the proved arithmetic subset.
+   function Euler_Phi_Range (Low, High : U64) return U64_Vectors.Vector
+     with SPARK_Mode => Off,
+          Pre => Low <= High and then High - Low < 100_000_000,
+          Post => Euler_Phi_Range'Result.Length =
+            Ada.Containers.Count_Type (High - Low + 1);
+
+   --  moebius.c: range_moebius. Mobius values for inclusive Low .. High.
+   --  Same bounds and storage requirements as Euler_Phi_Range.
+   function Moebius_Range (Low, High : U64) return Sign_Vectors.Vector
+     with SPARK_Mode => Off,
+          Pre => Low <= High and then High - Low < 100_000_000,
+          Post => Moebius_Range'Result.Length =
+            Ada.Containers.Count_Type (High - Low + 1);
 
    --  factor.c: divisor_sum. Sum of D**K over positive divisors D of N.
    --  K defaults to 1; K = 0 counts divisors. Zero has sum zero.

@@ -1,4 +1,5 @@
 with Interfaces;
+with Math_Prime_Util.Arith.Totients;
 
 package body Math_Prime_Util.Rational is
    use Math_Prime_Util.Int;
@@ -344,6 +345,30 @@ package body Math_Prime_Util.Rational is
       end loop;
       return Sum;
    end Farey_Rank;
+
+   function Farey_Len (N : U64) return Optional_U64 is
+      --  Beyond this order the summatory totient alone exceeds U64.
+      --  Avoid allocating Sumtotient workspace for huge undefined inputs.
+      Sum : U128;
+   begin
+      if N > 7_790_208_950 then
+         return (Defined => False);
+      end if;
+      Sum := Arith.Totients.Sumtotient (N);
+      if Sum >= U128 (U64'Last) then
+         return (Defined => False);
+      end if;
+      return (True, U64 (Sum) + 1);
+   end Farey_Len;
+
+   function Farey_Nth (N, K : U64) return Fraction is
+      Result : Fraction := (0, 1, True);
+   begin
+      for I in U64 range 1 .. K loop
+         Result := Next_Farey (N, U64 (Result.Num), Result.Den);
+      end loop;
+      return Result;
+   end Farey_Nth;
 
    function Farey (N : Positive) return Fraction_Array is
       Len : constant U64 := Farey_Rank (N, 1, 1) + 1;
