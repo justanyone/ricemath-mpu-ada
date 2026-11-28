@@ -83,6 +83,22 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
      with Pre => N <= 1_000_000,
           Post => Farey'Result'Length >= 2;
 
+   --  rational.c: farey_length. Count fractions including zero and one.
+   --  N = 0 violates the precondition; native overflow is undefined.
+   function Farey_Len (N : U64) return Int.Optional_U64
+     with SPARK_Mode => Off, Pre => N >= 1,
+          Post => (if Farey_Len'Result.Defined then
+                     Farey_Len'Result.Value >= 2);
+
+   --  Zero-based member of F_N; K = 0 returns 0/1. Invalid order or
+   --  index violates the precondition. Uses local constant workspace.
+   function Farey_Nth (N, K : U64) return Fraction
+     with SPARK_Mode => Off,
+          Pre => N in 1 .. 1_000_000
+            and then K < Farey_Len (N).Value,
+          Post => Farey_Nth'Result.Defined
+            and then Farey_Nth'Result.Den in 1 .. N;
+
    --  rational.c: next_farey. Undefined at or beyond one, or outside F_N.
    function Next_Farey (N, Num, Den : U64) return Fraction
      with Pre => N <= 2 ** 32 - 1 and Num <= 2 ** 32 - 1

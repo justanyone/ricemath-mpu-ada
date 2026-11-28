@@ -271,6 +271,22 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
       return Lo;
    end Rootint;
 
+   function Is_Square_Root (N : U64) return Optional_U64 is
+      R : constant U64 := Sqrtint (N);
+   begin
+      return (if R * R = N then (True, R) else (Defined => False));
+   end Is_Square_Root;
+
+   function Is_Power_Root (N, K : U64) return Optional_U64 is
+   begin
+      if N <= 1 or else K = 1 then
+         return (True, N);
+      elsif Is_Power_Exp (N) mod K /= 0 or else Is_Power_Exp (N) = 0 then
+         return (Defined => False);
+      end if;
+      return (True, Rootint (N, K));
+   end Is_Power_Root;
+
    function Crootint (N, K : U64) return U64 is
       R : constant U64 := Rootint (N, K);
       P : Optional_U64;

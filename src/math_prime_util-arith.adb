@@ -1,9 +1,111 @@
 with Interfaces;
+with Math_Prime_Util.Sieve;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Primality;
 
 package body Math_Prime_Util.Arith is
    use type U128;
+
+   --  Segmented factor sieve, following totients.c: range_totient and
+   --  moebius.c: range_moebius. Bound the prime workspace for high offsets;
+   --  factor only residual cofactors after shared small-prime removal.
+   procedure Range_Values
+     (Low, High : U64; Phi : Boolean;
+      Totients : out U64_Vectors.Vector; Mu : out Sign_Vectors.Vector)
+     with SPARK_Mode => Off;
+
+   procedure Range_Values
+     (Low, High : U64; Phi : Boolean;
+      Totients : out U64_Vectors.Vector; Mu : out Sign_Vectors.Vector)
+   is
+      Count : constant Natural := Natural (High - Low + 1);
+      Remaining : U64_Vectors.Vector;
+      Primes : constant Sieve.Prime_Vectors.Vector :=
+        Sieve.Primes (U64'Min (Int.Sqrtint (High), 100_000));
+      Offset, J, R : U64;
+      Index : Natural;
+   begin
+      Remaining.Set_Length (Ada.Containers.Count_Type (Count));
+      if Phi then
+         Totients.Set_Length (Ada.Containers.Count_Type (Count));
+      else
+         Mu.Set_Length (Ada.Containers.Count_Type (Count));
+      end if;
+      for I in 0 .. Count - 1 loop
+         Remaining (I) := Low + U64 (I);
+         if Phi then
+            Totients (I) := Remaining (I);
+         else
+            Mu (I) := (if Remaining (I) = 0 then 0 else 1);
+         end if;
+      end loop;
+      for P of Primes loop
+         Offset := (P - Low mod P) mod P;
+         if Offset <= High - Low then
+            J := Low + Offset;
+            loop
+               Index := Natural (J - Low);
+               R := Remaining (Index);
+               if R > 1 then
+                  if Phi then
+                     Totients (Index) := Totients (Index) / P * (P - 1);
+                  else
+                     Mu (Index) := -Mu (Index);
+                  end if;
+                  R := R / P;
+                  if R mod P = 0 and then not Phi then
+                     Mu (Index) := 0;
+                  end if;
+                  while R mod P = 0 loop
+                     R := R / P;
+                  end loop;
+                  Remaining (Index) := R;
+               end if;
+               exit when High - J < P;
+               J := J + P;
+            end loop;
+         end if;
+      end loop;
+      for I in 0 .. Count - 1 loop
+         if Remaining (I) > 1 then
+            declare
+               F : constant Factor.Factor_List :=
+                 Factor.Factor (Remaining (I));
+               Last : U64 := 0;
+            begin
+               for K in 1 .. F.Count loop
+                  if F.Value (K) /= Last then
+                     if Phi then
+                        Totients (I) := Totients (I) / F.Value (K)
+                          * (F.Value (K) - 1);
+                     else
+                        Mu (I) := -Mu (I);
+                     end if;
+                  elsif not Phi then
+                     Mu (I) := 0;
+                  end if;
+                  Last := F.Value (K);
+               end loop;
+            end;
+         end if;
+      end loop;
+   end Range_Values;
+
+   function Euler_Phi_Range (Low, High : U64) return U64_Vectors.Vector is
+      Result : U64_Vectors.Vector;
+      Mu : Sign_Vectors.Vector;
+   begin
+      Range_Values (Low, High, True, Result, Mu);
+      return Result;
+   end Euler_Phi_Range;
+
+   function Moebius_Range (Low, High : U64) return Sign_Vectors.Vector is
+      Totients : U64_Vectors.Vector;
+      Result : Sign_Vectors.Vector;
+   begin
+      Range_Values (Low, High, False, Totients, Result);
+      return Result;
+   end Moebius_Range;
 
    function Euler_Phi (N : Signed_Input) return U64 is
       Result : U64;
