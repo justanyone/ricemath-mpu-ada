@@ -1,3 +1,5 @@
+with Ada.Text_IO;
+with Math_Prime_Util.Modular;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
 with Ada.Assertions;
@@ -35,6 +37,38 @@ package body Compat_Combinat is
       Value := (if Negative then -I128 (Magnitude) else I128 (Magnitude));
       return True;
    end Parse_Signed;
+
+   procedure Replay_Leftovers (T : in out Test_Case'Class) is
+      Cases : constant Case_Vectors.Vector :=
+        For_Function (Load ("combinat"), "is_fundamental");
+      Replayed : Natural := 0;
+      Skipped : constant Natural := 0;
+      Expected : U64;
+   begin
+      --  combinat.tsv Fundamental_Outside_I128: no rows in this class.
+      --  All 403 rows, including both wider-than-U64 cases, fit I128.
+      for C of Cases loop
+         declare
+            D : constant I128 := I128'Value (To_String (C.Args (1)));
+         begin
+            AUnit.Assertions.Assert
+              (Parse_U64 (To_String (C.Result), Expected),
+               "fundamental expected result");
+            AUnit.Assertions.Assert
+              (Boolean'Pos (Modular.Is_Fundamental (D)) = Expected,
+               "is_fundamental row" & C.Line_Number'Image);
+            Replayed := Replayed + 1;
+         end;
+      end loop;
+      AUnit.Assertions.Assert
+        (Replayed + Skipped = Natural (Cases.Length)
+         and then Replayed = 403, "fundamental inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_combinat replayed="
+         & Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both)
+         & " skipped="
+         & Ada.Strings.Fixed.Trim (Skipped'Image, Ada.Strings.Both));
+   end Replay_Leftovers;
 
    procedure Replay (Func : String) is
       Cases : constant Case_Vectors.Vector :=
@@ -550,6 +584,8 @@ package body Compat_Combinat is
    overriding procedure Register_Tests (T : in out Combinat_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Registration.Register_Routine
+        (T, Replay_Leftovers'Access, "leftover inventory");
       Register_Routine
         (T, Check_Falling_Factorial'Access, "falling_factorial");
       Register_Routine
