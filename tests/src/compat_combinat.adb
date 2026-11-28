@@ -57,7 +57,8 @@ package body Compat_Combinat is
                  (Parse_U64 (To_String (C.Result), Expected),
                   "fundamental expected result");
                AUnit.Assertions.Assert
-                 (Boolean'Pos (Modular.Is_Fundamental (Modular.I128 (D))) = Expected,
+                 (Boolean'Pos
+                    (Modular.Is_Fundamental (Modular.I128 (D))) = Expected,
                   "is_fundamental row" & C.Line_Number'Image);
                Replayed := Replayed + 1;
             end if;
