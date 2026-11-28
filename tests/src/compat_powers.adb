@@ -163,12 +163,12 @@ package body Compat_Powers is
                     (if Natural (C.Args.Length) = 1 then Prime_Powers (N)
                      else Prime_Powers (N, High));
                begin
-                  for V of Values loop
+                  for I in Values.First_Index .. Values.Last_Index loop
                      if Length (Actual) > 0 then
                         Append (Actual, " ");
                      end if;
                      Append (Actual, Ada.Strings.Fixed.Trim
-                       (V'Image, Ada.Strings.Both));
+                       (Values.Element (I)'Image, Ada.Strings.Both));
                   end loop;
                   --  The fixture writer spells an empty list "undef".
                   Defined := not Values.Is_Empty;
