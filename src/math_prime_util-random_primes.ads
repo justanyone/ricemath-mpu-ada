@@ -5,6 +5,7 @@ with Math_Prime_Util.Random;
 --  Native random primes from random_prime.c and RandomPrimes.pm (MPU 0.75).
 --  The caller owns and seeds the generator. Sizes beyond U64 require bigint.
 package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
+   use type U128;
    use type U64;
    use Math_Prime_Util.Random;
 
@@ -45,6 +46,13 @@ package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
    --  random_prime.c: is_mr_random / XS.xs: K > 0 random strong tests.
    procedure Miller_Rabin_Random
      (G : in out Generator; N : U64; K : U64 := 1;
+      Value : out Boolean)
+     with Pre => Is_Seeded (G) and then K > 0,
+          Post => (if N < 2 then not Value);
+   --  Wide randomized strong tests; shared inputs use the U64 stream rules.
+   --  Above U64, bases are uniform in 2 .. N-2 by 128-bit rejection sampling.
+   procedure Miller_Rabin_Random
+     (G : in out Generator; N : U128; K : U64 := 1;
       Value : out Boolean)
      with Pre => Is_Seeded (G) and then K > 0,
           Post => (if N < 2 then not Value);

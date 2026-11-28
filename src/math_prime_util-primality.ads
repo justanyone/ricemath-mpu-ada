@@ -2,6 +2,7 @@ with Interfaces;
 
 --  Native primality predicates from MPU 0.75.
 package Math_Prime_Util.Primality with SPARK_Mode => On is
+   use type U128;
    use type U64;
    subtype Prime_Result is Interfaces.Unsigned_8 range 0 .. 2;
    use type Prime_Result;
@@ -20,6 +21,13 @@ package Math_Prime_Util.Primality with SPARK_Mode => On is
      with Pre => True,
           Post => Is_Prime'Result in 0 | 2
             and then (if N < 2 then Is_Prime'Result = 0);
+
+   --  factor128.c: is_bpsw128. Composite or probable-prime classification
+   --  for unsigned 128-bit integers; delegates to U64 through U64'Last.
+   --  No error cases; BPSW above the native range is a probable-prime test.
+   function Is_Prime (N : U128) return Boolean
+     with Pre => True,
+          Post => (if N < 2 then not Is_Prime'Result);
 
    --  primality.c: is_prob_prime.
    --  Native unsigned integer input; returns 0 for composites and 2 for
