@@ -64,11 +64,15 @@ package body Compat_Modular is
       Replayed, Skipped, Total : Natural := 0;
       R : Int.Optional_U64;
       W : U128;
+      Current_Last : Positive := 1;
       function Residue (I : Positive; N : U128) return U128 is
          V : constant U128 := A (I) mod N;
       begin
          return (if Negative (I) and then V /= 0 then N - V else V);
       end Residue;
+      function V (I : Positive) return U64 is
+        (U64 ((if I = Current_Last then A (I)
+               else Residue (I, A (Current_Last)))));
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("modular") loop
@@ -79,6 +83,7 @@ package body Compat_Modular is
             if F in "addmod" | "submod" | "mulmod" | "powmod" |
               "muladdmod" | "mulsubmod" | "negmod" | "invmod"
             then
+               Current_Last := Last;
                Total := Total + 1;
                Native := True;
                Fits := True;
@@ -109,40 +114,21 @@ package body Compat_Modular is
                   R := (Defined => False);
                   if A (Last) /= 0 then
                      if Native then
-                        declare
-                           V : array (1 .. 4) of U64 := [others => 0];
-                        begin
-                           for I in 1 .. Last - 1 loop
-                              V (I) := U64 (Residue (I, A (Last)));
-                           end loop;
-                           V (Last) := U64 (A (Last));
-                           if F = "addmod" then
-                              R := Int.Addmod (V (1), V (2), V (3));
-                           elsif F = "submod" then
-                              R := Int.Submod (V (1), V (2), V (3));
-                           elsif F = "mulmod" then
-                              R := Int.Mulmod (V (1), V (2), V (3));
+                        R :=
+                          (if F = "addmod" then Int.Addmod (V (1), V (2), V (3))
+                           elsif F = "submod" then Int.Submod (V (1), V (2), V (3))
+                           elsif F = "mulmod" then Int.Mulmod (V (1), V (2), V (3))
                            elsif F = "muladdmod" then
-                              R := Int.Muladdmod
-                                (V (1), V (2), V (3), V (4));
+                             Int.Muladdmod (V (1), V (2), V (3), V (4))
                            elsif F = "mulsubmod" then
-                              R := Int.Mulsubmod
-                                (V (1), V (2), V (3), V (4));
-                           elsif F = "negmod" then
-                              R := Int.Negmod (V (1), V (2));
-                           elsif F = "invmod" then
-                              R := Int.Invmod (V (1), V (2));
-                           else
-                              R := (True, V (1));
-                              if Negative (2) then
-                                 R := Int.Invmod (V (1), V (3));
-                              end if;
-                              if R.Defined then
-                                 R := Int.Powmod
-                                   (R.Value, U64 (A (2)), V (3));
-                              end if;
-                           end if;
-                        end;
+                             Int.Mulsubmod (V (1), V (2), V (3), V (4))
+                           elsif F = "negmod" then Int.Negmod (V (1), V (2))
+                           elsif F = "invmod" or else Negative (2) then
+                             Int.Invmod (V (1), V (Last))
+                           else (True, V (1)));
+                        if F = "powmod" and then R.Defined then
+                           R := Int.Powmod (R.Value, U64 (A (2)), V (3));
+                        end if;
                         W := (if R.Defined then U128 (R.Value) else 0);
                      else
                         if F = "addmod" then

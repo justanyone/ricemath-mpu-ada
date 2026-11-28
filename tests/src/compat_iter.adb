@@ -222,23 +222,14 @@ package body Compat_Iter is
             elsif Base = "fordivisors" then
                Math_Prime_Util.Iter.Ranges.Fordivisors (A, Divisor'Access);
             elsif Base = "forprimes" then
-               if Natural (C.Args.Length) = 1 then
-                  Forprimes (A, Scalar'Access);
-               else
-                  Forprimes (A, B, Scalar'Access);
-               end if;
+               Forprimes ((if Natural (C.Args.Length) = 1 then
+                 2 else A), B, Scalar'Access);
             elsif Base = "forcomposites" then
-               if Natural (C.Args.Length) = 1 then
-                  Forcomposites (A, Scalar'Access);
-               else
-                  Forcomposites (A, B, Scalar'Access);
-               end if;
+               Forcomposites ((if Natural (C.Args.Length) = 1 then
+                 4 else A), B, Scalar'Access);
             elsif Base = "forfactored" then
-               if Natural (C.Args.Length) = 1 then
-                  Forfactored (A, Factored'Access);
-               else
-                  Forfactored (A, B, Factored'Access);
-               end if;
+               Forfactored ((if Natural (C.Args.Length) = 1 then
+                 2 else A), B, Factored'Access);
             elsif Base = "forpart" then
                Forpart (Natural (A), Tuple'Access, Options);
             elsif Base = "forcomp" then
@@ -314,7 +305,6 @@ package body Compat_Iter is
       Got : Unbounded_String;
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
-      F : Unbounded_String;
       procedure Set_Got (V : Int.Optional_U64) is
       begin
          Got := To_Unbounded_String
@@ -323,9 +313,8 @@ package body Compat_Iter is
    begin
       Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("iter") loop
-         F := C.Func;
          declare
-            Func : constant String := To_String (F);
+            Func : constant String := To_String (C.Func);
             Is_Object : constant Boolean := Func = "prime_iterator_object";
             Is_Pio : constant Boolean :=
               Ada.Strings.Fixed.Index (Func, "pio_") = 1;
