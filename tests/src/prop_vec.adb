@@ -1,7 +1,5 @@
 with Ada.Assertions;
 with Ada.Containers.Generic_Array_Sort;
-with Ada.Exceptions;
-with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
@@ -42,12 +40,12 @@ package body Prop_Vec is
          Left.Clear;
          Right.Clear;
          Expected.Clear;
-         --  Force both empty inputs, either empty side, and duplicates.
+         --  Force both empty inputs, either empty side, and then duplicates.
          for J in 1 .. (if I mod 4 = 1 then 0 else 20) loop
             Raw (J) := Integer (Below (Seed, 11)) - 5;
             Left.Append (BI.To_Big_Integer (Raw (J)));
          end loop;
-         for J in 1 .. (if I mod 4 = 2 or I = 1 then 0 else 20) loop
+         for J in 1 .. (if I mod 4 = 2 or else I = 1 then 0 else 20) loop
             Right.Append (BI.To_Big_Integer (Integer (Below (Seed, 11)) - 5));
          end loop;
          if Op = Sort_Op then
@@ -63,9 +61,9 @@ package body Prop_Vec is
                L := Left.Contains (BI.To_Big_Integer (V));
                R := Right.Contains (BI.To_Big_Integer (V));
                if (case Op is
-                     when Union_Op => L or R,
-                     when Intersect_Op => L and R,
-                     when Minus_Op => L and not R,
+                     when Union_Op => L or else R,
+                     when Intersect_Op => L and then R,
+                     when Minus_Op => L and then not R,
                      when Delta_Op => L xor R,
                      when Sort_Op => False)
                then
@@ -108,7 +106,7 @@ package body Prop_Vec is
       Result : BI.Big_Integer := BI.To_Big_Integer (0);
       Rejected : Boolean;
    begin
-      Assert (Vecsum (Empty) = 0 and Vecprod (Empty) = 1, 1, "empty folds");
+      Assert (Vecsum (Empty) = 0 and then Vecprod (Empty) = 1, 1, "empty folds");
       for Is_Min in Boolean loop
          Rejected := False;
          begin
@@ -184,7 +182,7 @@ package body Prop_Vec is
       Assert (First_Index (Values) = 1 and then Visits = 2, 1, "index stops");
       Visits := 0;
       First (Values, Value, Found);
-      Assert (Found and Value = 2 and Visits = 2, 1, "first stops");
+      Assert (Found and then Value = 2 and then Visits = 2, 1, "first stops");
       Visits := 0;
       Match := False;
       Assert (not All_Match (Values) and then Visits = 2, 1, "all stops");
@@ -192,10 +190,10 @@ package body Prop_Vec is
       Assert (Not_All (Values) and then Visits = 2, 1, "notall stops");
       Visits := 0;
       First (Empty, Value, Found);
-      Assert (not Any_Match (Empty) and All_Match (Empty)
-              and None_Match (Empty) and not Not_All (Empty)
-              and First_Index (Empty) = -1 and not Found and Value = 0
-              and Visits = 0, 1, "empty predicates");
+      Assert (not Any_Match (Empty) and then All_Match (Empty)
+              and then None_Match (Empty) and then not Not_All (Empty)
+              and then First_Index (Empty) = -1 and then not Found and then Value = 0
+              and then Visits = 0, 1, "empty predicates");
    end Predicates;
    procedure Generator (T : in out Test_Case'Class) is
       type Seeds is array (Positive range <>) of U64;
@@ -222,7 +220,7 @@ package body Prop_Vec is
             Reference := Seed;
          end loop;
       end loop;
-      --  Independent sieve establishes every indexed prime and both endpoints.
+      --  Independent sieve establishes every indexed prime and then both endpoints.
       declare
          Composite : array (2 .. 9_999) of Boolean := [others => False];
       begin
@@ -240,15 +238,21 @@ package body Prop_Vec is
    end Generator;
    procedure Diagnostics (T : in out Test_Case'Class) is
       Seen : Boolean := False;
+      Failure : AUnit.Assertions.Failure_Iter;
    begin
       Ada.Text_IO.Put_Line ("property cases" & Case_Count'Image);
       begin
          Check (False, "diagnostic suite", 42, 7, "deliberate failure");
       exception
-         when E : AUnit.Assertions.Assertion_Error =>
-            Seen := Ada.Strings.Fixed.Index
-              (Ada.Exceptions.Exception_Message (E),
-               "diagnostic suite seed 42 case 7: deliberate failure") > 0;
+         when AUnit.Assertions.Assertion_Error =>
+            Failure := AUnit.Assertions.First_Failure
+              (AUnit.Assertions.Test (T));
+            if AUnit.Assertions.Has_Failure (Failure) then
+               Seen := AUnit.To_String
+                 (AUnit.Assertions.Get_Failure (Failure).Message) =
+                   "diagnostic suite seed 42 case 7: deliberate failure";
+            end if;
+            AUnit.Assertions.Clear_Failures (AUnit.Assertions.Test (T));
       end;
       Assert (Seen, 1, "failure includes suite seed case");
    end Diagnostics;
