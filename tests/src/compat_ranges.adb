@@ -44,7 +44,8 @@ package body Compat_Ranges is
 
    procedure Replay (T : in out Test_Case'Class) is
       Cases : constant Case_Vectors.Vector := Load ("families");
-      Total, Replayed, Skipped : Natural := 0;
+      Total, Replayed : Natural := 0;
+      Skipped : constant Natural := 0;
       N : U64;
       Got : Unbounded_String;
       Start : constant Time := Clock;
@@ -56,52 +57,52 @@ package body Compat_Ranges is
             declare
                Func : constant String := To_String (C.Func);
             begin
-         if Func = "semiprime_count" then
-            Got := To_Unbounded_String
-              (Image ((if Natural (C.Args.Length) = 1 then Semiprime_Count (N)
-                       else Semiprime_Count
-                         (N, U64'Value (To_String (C.Args (2)))))));
-         elsif Func = "semiprime_count_approx" then
-            Got := To_Unbounded_String (Image (Semiprime_Count_Approx (N)));
-         elsif Func = "nth_semiprime" then
-            Got := To_Unbounded_String (Image (Nth_Semiprime (N)));
-         elsif Func = "nth_semiprime_approx" then
-            Got := To_Unbounded_String (Image (Nth_Semiprime_Approx (N)));
-         elsif Func = "ramanujan_prime_count" then
-            Got := To_Unbounded_String
-              (Image ((if Natural (C.Args.Length) = 1 then
-                          Ramanujan_Prime_Count (N)
-                       else Ramanujan_Prime_Count
-                         (N, U64'Value (To_String (C.Args (2)))))));
-         elsif Func = "nth_ramanujan_prime" then
-            Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime (N)));
-         elsif Func = "nth_ramanujan_prime_lower" then
-            Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime_Lower (N)));
-         elsif Func = "nth_ramanujan_prime_upper" then
-            Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime_Upper (N)));
-         elsif Func = "nth_ramanujan_prime_approx" then
-            Got := To_Unbounded_String
-              (Image (Nth_Ramanujan_Prime_Approx (N)));
-         elsif Func = "ramanujan_primes" then
-            Got := Null_Unbounded_String;
-            declare
-               Low : constant U64 :=
-                 (if C.Args.Length = 1 then 0 else N);
-               High : constant U64 :=
-                 (if C.Args.Length = 1 then N else
-                    U64'Value (To_String (C.Args (2))));
-            begin
-               for P of Ramanujan_Primes (Low, High) loop
-                  if Length (Got) > 0 then
-                     Append (Got, " ");
-                  end if;
-                  Append (Got, Image (P));
-               end loop;
-               if Length (Got) = 0 then
-                  Got := To_Unbounded_String ("undef");
+               if Func = "semiprime_count" then
+                  Got := To_Unbounded_String
+                    (Image ((if Natural (C.Args.Length) = 1 then Semiprime_Count (N)
+                             else Semiprime_Count
+                               (N, U64'Value (To_String (C.Args (2)))))));
+               elsif Func = "semiprime_count_approx" then
+                  Got := To_Unbounded_String (Image (Semiprime_Count_Approx (N)));
+               elsif Func = "nth_semiprime" then
+                  Got := To_Unbounded_String (Image (Nth_Semiprime (N)));
+               elsif Func = "nth_semiprime_approx" then
+                  Got := To_Unbounded_String (Image (Nth_Semiprime_Approx (N)));
+               elsif Func = "ramanujan_prime_count" then
+                  Got := To_Unbounded_String
+                    (Image ((if Natural (C.Args.Length) = 1 then
+                                Ramanujan_Prime_Count (N)
+                             else Ramanujan_Prime_Count
+                               (N, U64'Value (To_String (C.Args (2)))))));
+               elsif Func = "nth_ramanujan_prime" then
+                  Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime (N)));
+               elsif Func = "nth_ramanujan_prime_lower" then
+                  Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime_Lower (N)));
+               elsif Func = "nth_ramanujan_prime_upper" then
+                  Got := To_Unbounded_String (Image (Nth_Ramanujan_Prime_Upper (N)));
+               elsif Func = "nth_ramanujan_prime_approx" then
+                  Got := To_Unbounded_String
+                    (Image (Nth_Ramanujan_Prime_Approx (N)));
+               elsif Func = "ramanujan_primes" then
+                  Got := Null_Unbounded_String;
+                  declare
+                     Low : constant U64 :=
+                       (if C.Args.Length = 1 then 0 else N);
+                     High : constant U64 :=
+                       (if C.Args.Length = 1 then N else
+                          U64'Value (To_String (C.Args (2))));
+                  begin
+                     for P of Ramanujan_Primes (Low, High) loop
+                        if Length (Got) > 0 then
+                           Append (Got, " ");
+                        end if;
+                        Append (Got, Image (P));
+                     end loop;
+                     if Length (Got) = 0 then
+                        Got := To_Unbounded_String ("undef");
+                     end if;
+                  end;
                end if;
-            end;
-         end if;
                Assert (Got = C.Result,
                  "tests/fixtures/families.tsv:" & Image (U64 (C.Line_Number))
                  & " " & Func & " expected " & To_String (C.Result)
@@ -112,7 +113,7 @@ package body Compat_Ranges is
       end loop;
       --  No range skips remain in this fixture revision. Any future skip
       --  must increment Skipped and print fixture path, line and reason.
-      Assert (Total = 516, "applicable fixture total changed");
+      Assert (Total = 520, "applicable fixture total changed");
       Assert (Replayed + Skipped = Total, "range replay accounting");
       Ada.Text_IO.Put_Line
         ("replay compat_ranges replayed=" & Image (U64 (Replayed)) &
