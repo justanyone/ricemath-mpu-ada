@@ -218,10 +218,12 @@ package body Compat_Big_Arith is
    procedure Accounting (T : in out Test_Case'Class) is
       procedure Reject (Replayed, Skipped, Expected : Natural) is
       begin
-         Report ("big-foundation-invalid", Replayed, Skipped, Expected);
+         begin
+            Report ("big-foundation-invalid", Replayed, Skipped, Expected);
+         exception
+            when AUnit.Assertions.Assertion_Error => return;
+         end;
          Assert (False, "invalid accounting accepted");
-      exception
-         when AUnit.Assertions.Assertion_Error => null;
       end Reject;
    begin
       Assert (T.Name /= null, "named accounting test");
