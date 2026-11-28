@@ -17,6 +17,7 @@ package body Prop_Count is
    end Name;
 
    procedure Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N : U64;
       Expected : U64;
@@ -65,6 +66,7 @@ package body Prop_Count is
    end Laws;
 
    procedure Boundaries (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Last_Prime : constant U64 := 18_446_744_073_709_551_557;
    begin
       AUnit.Assertions.Assert
@@ -83,6 +85,7 @@ package body Prop_Count is
    end Boundaries;
 
    procedure Concurrent_Calls (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       type Results is array (Positive range 1 .. 2) of U64;
       Values : Results := (others => 0);
       task type Worker (Index : Positive);
