@@ -1,9 +1,7 @@
 with Math_Prime_Util.Int.Wide;
 with Math_Prime_Util.Errors;
-
 package body Math_Prime_Util.Wide_Primality with SPARK_Mode => On is
    use Int.Wide;
-
    function Strong_Test (N, Base : U128) return Boolean is
       D, X, A : U128;
       S : Natural range 0 .. 128 := 0;
@@ -34,7 +32,6 @@ package body Math_Prime_Util.Wide_Primality with SPARK_Mode => On is
       end loop;
       return False;
    end Strong_Test;
-
    --  jacobi128 for the positive discriminants used by Baillie's search.
    function Jacobi (Input, Modulus : U128) return Integer;
    function Jacobi (Input, Modulus : U128) return Integer is
@@ -59,12 +56,10 @@ package body Math_Prime_Util.Wide_Primality with SPARK_Mode => On is
       end loop;
       return (if N = 1 then J else 0);
    end Jacobi;
-
    --  half_mod128 avoids overflow in (A + N) / 2 for odd N.
    function Half (A, N : U128) return U128;
    function Half (A, N : U128) return U128 is
      (A / 2 + (if A mod 2 = 1 then N / 2 + 1 else 0));
-
    function Is_Bpsw (N : U128) return Boolean is
       P : U128 := 3;
       Disc, D, Bit, U, V, T, Next_U, Next_V : U128;
