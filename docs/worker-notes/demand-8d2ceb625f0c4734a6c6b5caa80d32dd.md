@@ -5,3 +5,4 @@ Run focused tests and tools/gate.sh; record outcomes and any host limitations he
 - 2026-11-28T21:55:15Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-8d2ceb625f0c4734a6c6b5caa80d32dd.md.
 - 2026-11-28T21:56:16Z launcher: no commit for 61 s; 152 s elapsed. Files changed so far: docs/worker-notes/demand-8d2ceb625f0c4734a6c6b5caa80d32dd.md.
 Arithmetic and rational inventories are written; corrected the working directory for the real edit. Alire needs TMPDIR/XDG_RUNTIME_DIR under obj on this host; builds now run.
+The normal runner has no command-line filtering, so added a focused AUnit runner for the three existing suites. Existing BDD helper modules are absent and pytest-bdd is unavailable offline.
