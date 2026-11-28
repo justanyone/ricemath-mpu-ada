@@ -38,7 +38,8 @@ package body Compat_Top_Lucky is
                     Is_Lucky (N) = (C.Result = "1"), "lucky boundary result");
                else
                   AUnit.Assertions.Assert
-                    (C.Error and then not Nth_Twin_Prime (N).Defined, "twin index overflow");
+                    (C.Error and then not Nth_Twin_Prime (N).Defined,
+                     "twin index overflow");
                end if;
                Count := Count + 1;
             end if;

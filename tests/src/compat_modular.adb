@@ -561,7 +561,8 @@ package body Compat_Modular is
    procedure Check_Chinese2 is new Check_Residue ("chinese2");
    procedure Check_Znorder is new Check_Residue ("znorder");
    procedure Check_Znprimroot is new Check_Residue ("znprimroot");
-   procedure Check_Is_Primitive_Root is new Check_Residue ("is_primitive_root");
+   procedure Check_Is_Primitive_Root is new Check_Residue
+     ("is_primitive_root");
    procedure Check_Qnr is new Check_Residue ("qnr");
    procedure Check_Is_Qr is new Check_Residue ("is_qr");
    procedure Check_Is_Fundamental is new Check_Residue ("is_fundamental");
@@ -677,10 +678,12 @@ package body Compat_Modular is
       Register_Routine (T, Check_Chinese2'Access, "chinese2");
       Register_Routine (T, Check_Znorder'Access, "znorder");
       Register_Routine (T, Check_Znprimroot'Access, "znprimroot");
-      Register_Routine (T, Check_Is_Primitive_Root'Access, "is_primitive_root");
+      Register_Routine
+        (T, Check_Is_Primitive_Root'Access, "is_primitive_root");
       Register_Routine (T, Check_Qnr'Access, "qnr");
       Register_Routine (T, Check_Is_Qr'Access, "is_qr");
-      Register_Routine (T, Check_Is_Fundamental'Access, "is_fundamental");
+      Register_Routine
+        (T, Check_Is_Fundamental'Access, "is_fundamental");
       Register_Routine (T, Check_Divmod'Access, "divmod");
       Register_Routine (T, Residue_Laws'Access, "residue laws seed 20261123");
    end Register_Tests;
