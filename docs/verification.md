@@ -58,5 +58,32 @@ package cannot be proved within 10 minutes, set `SPARK_Mode => Off` on its spec 
 the package and the reason here.
 
 ## GNATcoverage
-
-`gnatcov` is not installed either. No coverage step is added by this row.
+Re-checked on trillian, 2026-11-28, offline: `command -v gnatcov` prints nothing (exit 1), and no `gnatcov` crate
+is in the Alire cache (only `aunit` is). Nothing was downloaded, built or installed: installing a verification tool
+on a box is the owner step.
+**No real coverage was measured.** `tools/cover.sh` is tested with a stand-in `gnatcov` only
+(`tools/test_cover.py`), and the per-package numbers are open until GNATcoverage is installed.
+## Coverage script
+`tools/cover.sh` runs, in this order: `gnatcov instrument -P tests/math_prime_util_tests.gpr --level=stmt+decision
+--projects=math_prime_util`; `gprbuild -P tests/math_prime_util_tests.gpr -p --src-subdirs=gnatcov-instr
+--implicit-with=gnatcov_rts`; the instrumented `tests/bin/test_runner` with `GNATCOV_TRACE_FILE` set;
+`gnatcov coverage ... --annotate=xcov --output-dir=obj/cover <trace>`. It then counts the `+`, `!` and `-` lines of
+each `*.xcov` file and prints statement and decision coverage per package (the `.ads` and `.adb` of one unit
+are one package). Lines marked `#` or `*` (exempted by `pragma Annotate (Xcov, Exempt_On, "reason")`) are not
+counted. Statement coverage is (`+` and `!`) over all counted lines; decision coverage is `+` over all counted
+lines. The thresholds are fixed in the script: statement 95 percent, decision 90 percent. A package below either
+one prints `BELOW THRESHOLD` and the script exits 1; a failed instrument, build, test run or report step also
+exits 1; all packages at or above both thresholds exit 0. Without GNATcoverage it prints `tool missing: gnatcov`
+and exits 2. `tools/gate.sh` runs the unit tests as `cover-tests` and the script as `cover`: exit 2 is reported as
+`skipped: tool not installed` and does not fail the gate; any other non-zero exit fails it.
+Not proven on this host: the real `gnatcov` command lines and the `xcov` line format
+(`<line> <mark>:  <source>`) that the parser reads, and the line-based decision figure (gnatcov `!` marks a line
+with a partly covered decision; the script counts such a line as not decision-covered). Re-check these where
+GNATcoverage is installed.
+## Coverage measurements
+No measurement exists yet, so there are no failing packages to list. When `tools/cover.sh` first runs with
+GNATcoverage, record here a table with one row for each package that is below a threshold: the package, its
+statement and decision percent, the reason, and a disposition. The disposition is either a separate test task
+(name the row) or a justified `pragma Annotate (Xcov, Exempt_On, "reason")` exemption with the reason in the
+source and in this record (AGENTS.md prefers added tests to exemptions). No exemption is added by this row, and
+no Ada source file is changed.
