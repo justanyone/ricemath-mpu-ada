@@ -136,7 +136,7 @@ package body Compat_Arith is
                        Euler_Phi_Range (U64 (A), U64 (B));
                   begin
                      for Value of Values loop
-                        Append (Actual, (if Length (Actual) = 0 then "" else " ")
+                        Append (Actual, (if Actual = "" then "" else " ")
                                 & Image (Value));
                      end loop;
                   end;
@@ -146,7 +146,7 @@ package body Compat_Arith is
                        Moebius_Range (U64 (A), U64 (B));
                   begin
                      for Value of Values loop
-                        Append (Actual, (if Length (Actual) = 0 then "" else " ")
+                        Append (Actual, (if Actual = "" then "" else " ")
                                 & Image (I128 (Value)));
                      end loop;
                   end;
