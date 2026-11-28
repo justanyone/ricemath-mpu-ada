@@ -18,8 +18,7 @@ package body Prop_Arith is
    type Property_Case is new Test_Case with record
       Law : Law_Kind;
    end record;
-   overriding function Name
-     (T : Property_Case) return AUnit.Message_String;
+   type Property_Case_Access is access all Property_Case;
    overriding procedure Run_Test (T : in out Property_Case);
    overriding function Name
      (T : Property_Case) return AUnit.Message_String is
@@ -127,7 +126,8 @@ package body Prop_Arith is
         new AUnit.Test_Suites.Test_Suite;
    begin
       for Law in Law_Kind loop
-         Result.Add_Test (new Property_Case'(Test_Case with Law => Law));
+         Result.Add_Test
+           (Property_Case_Access'(new Property_Case'(Test_Case with Law)));
       end loop;
       return Result;
    end Suite;
