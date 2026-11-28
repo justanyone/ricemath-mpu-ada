@@ -6,3 +6,4 @@ Focused checked Ada inventories passed in 0.546 seconds total: arith 189/68, rea
 Ran all actual BDD bridge helpers directly without the unavailable registration dependency; fixture accounting and gate integration passed, and the shared assertion correctly rejected a 63-second aggregate overrun. Diff whitespace check passed; full gate remains running.
 Development, release, and test builds all passed with no new warnings; the gate is still running the complete AUnit suite. The BDD bridge is now 105 lines (down from 113), reducing the reported 404-line implementation to 396 lines.
 Full AUnit gate execution remains active with buffered output; focused replays and helper validation are green. No further source changes are needed while waiting for the declared gate verdict.
+The complete gate continues running; its script buffers the AUnit output until completion. Focused acceptance checks already pass and no additional edits are being made.
