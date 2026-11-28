@@ -1,3 +1,7 @@
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+with Math_Prime_Util.Arith;
+with Math_Prime_Util.Families;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
 with Ada.Strings.Unbounded;
@@ -22,6 +26,65 @@ package body Compat_Factor_Classes is
    begin
       return AUnit.Format ("Compat_Factor_Classes");
    end Name;
+
+   procedure Replay_Leftovers (T : in out Test_Case'Class) is
+      Replayed, Skipped, Total : Natural := 0;
+      N, K, Expected, Got : U64;
+      Native : Boolean;
+   begin
+      --  factor.tsv Native_Above_U64: 9 rows, lines 1647..1649,
+      --  1823..1825 and 1839..1841. The native APIs cannot accept them.
+      --  Replay factor.tsv independently even where arith.tsv duplicates it.
+      for C of Load ("factor") loop
+         if C.Func = "powerfree_part" or else C.Func = "squarefree_kernel"
+           or else C.Func = "divisors_count" or else C.Func = "divisor_sum"
+         then
+            Total := Total + 1;
+            Native := Parse_U64 (To_String (C.Args (1)), N);
+            K := (if C.Func = "powerfree_part" then 2 else 1);
+            if Natural (C.Args.Length) = 2 then
+               Native := Parse_U64 (To_String (C.Args (2)), K)
+                 and then Native;
+            end if;
+            if not Native then
+               Skipped := Skipped + 1;
+            else
+               Expected := 0;
+               if not C.Undef then
+                  AUnit.Assertions.Assert
+                    (Parse_U64 (To_String (C.Result), Expected),
+                     "native factor result row" & C.Line_Number'Image);
+               end if;
+               if C.Func = "powerfree_part" then
+                  Got := Families.Powerfree_Part (N, K);
+               elsif C.Func = "squarefree_kernel" then
+                  Got := Families.Squarefree_Kernel (N);
+               else
+                  declare
+                     R : constant Arith.Optional_U64 := Arith.Divisor_Sum
+                       (N, (if C.Func = "divisors_count" then 0 else K));
+                  begin
+                     AUnit.Assertions.Assert
+                       (R.Defined /= C.Undef, "native divisor sum defined");
+                     Got := (if R.Defined then R.Value else 0);
+                  end;
+               end if;
+               AUnit.Assertions.Assert
+                 (C.Undef or else Got = Expected, To_String (C.Func) & " row"
+                  & C.Line_Number'Image & " got" & Got'Image);
+               Replayed := Replayed + 1;
+            end if;
+         end if;
+      end loop;
+      AUnit.Assertions.Assert
+        (Total = 2_274 and then Replayed + Skipped = Total
+         and then Skipped = 9, "factor leftover inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_factor_classes replayed="
+         & Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both)
+         & " skipped="
+         & Ada.Strings.Fixed.Trim (Skipped'Image, Ada.Strings.Both));
+   end Replay_Leftovers;
 
    procedure Replay (Func : String) is
       Cases : constant Case_Vectors.Vector :=
@@ -280,6 +343,8 @@ package body Compat_Factor_Classes is
 
    overriding procedure Register_Tests (T : in out Classes_Case) is
    begin
+      Registration.Register_Routine
+        (T, Replay_Leftovers'Access, "leftover inventory");
       Registration.Register_Routine
         (T, Check_Is_Carmichael'Access, "is_carmichael");
       Registration.Register_Routine

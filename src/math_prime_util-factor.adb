@@ -1074,6 +1074,100 @@ package body Math_Prime_Util.Factor is
       return L;
    end Factor;
 
+   function Factor_Exp (N : U64) return Factor_Exp_Vectors.Vector is
+      L : constant Factor_List := Factor (N);
+      R : Factor_Exp_Vectors.Vector;
+      Pair : Prime_Exponent;
+      I : Positive := 1;
+   begin
+      while I <= L.Count loop
+         Pair := (Prime => L.Value (I), Exponent => 1);
+         I := I + 1;
+         while I <= L.Count and then L.Value (I) = Pair.Prime loop
+            Pair.Exponent := Pair.Exponent + 1;
+            I := I + 1;
+         end loop;
+         R.Append (Pair);
+      end loop;
+      return R;
+   end Factor_Exp;
+
+   function Prime_Omega (N : U64) return Factor_Count is
+     (Natural (Factor_Exp (N).Length));
+
+   function Prime_Bigomega (N : U64) return Factor_Count is
+     (Factor (N).Count);
+
+   function Prime_Signature (N : U64) return U64_Vectors.Vector is
+      Pairs : constant Factor_Exp_Vectors.Vector := Factor_Exp (N);
+      L : Factor_List;
+      R : U64_Vectors.Vector;
+   begin
+      for I in 1 .. Natural (Pairs.Length) loop
+         Push (L, U64 (Pairs.Element (I).Exponent));
+      end loop;
+      Sort (L);
+      for I in reverse 1 .. L.Count loop
+         R.Append (L.Value (I));
+      end loop;
+      return R;
+   end Prime_Signature;
+
+   function Is_Square_Free (N : U64) return Boolean is
+     (N /= 0 and then
+        (for all Pair of Factor_Exp (N) => Pair.Exponent = 1));
+
+   function Is_Semiprime (N : U64) return Boolean is
+     (Prime_Bigomega (N) = 2);
+
+   function Is_Almost_Prime (K, N : U64) return Boolean is
+     (N /= 0 and then K = U64 (Prime_Bigomega (N)));
+
+   function Is_Omega_Prime (K, N : U64) return Boolean is
+     (N /= 0 and then K = U64 (Prime_Omega (N)));
+
+   function Cheb_Factor
+     (N : U64; B : U64 := 0; Initx : U64 := 0) return Factor_List
+   is
+      Rest : U64;
+      L : constant Factor_List := Prepare (N, Rest);
+      Bound : U64 := B;
+      Root, Inv, X, F, Power : U64;
+      Primes : Sieve.Prime_Vectors.Vector;
+   begin
+      if Rest = 1 then
+         return L;
+      end if;
+      if Bound = 0 then
+         Bound := 8 * Int.Logint (Rest, 2) ** 2;
+      end if;
+      Bound := U64'Min (Bound, Int.Sqrtint (Rest));
+      Root := Int.Sqrtint (Bound);
+      Inv := Rest / 2 + 1;
+      X := (if Initx = 0 then 72 else Initx mod Rest);
+      Primes := Sieve.Primes (2, Bound);
+      for I in Primes.First_Index .. Primes.Last_Index loop
+         declare
+            P : constant U64 := Primes.Element (I);
+         begin
+            Power := P;
+            if P <= Root then
+               while Power <= Bound / P loop
+                  Power := Power * P;
+               end loop;
+            end if;
+            X := Add_Mod (X, X, Rest);
+            Pp1_Pow (X, Power, Rest);
+            X := Mul_Mod (X, Inv, Rest);
+            F := Int.Gcd ((if X > 0 then X - 1 else Rest - 1), Rest);
+            if F > 1 then
+               return Wrap (N, Found (Rest, F));
+            end if;
+         end;
+      end loop;
+      return Wrap (N, One (Rest));
+   end Cheb_Factor;
+
    function Trial_Factor (N : U64; Last : U64 := 0) return Factor_List is
       Rest : U64;
       L : Factor_List := Prepare (N, Rest);
