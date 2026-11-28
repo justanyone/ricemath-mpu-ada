@@ -184,9 +184,17 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
      with Pre => True,
           Post => (if N = 0 then
                      not Nth_Almost_Prime_Approx'Result.Defined);
-   --  Ramanujan arguments/results are dimensionless; exact operations are
-   --  bounded by the prime-count backend. Contract violations raise
-   --  Assertion_Error; nth bounds return zero beyond the native prime range.
+   --  ramanujan_primes.c: UV is unsigned 64-bit (ptypes.h). List/count
+   --  C input bound: 18_446_744_073_709_551_615, no explicit input check.
+   --  Ada exact value bound: 10_000_000_000_000; exact index bound:
+   --  200_000_000_000. These retain a practical search ceiling: even a
+   --  prefix of 250_000_001 results needs over 2_000_000_000 bytes (8 each).
+   --  Large windows also scan Upper(N)-Lower(N) integers; at index
+   --  200_000_000_000 this exceeds 100_000_000 integers. Raising the exact
+   --  ceilings cannot promise the gate budget. Storage_Error may propagate
+   --  for large output lists. Contract violations raise Assertion_Error.
+   --  Arguments/results are dimensionless; nth bounds return zero when
+   --  their prime-index estimate exceeds the native prime range.
    Exact_Limit : constant U64 := 10_000_000_000_000;
    Index_Limit : constant U64 := 200_000_000_000;
 
@@ -212,21 +220,32 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
    function Ramanujan_Prime_Count (Low, High : U64) return U64
      with Pre => High <= Exact_Limit,
           Post => (if Low > High then Ramanujan_Prime_Count'Result = 0);
-   --  Exact one-based value; zero is undefined. Storage_Error may occur.
+   --  nth_ramanujan_prime: C UV bound U64'Last, no explicit check.
+   --  Ada bound Index_Limit; numeric scan reason above. Zero is undefined.
+   --  Storage_Error may occur.
    function Nth_Ramanujan_Prime (N : U64) return Int.Optional_U64
      with Pre => N <= Index_Limit,
           Post => Nth_Ramanujan_Prime'Result.Defined = (N /= 0);
+   --  nth_ramanujan_prime_lower: C UV bound U64'Last, no explicit check.
+   --  Ada bound 425_656_284_035_217_743: at U64'Last Axler's 2*N
+   --  exceeds 36_893_488_147_419_103_230, overflowing its U64 conversion.
    --  Lower bound on the one-based value; zero is undefined.
    function Nth_Ramanujan_Prime_Lower (N : U64) return Int.Optional_U64
      with Pre => N <= 425_656_284_035_217_743,
           Post => Nth_Ramanujan_Prime_Lower'Result.Defined = (N /= 0);
-   --  Upper bound on the one-based value; zero is undefined.
+   --  nth_ramanujan_prime_upper: C UV bound U64'Last, no explicit check.
+   --  Ada bound 425_656_284_035_217_743; same numeric conversion reason
+   --  as the lower bound above. Zero is undefined.
    function Nth_Ramanujan_Prime_Upper (N : U64) return Int.Optional_U64
      with Pre => N <= 425_656_284_035_217_743,
           Post => Nth_Ramanujan_Prime_Upper'Result.Defined = (N /= 0);
+   --  nth_ramanujan_prime_approx: C UV bound U64'Last, no explicit check.
+   --  Ada bound 200_000_000_000_000_000: above about 2.1e17 the upper
+   --  prime-index estimate exceeds 425_656_284_035_217_743 and returns 0,
+   --  so inverse interpolation loses its bracket. Constant storage.
    --  Estimate of the one-based value; zero is undefined.
    function Nth_Ramanujan_Prime_Approx (N : U64) return Int.Optional_U64
-     with Pre => N <= Index_Limit,
+     with Pre => N <= 200_000_000_000_000_000,
           Post => Nth_Ramanujan_Prime_Approx'Result.Defined = (N /= 0);
    --  Lower count bound through N, including the native maximum.
    function Ramanujan_Prime_Count_Lower (N : U64) return U64
@@ -286,12 +305,17 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
      with Pre => True,
           Post => (for all P of Semi_Primes'Result => P <= High);
    --  semi_primes.c: semiprime_count. Uses the prime counter, so High/2
-   --  must fit its supported range. Storage_Error may propagate.
+   --  must fit its supported range. C bound U64'Last, no explicit check.
+   --  Ada bound 40_000_000_000_000 retained: C's full range visits
+   --  pi(2**32-1) = 203_280_221 primes, each with a prime-count lookup;
+   --  even 1 microsecond per lookup requires over 203 seconds (>60).
+   --  Storage_Error may propagate.
    function Semiprime_Count (High : U64) return U64
      with SPARK_Mode => On, Pre => High <= 40_000_000_000_000,
           Post => Semiprime_Count'Result <= High;
    --  semi_primes.c: semiprime_count_range. Inclusive; reversed is zero.
-   --  Uses the segmented factor sieve. Storage_Error may propagate.
+   --  C and Ada input bounds U64'Last; no explicit C check. Uses the
+   --  segmented factor sieve. Storage_Error may propagate.
    function Semiprime_Count (Low, High : U64) return U64
      with SPARK_Mode => On, Pre => True,
           Post => (if Low > High then Semiprime_Count'Result = 0);
@@ -300,9 +324,12 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
      with SPARK_Mode => On, Pre => True,
           Post => Semiprime_Count_Approx'Result <= N;
    --  semi_primes.c: nth_semiprime. One-based; zero undefined.
-   --  The exact search uses the supported native prime-count range.
+   --  C accepts 0 .. 1_701_748_900_850_019_777 (constants.h), returning
+   --  zero above that index. Ada bound 2_147_483_648; the full C range
+   --  needs at least the 203_280_221 count lookups discussed above.
+   --  Exact search uses prime counts and fixed 32_768-integer segments.
    function Nth_Semiprime (N : U64) return Int.Optional_U64
-     with SPARK_Mode => On, Pre => N <= 1_000_000_000,
+     with SPARK_Mode => On, Pre => N <= 2_147_483_648,
           Post => Nth_Semiprime'Result.Defined = (N /= 0);
    --  semi_primes.c: nth_semiprime_approx. Zero or overflow undefined.
    function Nth_Semiprime_Approx (N : U64) return Int.Optional_U64
