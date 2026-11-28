@@ -76,11 +76,11 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                Total := Total + 1;
                Skipped := Skipped + 1;
             end if;
-            if ((Has ("irand") and then F not in
+            if (Has ("irand") and then F not in
                  "tag_irand_irand32_rand" | "blake_drand_after_irand")
               or else Has ("random_bytes") or else Has ("cipher_")
               or else F in "urandomb" | "urandomm" | "urandomm_seq" |
-                "urandomr" | "mixed_seq")
+                "urandomr" | "mixed_seq"
             then
                Total := Total + 1;
             end if;
@@ -112,10 +112,13 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                         --  t/35-cipher.t plaintext as its UTF-8 byte string.
                         Plain : constant Byte_Array := Decode
                           ("4e6f772049e280996d206e6f7420676f6e6e61206d616b652061206c6f74206f" &
-"66206578747261766167616e7420636c61696d7320666f722074686973206c69" &
-"74746c65206d616368696e652e20537572652c206974e280996c6c206368616e" &
-"676520796f75722077686f6c65206c69666520666f7220746865206265747465" &
-"722c206275742074686174e280997320616c6c2e");
+                          "66206578747261766167616e7420636c61696d73" &
+                          "20666f722074686973206c69" &
+                          "74746c65206d616368696e652e20537572652c20" &
+                          "6974e280996c6c206368616e" &
+                          "676520796f75722077686f6c65206c6966652066" &
+                          "6f7220746865206265747465" &
+                          "722c206275742074686174e280997320616c6c2e");
                         Data : Byte_Array (Plain'Range);
                      begin
                         AUnit.Assertions.Assert
@@ -136,37 +139,38 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                         end if;
                      end;
                   else
-                  for I in 1 .. (if F = "mixed_seq" then 6
-                    elsif F /= "random_bytes_seq" and then
-                      Has ("_seq") then 20 else 1)
-                  loop
-                     if F in "random_bytes" | "random_bytes_seq" |
-                       "srand15_random_bytes4" | "blake_random_bytes7" |
-                       "random_bytes_len_tail" or else
-                       (F = "mixed_seq" and then I = 3)
-                     then
-                        Bytes ((if F = "mixed_seq" then 3
-                          elsif F = "random_bytes_len_tail" then 8
-                          else Natural'Value (Arg (2))));
-                     else
-                        if F = "urandomr" then
-                           Urandomr (G, A, B, V);
-                        elsif F in "urandomm" | "urandomm_seq" then
-                           Urandomm (G, A, V);
-                        elsif Has ("irand64") then
-                           Irand64 (G, V);
-                        elsif Has ("irand32") then
-                           Irand32 (G, V);
+                     for I in 1 .. (if F = "mixed_seq" then 6
+                       elsif F /= "random_bytes_seq" and then
+                         Has ("_seq") then 20 else 1)
+                     loop
+                        if F in "random_bytes" | "random_bytes_seq" |
+                          "srand15_random_bytes4" | "blake_random_bytes7" |
+                          "random_bytes_len_tail" or else
+                          (F = "mixed_seq" and then I = 3)
+                        then
+                           Bytes ((if F = "mixed_seq" then 3
+                             elsif F = "random_bytes_len_tail" then 8
+                             else Natural'Value (Arg (2))));
                         else
-                           Urandomb (G,
-                             (if F = "mixed_seq" then Mixed_Bits (I)
-                             elsif F = "urandomb" then Natural'Value (Arg (2))
-                             elsif Has ("64")
-                               then 64 else 32), V);
+                           if F = "urandomr" then
+                              Urandomr (G, A, B, V);
+                           elsif F in "urandomm" | "urandomm_seq" then
+                              Urandomm (G, A, V);
+                           elsif Has ("irand64") then
+                              Irand64 (G, V);
+                           elsif Has ("irand32") then
+                              Irand32 (G, V);
+                           else
+                              Urandomb (G,
+                                (if F = "mixed_seq" then Mixed_Bits (I)
+                                elsif F = "urandomb" then
+                                Natural'Value (Arg (2))
+                                elsif Has ("64")
+                                  then 64 else 32), V);
+                           end if;
+                           Add (Image (V));
                         end if;
-                        Add (Image (V));
-                     end if;
-                  end loop;
+                     end loop;
                   end if;
                exception
                   when Ada.Assertions.Assertion_Error =>
@@ -177,11 +181,11 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                Count := Count + 1;
                AUnit.Assertions.Assert (Actual = C.Result,
                  F & " line" & Positive'Image (C.Line_Number));
-            elsif ((Has ("irand") and then F not in
+            elsif (Has ("irand") and then F not in
                  "tag_irand_irand32_rand" | "blake_drand_after_irand")
               or else Has ("random_bytes") or else Has ("cipher_")
               or else F in "urandomb" | "urandomm" | "urandomm_seq" |
-                "urandomr" | "mixed_seq")
+                "urandomr" | "mixed_seq"
             then
                --  Native_Arguments: signed or >64-bit bounds/bit counts
                --  are excluded by Random's U64 interface, counted here.

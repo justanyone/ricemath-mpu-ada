@@ -48,7 +48,8 @@ package body Compat_Config is
                Got : constant Config_Record := Prime_Get_Config;
             begin
                if C.Error then
-                  AUnit.Assertions.Assert (Got = Before, "error changed config");
+                  AUnit.Assertions.Assert
+                    (Got = Before, "error changed config");
                elsif Ada.Characters.Handling.To_Lower (Key) = "verbose" then
                   AUnit.Assertions.Assert
                     (Got.Verbose = Natural'Value (To_String (C.Result))
@@ -71,7 +72,7 @@ package body Compat_Config is
       AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
    end Replay;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
-     (AUnit.Format (Ada.Tags.Expanded_Name (T'Tag)));
+     (AUnit.Format (Ada.Tags.Expanded_Name (Test_Case'Class (T)'Tag)));
    overriding procedure Register_Tests (T : in out Fixture_Case) is
    begin
       Registration.Register_Routine (T, Replay'Access, "fixtures");

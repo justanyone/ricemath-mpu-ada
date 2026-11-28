@@ -63,7 +63,7 @@ package body Compat_Top_Lucky is
       AUnit.Assertions.Assert (Count = 10, "top lucky fixture accounting");
    end Replay;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
-     (AUnit.Format (Ada.Tags.Expanded_Name (T'Tag)));
+     (AUnit.Format (Ada.Tags.Expanded_Name (Test_Case'Class (T)'Tag)));
    overriding procedure Register_Tests (T : in out Fixture_Case) is
    begin
       Registration.Register_Routine (T, Replay'Access, "fixtures");
