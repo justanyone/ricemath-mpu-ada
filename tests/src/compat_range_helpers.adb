@@ -47,13 +47,12 @@ package body Compat_Range_Helpers is
 
    procedure All_Helpers (T : in out Test_Case'Class) is
       use Math_Prime_Util.Arith;
-      subtype Input is Math_Prime_Util.Int.I128;
       use type Ada.Real_Time.Time;
       Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
       Rows : constant Case_Vectors.Vector :=
         For_Function (Load ("rational"), "farey_len");
       Count : Natural := 0;
-      N, Expected : U64;
+      N : U64;
       R : Math_Prime_Util.Int.Optional_U64;
       F : Fraction;
       Phi : U64_Vectors.Vector;
@@ -80,9 +79,8 @@ package body Compat_Range_Helpers is
             Assert (Raised, "farey_len error row" & C.Line_Number'Image);
          else
             R := Farey_Len (N);
-            Assert (Parse_U64 (To_String (C.Result), Expected),
-                    "farey length");
-            Assert (R.Defined and then R.Value = Expected,
+            Assert (R.Defined and then
+                    R.Value = U64'Value (To_String (C.Result)),
                     "farey_len row" & C.Line_Number'Image);
          end if;
          Count := Count + 1;
@@ -126,9 +124,9 @@ package body Compat_Range_Helpers is
          Phi := Euler_Phi_Range (Low, Low + 20);
          Mu := Moebius_Range (Low, Low + 20);
          for I in 0 .. 20 loop
-            Assert (Phi.Element (I) = Euler_Phi (Input (Low + U64 (I))),
+            Assert (Phi.Element (I) = Euler_Phi (Arith.I128 (Low + U64 (I))),
                     "range phi agrees with scalar");
-            Assert (Mu.Element (I) = Moebius (Input (Low + U64 (I))),
+            Assert (Mu.Element (I) = Moebius (Arith.I128 (Low + U64 (I))),
                     "range mu agrees with scalar");
          end loop;
       end loop;
@@ -140,10 +138,8 @@ package body Compat_Range_Helpers is
                when 2 => F := Farey_Nth (0, 0);
                when 3 => F := Farey_Nth (1_000_001, 0);
                when 4 => F := Farey_Nth (3, 5);
-               when 5 =>
-                  Phi := Euler_Phi_Range (2, 1);
-               when 6 =>
-                  Mu := Moebius_Range (0, 100_000_000);
+               when 5 => Phi := Euler_Phi_Range (2, 1);
+               when 6 => Mu := Moebius_Range (0, 100_000_000);
             end case;
          exception
             when Ada.Assertions.Assertion_Error => Raised := True;

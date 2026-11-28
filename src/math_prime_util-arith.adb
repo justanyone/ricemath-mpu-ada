@@ -12,16 +12,19 @@ package body Math_Prime_Util.Arith is
    procedure Range_Values
      (Low, High : U64; Phi : Boolean;
       Totients : out U64_Vectors.Vector; Mu : out Sign_Vectors.Vector)
-     with SPARK_Mode => Off
+     with SPARK_Mode => Off;
+
+   procedure Range_Values
+     (Low, High : U64; Phi : Boolean;
+      Totients : out U64_Vectors.Vector; Mu : out Sign_Vectors.Vector)
    is
-      Count : constant Natural := Natural (High - Low + 1);
       Remaining : U64_Vectors.Vector;
       Primes : constant Sieve.Prime_Vectors.Vector :=
         Sieve.Primes (U64'Min (Int.Sqrtint (High), 100_000));
       Offset, J, R : U64;
       Index : Natural;
    begin
-      for I in 0 .. Count - 1 loop
+      for I in 0 .. Natural (High - Low) loop
          Remaining.Append (Low + U64 (I));
          if Phi then
             Totients.Append (Remaining (I));
@@ -56,7 +59,7 @@ package body Math_Prime_Util.Arith is
             end loop;
          end if;
       end loop;
-      for I in 0 .. Count - 1 loop
+      for I in 0 .. Natural (High - Low) loop
          if Remaining (I) > 1 then
             if Phi then
                Totients (I) := Totients (I) / Remaining (I)
