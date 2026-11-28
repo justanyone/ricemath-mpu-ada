@@ -135,9 +135,9 @@ package body Compat_Arith is
                      Values : constant U64_Vectors.Vector :=
                        Euler_Phi_Range (U64 (A), U64 (B));
                   begin
-                     for Value of Values loop
+                     for I in Values.First_Index .. Values.Last_Index loop
                         Append (Actual, (if Actual = "" then "" else " ")
-                                & Image (Value));
+                                & Image (Values.Element (I)));
                      end loop;
                   end;
                else
@@ -145,9 +145,9 @@ package body Compat_Arith is
                      Values : constant Sign_Vectors.Vector :=
                        Moebius_Range (U64 (A), U64 (B));
                   begin
-                     for Value of Values loop
+                     for I in Values.First_Index .. Values.Last_Index loop
                         Append (Actual, (if Actual = "" then "" else " ")
-                                & Image (I128 (Value)));
+                                & Image (I128 (Values.Element (I))));
                      end loop;
                   end;
                end if;
