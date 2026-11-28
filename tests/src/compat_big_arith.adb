@@ -383,7 +383,8 @@ package body Compat_Big_Arith is
       declare
          E : constant Ar.Bezout_Result := Ar.Gcdext (Value ("0"), Value ("0"));
       begin
-         Assert (E.D = 0 and then E.X = 0 and then E.Y = 0, "zero Bezout result");
+         Assert (E.D = 0 and then E.X = 0 and then E.Y = 0,
+                 "zero Bezout result");
       end;
    end Euclidean_Edges;
 
