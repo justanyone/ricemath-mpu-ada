@@ -134,7 +134,7 @@ class StatusTests(unittest.TestCase):
                                      self.status_file, self.source), 0)
         generated = output.read_bytes()
         (self.source / "demo.ads").write_text("package Demo is end Demo;",
-                                               encoding="utf-8")
+                                              encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as diagnostics:
             self.assertEqual(status.main(arguments + ["--check"],
                                          self.status_file, self.source), 1)
