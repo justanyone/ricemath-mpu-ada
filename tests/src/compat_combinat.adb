@@ -41,16 +41,18 @@ package body Compat_Combinat is
    procedure Replay_Leftovers (T : in out Test_Case'Class) is
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "is_fundamental");
-      Replayed : Natural := 0;
-      Skipped : constant Natural := 0;
+      Replayed, Skipped : Natural := 0;
       Expected : U64;
    begin
-      --  combinat.tsv Fundamental_Outside_I128: no rows in this class.
-      --  All 403 rows, including both wider-than-U64 cases, fit I128.
+      --  combinat.tsv Fundamental_Above_U64: 2 rows, 16129..16130.
+      --  The predicate precondition bounds the signed magnitude by U64.
       for C of Cases loop
          declare
             D : constant I128 := I128'Value (To_String (C.Args (1)));
          begin
+            if D not in -I128 (U64'Last) .. I128 (U64'Last) then
+               Skipped := Skipped + 1;
+            else
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected),
                "fundamental expected result");
@@ -58,11 +60,12 @@ package body Compat_Combinat is
               (Boolean'Pos (Modular.Is_Fundamental (D)) = Expected,
                "is_fundamental row" & C.Line_Number'Image);
             Replayed := Replayed + 1;
+            end if;
          end;
       end loop;
       AUnit.Assertions.Assert
         (Replayed + Skipped = Natural (Cases.Length)
-         and then Replayed = 403, "fundamental inventory");
+         and then Replayed = 401 and then Skipped = 2, "fundamental inventory");
       Ada.Text_IO.Put_Line
         ("replay compat_combinat replayed="
          & Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both)
