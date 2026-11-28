@@ -38,6 +38,7 @@ package body Compat_Digits is
    begin
       --  digits.tsv Signed_Or_Above_U64: signed or wider-than-native
       --  arguments to logint/powint cannot be passed to the U64 APIs.
+      --  This class has 95 rows: 77 powint and 18 logint.
       --  Native power overflow is checked as undefined, not skipped.
       for C of Load ("digits") loop
          if C.Func = "logint" or else C.Func = "powint" then
@@ -89,7 +90,8 @@ package body Compat_Digits is
          end if;
       end loop;
       AUnit.Assertions.Assert
-        (Total = 666 and then Replayed + Skipped = Total,
+        (Total = 666 and then Replayed + Skipped = Total
+         and then Skipped = 95,
          "digit leftover inventory");
       Ada.Text_IO.Put_Line
         ("replay compat_digits replayed="
