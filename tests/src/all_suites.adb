@@ -1,4 +1,5 @@
 with Compat_Wide;
+with Compat_Proving;
 with Compat_Range_Helpers;
 with Compat_Top_Lucky;
 with Compat_Bits;
@@ -87,6 +88,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Families.Suite);
       Result.Add_Test (Prop_Families.Suite);
       Result.Add_Test (Compat_Random_Select.Suite);
+      Result.Add_Test (Compat_Proving.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
       Result.Add_Test (Compat_Wide.Suite);
       return Result;
