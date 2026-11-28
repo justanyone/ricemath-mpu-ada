@@ -7,3 +7,4 @@ Run focused tests and tools/gate.sh; record outcomes and any host limitations he
 Arithmetic and rational inventories are written; corrected the working directory for the real edit. Alire needs TMPDIR/XDG_RUNTIME_DIR under obj on this host; builds now run.
 The normal runner has no command-line filtering, so added a focused AUnit runner for the three existing suites. Existing BDD helper modules are absent and pytest-bdd is unavailable offline.
 Added all four named BDD scenarios and launched the declared gate. Focused build exposed a missing AUnit Message_String visibility clause, now fixed; running the three inventories next.
+Pytest collected the new module but skipped it because pytest-bdd is not installed (no network installation permitted). Ada gate and focused build remain active; no production API or registration changes are needed.
