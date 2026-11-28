@@ -281,9 +281,14 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    begin
       if N <= 1 or else K = 1 then
          return (True, N);
-      elsif Is_Power_Exp (N) mod K /= 0 or else Is_Power_Exp (N) = 0 then
-         return (Defined => False);
       end if;
+      declare
+         Exponent : constant U64 := Is_Power_Exp (N);
+      begin
+         if Exponent = 0 or else Exponent mod K /= 0 then
+            return (Defined => False);
+         end if;
+      end;
       return (True, Rootint (N, K));
    end Is_Power_Root;
 
