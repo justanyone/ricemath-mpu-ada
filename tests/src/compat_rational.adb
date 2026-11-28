@@ -17,6 +17,7 @@ package body Compat_Rational is
    use Math_Prime_Util.Rational;
    use type I128;
    use type U64;
+   use type AUnit.Message_String;
 
    type Rational_Case is new Test_Case with null record;
    overriding function Name (T : Rational_Case) return AUnit.Message_String;
