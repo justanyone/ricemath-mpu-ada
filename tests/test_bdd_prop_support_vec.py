@@ -8,6 +8,9 @@ import subprocess
 from pytest_bdd import scenarios, when, then, parsers
 from test_bdd_powers import powers_runner, run_selected, selected_test_passes
 
+# Reuse the generated step fixtures as well as their Python implementations.
+pytest_plugins = ("test_bdd_powers",)
+
 scenarios("features/prop_support_vec.feature")
 
 
