@@ -5,6 +5,7 @@ with AUnit.Assertions;
 with AUnit.Test_Cases;
 with Fixture_Support;
 with Math_Prime_Util.Families;
+with Math_Prime_Util.Int;
 
 package body Compat_Top_Lucky is
    use AUnit.Test_Cases;
@@ -18,7 +19,7 @@ package body Compat_Top_Lucky is
       use Math_Prime_Util.Families;
       Count : Natural := 0;
       Raised, B : Boolean;
-      V : U64;
+      V : Int.Optional_U64;
    begin
       --  Given native_top_lucky.tsv, when the named function runs, then
       --  its boundary result or documented input error matches the row.
@@ -29,7 +30,7 @@ package body Compat_Top_Lucky is
          begin
             Raised := False;
             B := False;
-            V := 0;
+            V := (Defined => False);
             begin
                if F = "is_lucky" then
                   B := Is_Lucky (N);
@@ -45,10 +46,12 @@ package body Compat_Top_Lucky is
                   Raised := True;
             end;
             AUnit.Assertions.Assert
-              (Raised = C.Error and then
+              ((Raised or else (F in "nth_twin_prime" | "nth_ramanujan_prime"
+                 and then not V.Defined)) = C.Error and then
                (C.Error or else (if F in "is_lucky" | "is_ramanujan_prime"
                   then B = (C.Result = "1")
-                  else V = U64'Value (To_String (C.Result)))),
+                  else V.Defined and then
+                    V.Value = U64'Value (To_String (C.Result)))),
                F & " row" & Positive'Image (C.Line_Number));
             Count := Count + 1;
          end;
