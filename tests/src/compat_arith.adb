@@ -130,27 +130,22 @@ package body Compat_Arith is
             elsif Natural (C.Args.Length) = 2 and then A >= 0
               and then (Func = "euler_phi" or else Func = "moebius")
             then
-               if Func = "euler_phi" then
-                  declare
-                     Values : constant U64_Vectors.Vector :=
-                       Euler_Phi_Range (U64 (A), U64 (B));
-                  begin
-                     for I in Values.First_Index .. Values.Last_Index loop
-                        Append (Actual, (if Actual = "" then "" else " ")
-                                & Image (Values.Element (I)));
-                     end loop;
-                  end;
-               else
-                  declare
-                     Values : constant Sign_Vectors.Vector :=
-                       Moebius_Range (U64 (A), U64 (B));
-                  begin
-                     for I in Values.First_Index .. Values.Last_Index loop
-                        Append (Actual, (if Actual = "" then "" else " ")
-                                & Image (I128 (Values.Element (I))));
-                     end loop;
-                  end;
-               end if;
+               declare
+                  Phi : U64_Vectors.Vector;
+                  Mu : Sign_Vectors.Vector;
+               begin
+                  if Func = "euler_phi" then
+                     Phi := Euler_Phi_Range (U64 (A), U64 (B));
+                  else
+                     Mu := Moebius_Range (U64 (A), U64 (B));
+                  end if;
+                  for I in 0 .. Natural (B - A) loop
+                     Value := (if Func = "euler_phi" then I128 (Phi (I))
+                               else I128 (Mu (I)));
+                     Append (Actual, (if Actual = "" then "" else " ")
+                             & Image (Value));
+                  end loop;
+               end;
             else
                --  Signed_Range_Compatibility: negative-bound fixture rows
                --  retain scalar replay because the range APIs take U64.
