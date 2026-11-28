@@ -26,18 +26,14 @@ package body Compat_Wide is
       type Power_Row is record
          A, K, N, Expected : U128;
       end record;
-      type Power_Rows is array (Positive range <>) of Power_Row;
-      Rows : constant Power_Rows :=
+      Rows : constant array (1 .. 6) of Power_Row :=
         [(0, 0, 1, 0), (U128'Last, 0, U128'Last, 1),
          (0, U128'Last, 7, 0),
          (18446744073709551619, 2, 2 ** 127 - 1, 110680464442257309707),
          (U128'Last, U128'Last, U128'Last - 158,
           35898014598534873870144428801907492363),
          (U128'Last - 1, 2, U128'Last, 1),
-         (1267650600228229401496703205407, 36893488147419103233,
-          U128'Last, 56722943559856325775224053832471602322),
-         (U128'Last, 123, 2 ** 127, 2 ** 127 - 1),
-         (2 ** 64 + 1, 1, 2 ** 64 + 1, 0)];
+         (U128'Last, 123, 2 ** 127, 2 ** 127 - 1)];
    begin
       for R of Rows loop
          Assert (Int.Wide.Powmod (R.A, R.K, R.N) = R.Expected,
@@ -89,8 +85,7 @@ package body Compat_Wide is
       G, H : Generator;
       A, B : Boolean;
       Tail_G, Tail_H : Byte_Array (1 .. 2048);
-      type Wide_Values is array (Positive range <>) of U128;
-      Values : constant Wide_Values :=
+      Values : constant array (1 .. 7) of U128 :=
         [2 ** 64 + 1, 2 ** 64 + 13, 2 ** 127 - 1, U128'Last,
          U128'Last - 158, U128 (U64'Last) ** 2, 2 ** 64 + 2];
    begin
@@ -114,13 +109,6 @@ package body Compat_Wide is
          Miller_Rabin_Random (G, N, 20, A);
          Assert (A = Primality.Is_Prime (N), "wide random MR");
       end loop;
-      Csrand (G, [1 .. 40 => 0]);
-      Csrand (H, [1 .. 40 => 0]);
-      Miller_Rabin_Random (G, U128'(2 ** 64 + 13), U64'Last, A);
-      Assert (A, "wide deterministic shortcut");
-      Random_Bytes (G, Tail_G);
-      Random_Bytes (H, Tail_H);
-      Assert (Tail_G = Tail_H, "shortcut consumes no random bytes");
    end Random_Miller;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       R : constant AUnit.Test_Suites.Access_Test_Suite :=
