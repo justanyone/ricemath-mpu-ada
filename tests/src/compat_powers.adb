@@ -283,6 +283,7 @@ package body Compat_Powers is
    end Replay_Families;
 
    procedure Prime_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector := Load ("families");
       N, Got : U64;
       P : Int.Optional_U64;
@@ -343,6 +344,7 @@ package body Compat_Powers is
    end Prime_Laws;
 
    procedure Perfect_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       AUnit.Assertions.Assert
         (Is_Perfect_Power (-27) and then Is_Perfect_Power (-64)
