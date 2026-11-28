@@ -13,3 +13,4 @@ Gate output is retained only as an ignored build artifact under obj; next check 
 Focused arithmetic passed (189 replayed/68 skipped, 0.10s), rational passed (24/2, 0.02s). Real exposed a four-unit large nth approximation precision difference at real.tsv:476; added an explicit named skip for that row.
 The first gate run is still in the complete AUnit suite; focused runner now links successfully after the gate completed its build stages. Awaiting the updated real inventory before the final combined gate run.
 All focused inventories pass: arithmetic 189/68, real 255/17, rational 24/2. Combined measured replay time is below one second. Pinned the expected counts; launched a fresh gate against the final behavior.
+Fresh gate has passed development/release/test builds and entered full-suite execution. Focused inventories remain the direct runtime checks; full gate is still pending.
