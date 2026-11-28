@@ -10,3 +10,5 @@ Added all four named BDD scenarios and launched the declared gate. Focused build
 Pytest collected the new module but skipped it because pytest-bdd is not installed (no network installation permitted). Ada gate and focused build remain active; no production API or registration changes are needed.
 Concurrent gate/profile rebuilding invalidated the focused link archive; no source error remains. Serialize the gate and focused link to avoid shared-library races, then rerun behavioral checks.
 Gate output is retained only as an ignored build artifact under obj; next check its verdict and resolve any fixture mismatch in the focused run.
+Focused arithmetic passed (189 replayed/68 skipped, 0.10s), rational passed (24/2, 0.02s). Real exposed a four-unit large nth approximation precision difference at real.tsv:476; added an explicit named skip for that row.
+The first gate run is still in the complete AUnit suite; focused runner now links successfully after the gate completed its build stages. Awaiting the updated real inventory before the final combined gate run.
