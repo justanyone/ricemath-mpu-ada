@@ -39,23 +39,23 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `bestrational` -> `Bestrational`
 - [x] `binomial` -> `Binomial`
 - [x] `binomialmod` -> `Binomialmod`
-- [x] `bitand` -> `Bitand`
-- [x] `bitandnot` -> `Bitandnot`
-- [x] `bitclear` -> `Bitclear`
-- [x] `bitflip` -> `Bitflip`
-- [x] `bitnot` -> `Bitnot`
-- [x] `bitor` -> `Bitor`
-- [x] `bitscan0` -> `Bitscan0`
-- [x] `bitscan1` -> `Bitscan1`
-- [x] `bitset` -> `Bitset`
-- [x] `bittest` -> `Bittest`
-- [x] `bitxor` -> `Bitxor`
+- [ ] `bitand` -> `Bitand`
+- [ ] `bitandnot` -> `Bitandnot`
+- [ ] `bitclear` -> `Bitclear`
+- [ ] `bitflip` -> `Bitflip`
+- [ ] `bitnot` -> `Bitnot`
+- [ ] `bitor` -> `Bitor`
+- [ ] `bitscan0` -> `Bitscan0`
+- [ ] `bitscan1` -> `Bitscan1`
+- [ ] `bitset` -> `Bitset`
+- [ ] `bittest` -> `Bittest`
+- [ ] `bitxor` -> `Bitxor`
 - [x] `calkin_wilf_n` -> `Calkin_Wilf_N`
 - [x] `carmichael_lambda` -> `Carmichael_Lambda`
 - [x] `catalan_number` -> `Catalan_Number`
 - [x] `cdivint` -> `Cdivint`
 - [x] `cdivrem` -> `Cdivrem`
-- [x] `cheb_factor` -> `Cheb_Factor`
+- [ ] `cheb_factor` -> `Cheb_Factor`
 - [x] `chebyshev_psi` -> `Chebyshev_Psi`
 - [x] `chebyshev_theta` -> `Chebyshev_Theta`
 - [x] `chinese` -> `Chinese`
@@ -74,14 +74,14 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `divisor_sum` -> `Divisor_Sum`
 - [x] `divmod` -> `Divmod`
 - [x] `divrem` -> `Divrem`
-- [x] `drand` -> `Drand`
+- [ ] `drand` -> `Drand`
 - [x] `ecm_factor` -> `Ecm_Factor`
-- [x] `entropy_bytes` -> `Entropy_Bytes`
+- [ ] `entropy_bytes` -> `Entropy_Bytes`
 - [x] `euler_phi` -> `Euler_Phi`
 - [x] `exp_mangoldt` -> `Exp_Mangoldt`
 - [x] `ExponentialIntegral` -> `Exponentialintegral`
 - [x] `factor` -> `Factor`
-- [x] `factor_exp` -> `Factor_Exp`
+- [ ] `factor_exp` -> `Factor_Exp`
 - [x] `factorial` -> `Factorial`
 - [x] `factorialmod` -> `Factorialmod`
 - [x] `falling_factorial` -> `Falling_Factorial`
@@ -91,22 +91,22 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `fermat_factor` -> `Fermat_Factor`
 - [x] `fibonacci` -> `Fibonacci`
 - [x] `floor_sum` -> `Floor_Sum`
-- [x] `foralmostprimes` -> `Foralmostprimes`
+- [ ] `foralmostprimes` -> `Foralmostprimes`
 - [x] `forcomb` -> `Forcomb`
-- [x] `forcomp` -> `Forcomp`
+- [ ] `forcomp` -> `Forcomp`
 - [x] `forcomposites` -> `Forcomposites`
-- [x] `forderange` -> `Forderange`
-- [x] `fordivisors` -> `Fordivisors`
+- [ ] `forderange` -> `Forderange`
+- [ ] `fordivisors` -> `Fordivisors`
 - [x] `forfactored` -> `Forfactored`
-- [x] `formultiperm` -> `Formultiperm`
-- [x] `foroddcomposites` -> `Foroddcomposites`
+- [ ] `formultiperm` -> `Formultiperm`
+- [ ] `foroddcomposites` -> `Foroddcomposites`
 - [x] `forpart` -> `Forpart`
 - [x] `forperm` -> `Forperm`
 - [x] `forprimes` -> `Forprimes`
-- [x] `forsemiprimes` -> `Forsemiprimes`
-- [x] `forsetproduct` -> `Forsetproduct`
-- [x] `forsquarefree` -> `Forsquarefree`
-- [x] `forsquarefreeint` -> `Forsquarefreeint`
+- [ ] `forsemiprimes` -> `Forsemiprimes`
+- [ ] `forsetproduct` -> `Forsetproduct`
+- [ ] `forsquarefree` -> `Forsquarefree`
+- [ ] `forsquarefreeint` -> `Forsquarefreeint`
 - [x] `frobenius_number` -> `Frobenius_Number`
 - [x] `from_contfrac` -> `From_Contfrac`
 - [x] `fromdigits` -> `Fromdigits`
@@ -129,11 +129,11 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `inverse_totient` -> `Inverse_Totient`
 - [x] `invmod` -> `Invmod`
 - [x] `irand` -> `Irand`
-- [x] `irand32` -> `Irand32`
-- [x] `irand64` -> `Irand64`
+- [ ] `irand32` -> `Irand32`
+- [ ] `irand64` -> `Irand64`
 - [x] `is_aks_prime` -> `Is_Aks_Prime`
 - [x] `is_almost_extra_strong_lucas_pseudoprime` -> `Is_Almost_Extra_Strong_Lucas_Pseudoprime`
-- [x] `is_almost_prime` -> `Is_Almost_Prime`
+- [ ] `is_almost_prime` -> `Is_Almost_Prime`
 - [x] `is_bpsw_prime` -> `Is_Bpsw_Prime`
 - [x] `is_carmichael` -> `Is_Carmichael`
 - [x] `is_catalan_pseudoprime` -> `Is_Catalan_Pseudoprime`
@@ -159,7 +159,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `is_lucky` -> `Is_Lucky`
 - [x] `is_mersenne_prime` -> `Is_Mersenne_Prime`
 - [x] `is_odd` -> `Is_Odd`
-- [x] `is_omega_prime` -> `Is_Omega_Prime`
+- [ ] `is_omega_prime` -> `Is_Omega_Prime`
 - [x] `is_palindrome` -> `Is_Palindrome`
 - [x] `is_perfect_number` -> `Is_Perfect_Number`
 - [x] `is_perfect_power` -> `Is_Perfect_Power`
@@ -175,18 +175,18 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `is_primitive_root` -> `Is_Primitive_Root`
 - [x] `is_prob_prime` -> `Is_Prob_Prime`
 - [x] `is_provable_prime` -> `Is_Provable_Prime`
-- [x] `is_provable_prime_with_cert` -> `Is_Provable_Prime_With_Cert`
+- [ ] `is_provable_prime_with_cert` -> `Is_Provable_Prime_With_Cert`
 - [x] `is_pseudoprime` -> `Is_Pseudoprime`
 - [x] `is_qr` -> `Is_Qr`
 - [x] `is_quasi_carmichael` -> `Is_Quasi_Carmichael`
 - [x] `is_ramanujan_prime` -> `Is_Ramanujan_Prime`
 - [x] `is_rough` -> `Is_Rough`
 - [x] `is_safe_prime` -> `Is_Safe_Prime`
-- [x] `is_semiprime` -> `Is_Semiprime`
+- [ ] `is_semiprime` -> `Is_Semiprime`
 - [x] `is_sidon_set` -> `Is_Sidon_Set`
 - [x] `is_smooth` -> `Is_Smooth`
 - [x] `is_square` -> `Is_Square`
-- [x] `is_square_free` -> `Is_Square_Free`
+- [ ] `is_square_free` -> `Is_Square_Free`
 - [x] `is_strong_lucas_pseudoprime` -> `Is_Strong_Lucas_Pseudoprime`
 - [x] `is_strong_pseudoprime` -> `Is_Strong_Pseudoprime`
 - [x] `is_sumfree_set` -> `Is_Sumfree_Set`
@@ -217,7 +217,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `lucky_count_upper` -> `Lucky_Count_Upper`
 - [x] `lucky_numbers` -> `Lucky_Numbers`
 - [x] `mertens` -> `Mertens`
-- [x] `miller_rabin_random` -> `Miller_Rabin_Random`
+- [ ] `miller_rabin_random` -> `Miller_Rabin_Random`
 - [x] `minimal_goldbach_pair` -> `Minimal_Goldbach_Pair`
 - [x] `modint` -> `Modint`
 - [x] `moebius` -> `Moebius`
@@ -301,7 +301,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `prev_prime` -> `Prev_Prime`
 - [x] `prev_prime_power` -> `Prev_Prime_Power`
 - [x] `prho_factor` -> `Prho_Factor`
-- [x] `prime_bigomega` -> `Prime_Bigomega`
+- [ ] `prime_bigomega` -> `Prime_Bigomega`
 - [x] `prime_certificate` -> `Prime_Certificate`
 - [x] `prime_count` -> `Prime_Count`
 - [x] `prime_count_approx` -> `Prime_Count_Approx`
@@ -309,9 +309,9 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `prime_count_upper` -> `Prime_Count_Upper`
 - [x] `prime_get_config` -> `Prime_Get_Config`
 - [x] `prime_iterator` -> `Prime_Iterator`
-- [x] `prime_iterator_object` -> `Prime_Iterator_Object`
+- [ ] `prime_iterator_object` -> `Prime_Iterator_Object`
 - [x] `prime_memfree` -> `Prime_Memfree`
-- [x] `prime_omega` -> `Prime_Omega`
+- [ ] `prime_omega` -> `Prime_Omega`
 - [x] `prime_power_count` -> `Prime_Power_Count`
 - [x] `prime_power_count_approx` -> `Prime_Power_Count_Approx`
 - [x] `prime_power_count_lower` -> `Prime_Power_Count_Lower`
@@ -320,9 +320,9 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `prime_precalc` -> `Prime_Precalc`
 - [x] `primes` -> `Primes`
 - [x] `prime_set_config` -> `Prime_Set_Config`
-- [x] `prime_signature` -> `Prime_Signature`
+- [ ] `prime_signature` -> `Prime_Signature`
 - [x] `primorial` -> `Primorial`
-- [x] `print_primes` -> `Print_Primes`
+- [ ] `print_primes` -> `Print_Primes`
 - [x] `qnr` -> `Qnr`
 - [x] `ramanujan_prime_count` -> `Ramanujan_Prime_Count`
 - [x] `ramanujan_prime_count_approx` -> `Ramanujan_Prime_Count_Approx`
@@ -331,9 +331,9 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `ramanujan_primes` -> `Ramanujan_Primes`
 - [x] `ramanujan_sum` -> `Ramanujan_Sum`
 - [x] `ramanujan_tau` -> `Ramanujan_Tau`
-- [x] `rand` -> `Rand`
+- [ ] `rand` -> `Rand`
 - [x] `random_bytes` -> `Random_Bytes`
-- [x] `random_factored_integer` -> `Random_Factored_Integer`
+- [ ] `random_factored_integer` -> `Random_Factored_Integer`
 - [x] `random_maurer_prime` -> `Random_Maurer_Prime`
 - [x] `random_maurer_prime_with_cert` -> `Random_Maurer_Prime_With_Cert`
 - [x] `random_nbit_prime` -> `Random_Nbit_Prime`
@@ -345,9 +345,9 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `random_semiprime` -> `Random_Semiprime`
 - [x] `random_shawe_taylor_prime` -> `Random_Shawe_Taylor_Prime`
 - [x] `random_shawe_taylor_prime_with_cert` -> `Random_Shawe_Taylor_Prime_With_Cert`
-- [x] `random_strong_prime` -> `Random_Strong_Prime`
+- [ ] `random_strong_prime` -> `Random_Strong_Prime`
 - [x] `random_unrestricted_semiprime` -> `Random_Unrestricted_Semiprime`
-- [x] `randperm` -> `Randperm`
+- [ ] `randperm` -> `Randperm`
 - [x] `rashiftint` -> `Rashiftint`
 - [x] `remove_factors` -> `Remove_Factors`
 - [x] `remove_factors_exp` -> `Remove_Factors_Exp`
@@ -362,7 +362,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `semiprime_count` -> `Semiprime_Count`
 - [x] `semiprime_count_approx` -> `Semiprime_Count_Approx`
 - [x] `semi_primes` -> `Semi_Primes`
-- [x] `setbinop` -> `Setbinop`
+- [ ] `setbinop` -> `Setbinop`
 - [x] `setcontains` -> `Setcontains`
 - [x] `setcontainsany` -> `Setcontainsany`
 - [x] `setdelta` -> `Setdelta`
@@ -379,7 +379,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `setminus` -> `Setminus`
 - [x] `setremove` -> `Setremove`
 - [x] `setunion` -> `Setunion`
-- [x] `shuffle` -> `Shuffle`
+- [ ] `shuffle` -> `Shuffle`
 - [x] `sieve_prime_cluster` -> `Sieve_Prime_Cluster`
 - [x] `sieve_range` -> `Sieve_Range`
 - [x] `signint` -> `Signint`
@@ -390,7 +390,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `sqrtmod` -> `Sqrtmod`
 - [x] `squarefree_kernel` -> `Squarefree_Kernel`
 - [x] `squfof_factor` -> `Squfof_Factor`
-- [x] `srand` -> `Srand`
+- [ ] `srand` -> `Srand`
 - [x] `stern_brocot_n` -> `Stern_Brocot_N`
 - [x] `stirling` -> `Stirling`
 - [x] `sub1int` -> `Sub1int`
@@ -417,33 +417,33 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] `urandomm` -> `Urandomm`
 - [x] `urandomr` -> `Urandomr`
 - [x] `valuation` -> `Valuation`
-- [x] `vecall` -> `Vecall`
-- [x] `vecany` -> `Vecany`
+- [ ] `vecall` -> `Vecall`
+- [ ] `vecany` -> `Vecany`
 - [x] `vecequal` -> `Vecequal`
 - [x] `vecextract` -> `Vecextract`
-- [x] `vecfirst` -> `Vecfirst`
-- [x] `vecfirstidx` -> `Vecfirstidx`
+- [ ] `vecfirst` -> `Vecfirst`
+- [ ] `vecfirstidx` -> `Vecfirstidx`
 - [x] `vecfreq` -> `Vecfreq`
 - [x] `vecmax` -> `Vecmax`
 - [x] `vecmex` -> `Vecmex`
 - [x] `vecmin` -> `Vecmin`
-- [x] `vecnone` -> `Vecnone`
-- [x] `vecnotall` -> `Vecnotall`
-- [x] `vecpairwise` -> `Vecpairwise`
+- [ ] `vecnone` -> `Vecnone`
+- [ ] `vecnotall` -> `Vecnotall`
+- [ ] `vecpairwise` -> `Vecpairwise`
 - [x] `vecpmex` -> `Vecpmex`
 - [x] `vecprefixsum` -> `Vecprefixsum`
 - [x] `vecprod` -> `Vecprod`
-- [x] `vecreduce` -> `Vecreduce`
+- [ ] `vecreduce` -> `Vecreduce`
 - [x] `vecrsort` -> `Vecrsort`
 - [x] `vecrsorti` -> `Vecrsorti`
-- [x] `vecsample` -> `Vecsample`
+- [ ] `vecsample` -> `Vecsample`
 - [x] `vecsingleton` -> `Vecsingleton`
-- [x] `vecslide` -> `Vecslide`
+- [ ] `vecslide` -> `Vecslide`
 - [x] `vecsort` -> `Vecsort`
 - [x] `vecsorti` -> `Vecsorti`
 - [x] `vecsum` -> `Vecsum`
 - [x] `vecuniq` -> `Vecuniq`
-- [x] `vecwindow` -> `Vecwindow`
+- [ ] `vecwindow` -> `Vecwindow`
 - [x] `verify_prime` -> `Verify_Prime`
 - [x] `znlog` -> `Znlog`
 - [x] `znorder` -> `Znorder`
