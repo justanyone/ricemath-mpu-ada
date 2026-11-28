@@ -89,7 +89,7 @@ class ExecutionTests(unittest.TestCase):
     def attempt(self, run=None, clock=lambda: 0):
         try:
             return mutate.attempt(self.root, self.body, self.original,
-                                  self.swap, ["Compat_int", "Prop_int"],
+                                  self.swap, ["Compat_Int", "Prop_Int"],
                                   run or self.fake_run, clock)
         finally:
             self.assertEqual(self.body.read_bytes(), self.original)
@@ -104,9 +104,9 @@ class ExecutionTests(unittest.TestCase):
             ["nice", "-n", "10", "alr", "-n", "build", "--development"],
             ["nice", "-n", "10", "alr", "-n", "build"],
             ["nice", "-n", "10", str(self.root / "tests/bin/test_runner"),
-             "Compat_int"],
+             "Compat_Int"],
             ["nice", "-n", "10", str(self.root / "tests/bin/test_runner"),
-             "Prop_int"]])
+             "Prop_Int"]])
         self.assertEqual([c[1] for c in self.calls],
                          [self.root] + [self.root / "tests"] * 3)
 
@@ -183,11 +183,11 @@ class ExecutionTests(unittest.TestCase):
 
     def test_resolution_and_invalid_units(self):
         self.assertEqual(mutate.resolve_unit(self.root, "MATH_PRIME_UTIL.Int"),
-                         (self.body, ["Compat_int", "Prop_int"]))
+                         (self.body, ["Compat_Int", "Prop_Int"]))
         child = self.body.with_name("math_prime_util-int-wide.adb")
         child.touch()
         self.assertEqual(mutate.resolve_unit(self.root, "Math_Prime_Util.Int.Wide"),
-                         (child, ["Compat_int", "Prop_int"]))
+                         (child, ["Compat_Int", "Prop_Int"]))
         for unit in ("../int", "/int", "Int", "Math_Prime_Util.Missing",
                      "Math_Prime_Util.Int_", "Math_Prime_Util.Int__X"):
             with self.subTest(unit=unit), self.assertRaises(ValueError):

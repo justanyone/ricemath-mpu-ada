@@ -78,7 +78,7 @@ def resolve_unit(root, unit):
                "intmont": "int"}
     while parts:
         family = aliases.get("_".join(parts), "_".join(parts))
-        suites = [prefix + "_" + family for prefix in ("Compat", "Prop")
+        suites = [prefix + "_" + family.title() for prefix in ("Compat", "Prop")
                   if (root / "tests" / "src" /
                       (prefix.lower() + "_" + family + ".adb")).is_file()]
         if suites:
