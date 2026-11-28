@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Real_Time;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -186,16 +187,27 @@ package body Compat_Range_Helpers is
       end loop;
    end Contracts;
 
+   procedure All_Helpers (T : in out Test_Case'Class) is
+      use type Ada.Real_Time.Time;
+      Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
+      Elapsed : Duration;
+   begin
+      Fixtures (T);
+      Farey_Members (T);
+      Roots (T);
+      Ranges (T);
+      Contracts (T);
+      Elapsed := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - Start);
+      Ada.Text_IO.Put_Line ("range helpers seconds=" & Elapsed'Image);
+      Assert (Elapsed < 60.0, "helper unit must run in under 60 seconds");
+   end All_Helpers;
+
    overriding function Name (T : Helper_Case) return AUnit.Message_String is
      (AUnit.Format ("Compat_Range_Helpers"));
 
    overriding procedure Register_Tests (T : in out Helper_Case) is
    begin
-      Registration.Register_Routine (T, Contracts'Access, "contracts");
-      Registration.Register_Routine (T, Fixtures'Access, "farey_len");
-      Registration.Register_Routine (T, Farey_Members'Access, "farey_nth");
-      Registration.Register_Routine (T, Roots'Access, "exact roots");
-      Registration.Register_Routine (T, Ranges'Access, "range boundaries");
+      Registration.Register_Routine (T, All_Helpers'Access, "all helpers");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

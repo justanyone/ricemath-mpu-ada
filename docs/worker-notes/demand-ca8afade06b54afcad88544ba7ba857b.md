@@ -16,3 +16,4 @@ New test compilation succeeded; removed its redundant Fraction use clause and wr
 Linking exposed container temporary reference symbols in direct iteration over returned vectors; now bind each returned vector before iteration.
 Container reference linking required explicit Element access in tests; replaced implicit indexing and iteration with the existing replay style.
 Corrected test build passed without warnings in the new unit; farey_len replay reports 31 rows and zero skips. Full suite and gate running.
+Both library profiles and tests build passed in the gate. Added a monotonic-clock assertion that the complete new helper unit finishes under 60 seconds.
