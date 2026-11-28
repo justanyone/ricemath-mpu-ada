@@ -6,6 +6,8 @@ with AUnit.Run;
 with AUnit.Test_Filters;
 with All_Suites;
 
+--  Run all tests, or the AUnit name prefix in the first argument.
+--  Report failed assertions and errors through the process exit status.
 procedure Test_Runner is
    use type AUnit.Status;
    function Run is new AUnit.Run.Test_Runner_With_Status (All_Suites.Suite);
