@@ -1200,7 +1200,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end if;
       declare
          F : Factor_Table;
-         Divs : array (1 .. 40_000) of U64;
+         Divs : array (1 .. 110_000) of U64;  --  d(n) <= 103_680 below 2**63
          Nd, Cur, Pw : U64;
       begin
          Factorize (B2, F);
@@ -1226,7 +1226,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       return H;
    end Count_Class_Div;
 
-   function Hclassno (N : U64) return Optional_U64
+   --  12 * H(N) for 1 <= N < 2**63 (util.c: hclassno), exact in U128.
+   function Hurwitz_Times_12 (N : U64) return U128
      with SPARK_Mode => Off
    is
       Nmod4 : constant U64 := N mod 4;
@@ -1235,12 +1236,10 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       F : Factor_Table;
       Ndiv : U64 := 1;
    begin
-      if N = 0 then
-         return (Defined => False);
-      elsif Nmod4 = 1 or else Nmod4 = 2 then
-         return (True, 0);
+      if Nmod4 = 1 or else Nmod4 = 2 then
+         return 0;
       elsif N = 3 then
-         return (True, 4);
+         return 4;
       end if;
       B := N and 1;
       B2 := (N + 1) / 4;
@@ -1264,10 +1263,34 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end loop;
       Corr := (if B2 * 3 = N then 4
                elsif Square = 1 and then N mod 2 = 0 then 6 else 0);
-      if H > (U64'Last - Corr) / 12 then
+      return 12 * U128 (H) + U128 (Corr);
+   end Hurwitz_Times_12;
+   function Hclassno (N : U64) return Optional_U64
+     with SPARK_Mode => Off
+   is
+      R : U128;
+   begin
+      if N = 0 then
          return (Defined => False);
       end if;
-      return (True, 12 * H + Corr);
+      R := Hurwitz_Times_12 (N);
+      if R > U128 (U64'Last) then
+         return (Defined => False);
+      end if;
+      return (True, U64 (R));
    end Hclassno;
+   function Hclassno_Wide (N : Math_Prime_Util.Int.I128)
+     return Math_Prime_Util.Int.Optional_I128
+     with SPARK_Mode => Off
+   is
+   begin
+      if N < 0 then
+         return (True, 0);
+      elsif N = 0 then
+         return (True, -1);
+      end if;
+      return (True, Math_Prime_Util.Int.I128
+                      (Hurwitz_Times_12 (U64 (N))));
+   end Hclassno_Wide;
 
 end Math_Prime_Util.Combinat;
