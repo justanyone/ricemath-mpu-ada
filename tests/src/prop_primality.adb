@@ -21,6 +21,7 @@ package body Prop_Primality is
    end Name;
    procedure Laws (T : in out Test_Case'Class);
    procedure Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N, A, D : U64;
       Prime : Boolean;
@@ -75,6 +76,7 @@ package body Prop_Primality is
    end Laws;
    procedure Boundaries (T : in out Test_Case'Class);
    procedure Boundaries (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Edges : constant array (Positive range <>) of U64 :=
         (0, 1, 2, 2 ** 32 - 1, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63 + 1, U64'Last);
@@ -107,6 +109,7 @@ package body Prop_Primality is
 
    procedure Concurrent (T : in out Test_Case'Class);
    procedure Concurrent (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       task type Worker is
          entry Result (Passed : out Boolean);
       end Worker;

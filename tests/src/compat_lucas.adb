@@ -109,54 +109,63 @@ package body Compat_Lucas is
 
    procedure Test_Lucasu (T : in out Test_Case'Class);
    procedure Test_Lucasu (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucasu");
    end Test_Lucasu;
 
    procedure Test_Lucasv (T : in out Test_Case'Class);
    procedure Test_Lucasv (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucasv");
    end Test_Lucasv;
 
    procedure Test_Lucasuv (T : in out Test_Case'Class);
    procedure Test_Lucasuv (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucasuv");
    end Test_Lucasuv;
 
    procedure Test_Lucasumod (T : in out Test_Case'Class);
    procedure Test_Lucasumod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucasumod");
    end Test_Lucasumod;
 
    procedure Test_Lucasvmod (T : in out Test_Case'Class);
    procedure Test_Lucasvmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucasvmod");
    end Test_Lucasvmod;
 
    procedure Test_Lucasuvmod (T : in out Test_Case'Class);
    procedure Test_Lucasuvmod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucasuvmod");
    end Test_Lucasuvmod;
 
    procedure Test_Lucas_Sequence (T : in out Test_Case'Class);
    procedure Test_Lucas_Sequence (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucas_sequence");
    end Test_Lucas_Sequence;
 
    procedure Test_Fibonacci (T : in out Test_Case'Class);
    procedure Test_Fibonacci (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fibonacci");
    end Test_Fibonacci;
 
    procedure Test_Lucas_Number (T : in out Test_Case'Class);
    procedure Test_Lucas_Number (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lucas_number");
    end Test_Lucas_Number;

@@ -346,154 +346,190 @@ package body Compat_Vec is
    end Name;
 
    procedure Test_Vecsum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecsum");
    end Test_Vecsum;
    procedure Test_Vecprod (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecprod");
    end Test_Vecprod;
    procedure Test_Vecmin (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecmin");
    end Test_Vecmin;
    procedure Test_Vecmax (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecmax");
    end Test_Vecmax;
    procedure Test_Vecprefixsum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecprefixsum");
    end Test_Vecprefixsum;
    procedure Test_Vecuniq (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecuniq");
    end Test_Vecuniq;
    procedure Test_Vecsingleton (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecsingleton");
    end Test_Vecsingleton;
    procedure Test_Vecfreq (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecfreq");
    end Test_Vecfreq;
    procedure Test_Vecsort (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecsort");
    end Test_Vecsort;
    procedure Test_Vecrsort (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecrsort");
    end Test_Vecrsort;
    procedure Test_Vecsorti (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecsorti");
    end Test_Vecsorti;
    procedure Test_Vecrsorti (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecrsorti");
    end Test_Vecrsorti;
    procedure Test_Vecmex (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecmex");
    end Test_Vecmex;
    procedure Test_Vecpmex (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecpmex");
    end Test_Vecpmex;
    procedure Test_Toset (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("toset");
    end Test_Toset;
    procedure Test_Is_Sidon_Set (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_sidon_set");
    end Test_Is_Sidon_Set;
    procedure Test_Is_Sumfree_Set (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_sumfree_set");
    end Test_Is_Sumfree_Set;
    procedure Test_Sumset (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sumset");
    end Test_Sumset;
    procedure Test_Vecequal (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecequal");
    end Test_Vecequal;
    procedure Test_Vecextract (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("vecextract");
       Replay ("vecextract_idx");
    end Test_Vecextract;
    procedure Test_Setunion (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setunion");
    end Test_Setunion;
    procedure Test_Setintersect (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setintersect");
    end Test_Setintersect;
    procedure Test_Setminus (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setminus");
    end Test_Setminus;
    procedure Test_Setdelta (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setdelta");
    end Test_Setdelta;
    procedure Test_Setinsert (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setinsert");
       Replay ("setinsert_n");
       Replay ("setinsert_set");
    end Test_Setinsert;
    procedure Test_Setremove (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setremove");
       Replay ("setremove_n");
       Replay ("setremove_set");
    end Test_Setremove;
    procedure Test_Setinvert (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setinvert");
       Replay ("setinvert_n");
       Replay ("setinvert_set");
    end Test_Setinvert;
    procedure Test_Setcontains (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setcontains");
    end Test_Setcontains;
    procedure Test_Setcontainsany (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("setcontainsany");
    end Test_Setcontainsany;
    procedure Test_Set_Is_Disjoint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_disjoint");
    end Test_Set_Is_Disjoint;
    procedure Test_Set_Is_Equal (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_equal");
    end Test_Set_Is_Equal;
    procedure Test_Set_Is_Subset (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_subset");
    end Test_Set_Is_Subset;
    procedure Test_Set_Is_Proper_Subset (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_proper_subset");
    end Test_Set_Is_Proper_Subset;
    procedure Test_Set_Is_Superset (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_superset");
    end Test_Set_Is_Superset;
    procedure Test_Set_Is_Proper_Superset (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_proper_superset");
    end Test_Set_Is_Proper_Superset;
    procedure Test_Set_Is_Proper_Intersection
      (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("set_is_proper_intersection");
    end Test_Set_Is_Proper_Intersection;
@@ -526,6 +562,7 @@ package body Compat_Vec is
    end Over_Six;
 
    procedure Test_Vecany (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       function Check is new Vecany (Is_One);
    begin
       --  reference/mpu/t/26-vec.t:380
@@ -540,6 +577,7 @@ package body Compat_Vec is
    end Test_Vecany;
 
    procedure Test_Vecall (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       function Check is new Vecall (Is_One);
    begin
       --  reference/mpu/t/26-vec.t:384
@@ -554,6 +592,7 @@ package body Compat_Vec is
    end Test_Vecall;
 
    procedure Test_Vecnotall (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       function Check is new Vecnotall (Is_One);
    begin
       --  reference/mpu/t/26-vec.t:388
@@ -568,6 +607,7 @@ package body Compat_Vec is
    end Test_Vecnotall;
 
    procedure Test_Vecnone (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       function Check is new Vecnone (Is_One);
    begin
       --  reference/mpu/t/26-vec.t:392
@@ -582,6 +622,7 @@ package body Compat_Vec is
    end Test_Vecnone;
 
    procedure Test_Vecfirst (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       procedure First_Nine is new Vecfirst (Is_Nine);
       procedure First_Large is new Vecfirst (Over_Six);
       Value : BI.Big_Integer;
@@ -603,6 +644,7 @@ package body Compat_Vec is
    end Test_Vecfirst;
 
    procedure Test_Vecfirstidx (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       function First_Nine is new Vecfirstidx (Is_Nine);
       function First_Large is new Vecfirstidx (Over_Six);
    begin
@@ -622,6 +664,7 @@ package body Compat_Vec is
    end Test_Vecfirstidx;
 
    procedure Predicate_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       use type Math_Prime_Util.U64;
       Seed : Math_Prime_Util.U64 := 20_261_123;
       Target : BI.Big_Integer := BI.To_Big_Integer (0);
@@ -683,6 +726,7 @@ package body Compat_Vec is
    end Predicate_Laws;
 
    procedure Predicate_Order (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Calls : Natural := 0;
       function Matches (Value : BI.Big_Integer) return Boolean is
       begin
@@ -874,6 +918,7 @@ package body Compat_Vec is
       Assert (Got = Expected, Source);
    end Equal;
    procedure Check_Reduce (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Boundaries : constant Value_Array := [0, 1, 2, 2 ** 32 - 1, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63 + 1, U64'Last];
       Calls : Natural := 0;
@@ -900,6 +945,7 @@ package body Compat_Vec is
       end loop;
    end Check_Reduce;
    procedure Check_Slide (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Input : constant Value_Array := [1, 2, 3, 4, 5];
       Got : Value_Array := Slide (Input);
    begin
@@ -913,6 +959,7 @@ package body Compat_Vec is
       Equal (Slide (Value_Array'(7 => 1, 8 => 2)), [3], "non-one lower bound");
    end Check_Slide;
    procedure Check_Pairs (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Input : constant Value_Array := [1, 2, 3];
       Got : Value_Array := Pairs (Input, [10, 20, 30]);
    begin
@@ -931,6 +978,7 @@ package body Compat_Vec is
       Equal (Pairs (Input, []), [], "empty right");
    end Check_Pairs;
    procedure Check_Windows (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Input : constant Value_Array := [1, 2, 3, 4];
       Got : Value_Array := Sums (1, 2, Input);
    begin
@@ -964,6 +1012,7 @@ package body Compat_Vec is
              "window non-one bound");
    end Check_Windows;
    procedure Check_Set (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       B : aliased constant Value_Array := [3, 5, 7];
       C : aliased constant Value_Array := [5, 7, 9];
       Exponents : aliased constant Value_Array := [2, 3, 5];
@@ -1038,6 +1087,7 @@ package body Compat_Vec is
    --  1296, 1314, 1332, 1350, 1368, 1386, 1404, 1436.
    --  1454, 1472, 1490, 1508, 1526, 1544, 1562, 1580.
    procedure Check_Fixtures (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.For_Function
           (Fixture_Support.Load ("bigint_sets"), "setbinop");
