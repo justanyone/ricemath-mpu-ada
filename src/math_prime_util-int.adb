@@ -278,18 +278,11 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    end Is_Square_Root;
 
    function Is_Power_Root (N, K : U64) return Optional_U64 is
+      Exponent : constant U64 := Is_Power_Exp (N);
    begin
-      if N <= 1 or else K = 1 then
-         return (True, N);
-      end if;
-      declare
-         Exponent : constant U64 := Is_Power_Exp (N);
-      begin
-         if Exponent = 0 or else Exponent mod K /= 0 then
-            return (Defined => False);
-         end if;
-      end;
-      return (True, Rootint (N, K));
+      return (if N <= 1 or else K = 1 then (True, N)
+              elsif Exponent /= 0 and then Exponent mod K = 0 then
+                (True, Rootint (N, K)) else (Defined => False));
    end Is_Power_Root;
 
    function Crootint (N, K : U64) return U64 is

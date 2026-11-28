@@ -68,25 +68,12 @@ package body Math_Prime_Util.Arith is
       end loop;
       for I in 0 .. Count - 1 loop
          if Remaining (I) > 1 then
-            declare
-               F : constant Factor.Factor_List :=
-                 Factor.Factor (Remaining (I));
-               Last : U64 := 0;
-            begin
-               for K in 1 .. F.Count loop
-                  if F.Value (K) /= Last then
-                     if Phi then
-                        Totients (I) := Totients (I) / F.Value (K)
-                          * (F.Value (K) - 1);
-                     else
-                        Mu (I) := -Mu (I);
-                     end if;
-                  elsif not Phi then
-                     Mu (I) := 0;
-                  end if;
-                  Last := F.Value (K);
-               end loop;
-            end;
+            if Phi then
+               Totients (I) := Totients (I) / Remaining (I)
+                 * Euler_Phi (I128 (Remaining (I)));
+            else
+               Mu (I) := Mu (I) * Moebius (I128 (Remaining (I)));
+            end if;
          end if;
       end loop;
    end Range_Values;

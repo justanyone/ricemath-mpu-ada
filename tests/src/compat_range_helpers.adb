@@ -27,13 +27,49 @@ package body Compat_Range_Helpers is
    overriding function Name (T : Helper_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Helper_Case);
 
-   procedure Fixtures (T : in out Test_Case'Class) is
+   procedure Check_Roots (N : U64) is
+      R, Power : Optional_U64;
+      Root : U64;
+   begin
+      R := Is_Square_Root (N);
+      Root := Sqrtint (N);
+      Assert (R.Defined = (Root * Root = N), "square root defined");
+      if R.Defined then
+         Assert (R.Value = Root, "square root value");
+      end if;
+      for K in U64 range 1 .. 8 loop
+         Root := Rootint (N, K);
+         Power := Powint (Root, K);
+         R := Is_Power_Root (N, K);
+         Assert (R.Defined = (Power.Defined and then Power.Value = N),
+                 "power root defined N" & N'Image & " K" & K'Image);
+         if R.Defined then
+            Assert (R.Value = Root, "power root value");
+         end if;
+      end loop;
+   end Check_Roots;
+
+   procedure All_Helpers (T : in out Test_Case'Class) is
+      use Math_Prime_Util.Arith;
+      use type Ada.Real_Time.Time;
+      Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
       Rows : constant Case_Vectors.Vector :=
         For_Function (Load ("rational"), "farey_len");
       Count : Natural := 0;
       N, Expected : U64;
       R : Optional_U64;
+      F : Fraction;
+      Phi : U64_Vectors.Vector;
+      Mu : Sign_Vectors.Vector;
       Raised : Boolean;
+      Inputs : constant array (Positive range <>) of U64 :=
+        [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
+         2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1,
+         (2 ** 32 - 1) ** 2 - 1, (2 ** 32 - 1) ** 2,
+         (2 ** 32 - 1) ** 2 + 1, U64'Last];
+      Range_Inputs : constant array (Positive range <>) of U64 :=
+        [0, 1, 2, 2 ** 32 - 1, 2 ** 63 - 1, U64'Last - 20];
+      Elapsed : Duration;
    begin
       Assert (T.Name /= null, "named helper case");
       for C of Rows loop
@@ -61,11 +97,6 @@ package body Compat_Range_Helpers is
         ("replay compat_range_helpers replayed=" &
          Ada.Strings.Fixed.Trim (Count'Image, Ada.Strings.Both) &
          " skipped=0");
-   end Fixtures;
-
-   procedure Farey_Members (T : in out Test_Case'Class) is
-   begin
-      Assert (T.Name /= null, "named helper case");
       for N in 1 .. 60 loop
          declare
             Values : constant Fraction_Array := Farey (N);
@@ -84,38 +115,6 @@ package body Compat_Range_Helpers is
               "maximum order zero index");
       Assert (Farey_Nth (1_000_000, 1) = (1, 1_000_000, True),
               "maximum order first positive member");
-   end Farey_Members;
-
-   procedure Check_Roots (N : U64) is
-      R, Power : Optional_U64;
-      Root : U64;
-   begin
-      R := Is_Square_Root (N);
-      Root := Sqrtint (N);
-      Assert (R.Defined = (Root * Root = N), "square root defined");
-      if R.Defined then
-         Assert (R.Value = Root, "square root value");
-      end if;
-      for K in U64 range 1 .. 8 loop
-         Root := Rootint (N, K);
-         Power := Powint (Root, K);
-         R := Is_Power_Root (N, K);
-         Assert (R.Defined = (Power.Defined and then Power.Value = N),
-                 "power root defined N" & N'Image & " K" & K'Image);
-         if R.Defined then
-            Assert (R.Value = Root, "power root value");
-         end if;
-      end loop;
-   end Check_Roots;
-
-   procedure Roots (T : in out Test_Case'Class) is
-      Inputs : constant array (Positive range <>) of U64 :=
-        [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
-         2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1,
-         (2 ** 32 - 1) ** 2 - 1, (2 ** 32 - 1) ** 2,
-         (2 ** 32 - 1) ** 2 + 1, U64'Last];
-   begin
-      Assert (T.Name /= null, "named helper case");
       for N in U64 range 0 .. 5000 loop
          Check_Roots (N);
       end loop;
@@ -127,15 +126,7 @@ package body Compat_Range_Helpers is
       Assert (not Is_Power_Root (2, U64'Last).Defined, "huge power");
       Assert (Is_Power_Root (2 ** 63, 63).Value = 2, "largest exponent");
       Assert (not Is_Power_Root (2 ** 63, 64).Defined, "exponent limit");
-   end Roots;
-
-   procedure Ranges (T : in out Test_Case'Class) is
-      use Math_Prime_Util.Arith;
-      Inputs : constant array (Positive range <>) of U64 :=
-        [0, 1, 2, 2 ** 32 - 1, 2 ** 63 - 1, U64'Last - 20];
-   begin
-      Assert (T.Name /= null, "named helper case");
-      for Low of Inputs loop
+      for Low of Range_Inputs loop
          declare
             Phi : constant U64_Vectors.Vector :=
               Euler_Phi_Range (Low, Low + 20);
@@ -154,16 +145,6 @@ package body Compat_Range_Helpers is
             end loop;
          end;
       end loop;
-   end Ranges;
-
-   procedure Contracts (T : in out Test_Case'Class) is
-      Raised : Boolean;
-      R : Optional_U64;
-      F : Fraction;
-      Phi : Math_Prime_Util.Arith.U64_Vectors.Vector;
-      Mu : Math_Prime_Util.Arith.Sign_Vectors.Vector;
-   begin
-      Assert (T.Name /= null, "named helper case");
       for I in 1 .. 6 loop
          Raised := False;
          begin
@@ -185,18 +166,6 @@ package body Compat_Range_Helpers is
                  R.Defined'Image & F.Defined'Image &
                  Phi.Length'Image & Mu.Length'Image);
       end loop;
-   end Contracts;
-
-   procedure All_Helpers (T : in out Test_Case'Class) is
-      use type Ada.Real_Time.Time;
-      Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
-      Elapsed : Duration;
-   begin
-      Fixtures (T);
-      Farey_Members (T);
-      Roots (T);
-      Ranges (T);
-      Contracts (T);
       Elapsed := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - Start);
       Ada.Text_IO.Put_Line ("range helpers seconds=" & Elapsed'Image);
       Assert (Elapsed < 60.0, "helper unit must run in under 60 seconds");

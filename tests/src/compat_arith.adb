@@ -64,11 +64,11 @@ package body Compat_Arith is
                   if Values.Is_Empty then
                      Actual := To_Unbounded_String ("undef");
                   else
-                     for I in Values.First_Index .. Values.Last_Index loop
+                     for Value of Values loop
                         if I > Values.First_Index then
                            Append (Actual, " ");
                         end if;
-                        Append (Actual, Image (Values.Element (I)));
+                        Append (Actual, Image (Value));
                      end loop;
                   end if;
                end;
@@ -135,11 +135,11 @@ package body Compat_Arith is
                      Values : constant U64_Vectors.Vector :=
                        Euler_Phi_Range (U64 (A), U64 (B));
                   begin
-                     for I in Values.First_Index .. Values.Last_Index loop
+                     for Value of Values loop
                         if Length (Actual) > 0 then
                            Append (Actual, " ");
                         end if;
-                        Append (Actual, Image (Values.Element (I)));
+                        Append (Actual, Image (Value));
                      end loop;
                   end;
                else
@@ -147,11 +147,11 @@ package body Compat_Arith is
                      Values : constant Sign_Vectors.Vector :=
                        Moebius_Range (U64 (A), U64 (B));
                   begin
-                     for I in Values.First_Index .. Values.Last_Index loop
+                     for Value of Values loop
                         if Length (Actual) > 0 then
                            Append (Actual, " ");
                         end if;
-                        Append (Actual, Image (I128 (Values.Element (I))));
+                        Append (Actual, Image (I128 (Value)));
                      end loop;
                   end;
                end if;
