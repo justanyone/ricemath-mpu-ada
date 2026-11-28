@@ -510,6 +510,7 @@ package body Compat_Digits is
    end Name;
 
    procedure Test_Is_Odd (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       --  MPU stores these integer predicate rows in the combinat family.
       for C of For_Function (Load ("combinat"), "is_odd") loop
@@ -518,6 +519,7 @@ package body Compat_Digits is
    end Test_Is_Odd;
 
    procedure Test_Is_Even (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       --  MPU stores these integer predicate rows in the combinat family.
       for C of For_Function (Load ("combinat"), "is_even") loop
@@ -526,6 +528,7 @@ package body Compat_Digits is
    end Test_Is_Even;
 
    procedure Test_Is_Divisible (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       --  MPU stores these integer predicate rows in the combinat family.
       for C of For_Function (Load ("combinat"), "is_divisible") loop
@@ -534,6 +537,7 @@ package body Compat_Digits is
    end Test_Is_Divisible;
 
    procedure Test_Is_Congruent (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       --  MPU stores these integer predicate rows in the combinat family.
       for C of For_Function (Load ("combinat"), "is_congruent") loop
@@ -542,171 +546,205 @@ package body Compat_Digits is
    end Test_Is_Congruent;
 
    procedure Test_Absint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("absint");
    end Test_Absint;
 
    procedure Test_Negint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("negint");
    end Test_Negint;
 
    procedure Test_Signint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("signint");
    end Test_Signint;
 
    procedure Test_Add1int (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("add1int");
    end Test_Add1int;
 
    procedure Test_Sub1int (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sub1int");
    end Test_Sub1int;
 
    procedure Test_Cmpint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("cmpint");
    end Test_Cmpint;
 
    procedure Test_Addint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("addint");
    end Test_Addint;
 
    procedure Test_Subint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("subint");
    end Test_Subint;
 
    procedure Test_Mulint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("mulint");
    end Test_Mulint;
 
    procedure Test_Divint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("divint");
    end Test_Divint;
 
    procedure Test_Modint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("modint");
    end Test_Modint;
 
    procedure Test_Cdivint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("cdivint");
    end Test_Cdivint;
 
    procedure Test_Divrem (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("divrem");
    end Test_Divrem;
 
    procedure Test_Tdivrem (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("tdivrem");
    end Test_Tdivrem;
 
    procedure Test_Fdivrem (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fdivrem");
    end Test_Fdivrem;
 
    procedure Test_Cdivrem (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("cdivrem");
    end Test_Cdivrem;
 
    procedure Test_Muladdint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("muladdint");
    end Test_Muladdint;
 
    procedure Test_Mulsubint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("mulsubint");
    end Test_Mulsubint;
 
    procedure Test_Lshiftint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("lshiftint");
    end Test_Lshiftint;
 
    procedure Test_Rshiftint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("rshiftint");
    end Test_Rshiftint;
 
    procedure Test_Rashiftint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("rashiftint");
    end Test_Rashiftint;
 
    procedure Test_Toint (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("toint");
    end Test_Toint;
 
    procedure Test_Todigits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("todigits");
    end Test_Todigits;
 
    procedure Test_Todigitstring (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("todigitstring");
    end Test_Todigitstring;
 
    procedure Test_Fromdigits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fromdigits");
    end Test_Fromdigits;
 
    procedure Test_Sumdigits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("sumdigits");
    end Test_Sumdigits;
 
    procedure Test_Reverse_Digits (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("reverse_digits");
    end Test_Reverse_Digits;
 
    procedure Test_Is_Palindrome (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_palindrome");
    end Test_Is_Palindrome;
 
    procedure Test_Is_Harshad (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_harshad");
    end Test_Is_Harshad;
 
    procedure Test_Digital_Root (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("digital_root");
    end Test_Digital_Root;
 
    procedure Test_Mult_Digital_Root (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("mult_digital_root");
    end Test_Mult_Digital_Root;
 
    procedure Test_Hammingweight (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("hammingweight");
    end Test_Hammingweight;
 
    procedure Test_Tozeckendorf (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("tozeckendorf");
    end Test_Tozeckendorf;
 
    procedure Test_Fromzeckendorf (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fromzeckendorf");
    end Test_Fromzeckendorf;

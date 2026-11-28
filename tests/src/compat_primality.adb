@@ -180,112 +180,134 @@ package body Compat_Primality is
    end Replay;
    procedure Test_0 (T : in out Test_Case'Class);
    procedure Test_0 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_prime");
    end Test_0;
    procedure Test_1 (T : in out Test_Case'Class);
    procedure Test_1 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_prob_prime");
    end Test_1;
    procedure Test_2 (T : in out Test_Case'Class);
    procedure Test_2 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_bpsw_prime");
    end Test_2;
    procedure Test_3 (T : in out Test_Case'Class);
    procedure Test_3 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_pseudoprime");
    end Test_3;
    procedure Test_4 (T : in out Test_Case'Class);
    procedure Test_4 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_euler_pseudoprime");
    end Test_4;
    procedure Test_5 (T : in out Test_Case'Class);
    procedure Test_5 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_strong_pseudoprime");
    end Test_5;
    procedure Test_6 (T : in out Test_Case'Class);
    procedure Test_6 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_euler_plumb_pseudoprime");
    end Test_6;
    procedure Test_7 (T : in out Test_Case'Class);
    procedure Test_7 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_lucas_pseudoprime");
    end Test_7;
    procedure Test_8 (T : in out Test_Case'Class);
    procedure Test_8 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_strong_lucas_pseudoprime");
    end Test_8;
    procedure Test_9 (T : in out Test_Case'Class);
    procedure Test_9 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_extra_strong_lucas_pseudoprime");
    end Test_9;
    procedure Test_10 (T : in out Test_Case'Class);
    procedure Test_10 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_almost_extra_strong_lucas_pseudoprime");
    end Test_10;
    procedure Test_11 (T : in out Test_Case'Class);
    procedure Test_11 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_safe_prime");
    end Test_11;
    procedure Test_12 (T : in out Test_Case'Class);
    procedure Test_12 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_mersenne_prime");
    end Test_12;
    procedure Test_13 (T : in out Test_Case'Class);
    procedure Test_13 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_perrin_pseudoprime");
    end Test_13;
    procedure Test_14 (T : in out Test_Case'Class);
    procedure Test_14 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_frobenius_pseudoprime");
    end Test_14;
    procedure Test_15 (T : in out Test_Case'Class);
    procedure Test_15 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_frobenius_khashin_pseudoprime");
    end Test_15;
    procedure Test_16 (T : in out Test_Case'Class);
    procedure Test_16 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_frobenius_underwood_pseudoprime");
    end Test_16;
    procedure Test_17 (T : in out Test_Case'Class);
    procedure Test_17 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_catalan_pseudoprime");
    end Test_17;
    procedure Test_18 (T : in out Test_Case'Class);
    procedure Test_18 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_chen_prime");
    end Test_18;
    procedure Test_19 (T : in out Test_Case'Class);
    procedure Test_19 (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_delicate_prime");
    end Test_19;
    procedure Test_Proving (T : in out Test_Case'Class);
    procedure Test_Proving (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("is_aks_prime");
       Replay ("is_provable_prime");
    end Test_Proving;
    procedure Test_Certificates (T : in out Test_Case'Class);
    procedure Test_Certificates (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       use AUnit.Assertions;
       LF : constant Character := ASCII.LF;
       Header : constant String := "[MPU - Primality Certificate]" & LF &

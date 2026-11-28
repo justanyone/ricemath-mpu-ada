@@ -20,6 +20,7 @@ package body Prop_Families is
    end Name;
 
    procedure Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N, V : U64;
       Left, Right : Lucky_Vectors.Vector;
@@ -55,6 +56,7 @@ package body Prop_Families is
    end Laws;
 
    procedure Concurrent_Calls (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       task type Worker is
          entry Check (Success : out Boolean);
       end Worker;
@@ -82,6 +84,7 @@ package body Prop_Families is
    --  Given seeded intervals, when factor families are partitioned, then
    --  lists, counts and one-based selection agree independently.
    procedure Factor_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_123;
       High : U64;
       A, B : Family_Vectors.Vector;
@@ -146,6 +149,7 @@ package body Prop_Families is
       end;
    end Factor_Laws;
    procedure Twin_Semi_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       type U64_Array is array (Positive range <>) of U64;
       Seed : U64 := 20_261_123;
       N, P, Factors, Rest, D : U64;
@@ -251,6 +255,7 @@ package body Prop_Families is
 
    --  Given an empty prefix, listing must never treat the sentinel as prime.
    procedure Twin_Empty_Prefix (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       for High in U64 range 0 .. 2 loop
          AUnit.Assertions.Assert
@@ -265,6 +270,7 @@ package body Prop_Families is
 
    --  Given seeded small ranges, compare with independent trial division.
    procedure Power_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       type U64_Array is array (Positive range <>) of U64;
       Seed : U64 := 20_261_123;
       N, Rest, D, E, Part, Kernel, Powerful, Free : U64;
