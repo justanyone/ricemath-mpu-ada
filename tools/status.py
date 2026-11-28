@@ -2,6 +2,8 @@
 """Update STATUS.md function ticks from Ada declarations in src/.
 
 Run from any directory with ``python3 -I tools/status.py``.
+Use ``--output obj/STATUS.md`` to generate a build artifact without updating
+the tracked file; add ``--check`` to check that artifact without writing.
 """
 
 import argparse
@@ -88,13 +90,19 @@ def main(argv=None, status: Path = STATUS, source: Path = SOURCE) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true",
                         help="report stale ticks without changing STATUS.md")
+    parser.add_argument("--output", type=Path,
+                        help="generate or check this copy of STATUS.md")
     args = parser.parse_args(argv)
     try:
         if args.check:
-            _, changed = render(status, source)
+            _, changed = render(args.output if args.output is not None else status,
+                                source)
             if changed:
                 print("status: stale ticks: " + ", ".join(changed))
                 return 1
+        elif args.output is not None:
+            rendered, _ = render(status, source)
+            args.output.write_text(rendered, encoding="utf-8")
         else:
             regenerate(status, source)
     except (OSError, ValueError) as error:

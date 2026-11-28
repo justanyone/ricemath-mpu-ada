@@ -116,6 +116,37 @@ class StatusTests(unittest.TestCase):
         self.assertTrue(status.regenerate(self.status_file, self.source))
         self.assertFalse(status.regenerate(self.status_file, self.source))
 
+    def test_generated_output_preserves_source_and_checks_freshness(self):
+        (self.source / "demo.ads").write_text(
+            "package Demo is function Present return Boolean; end Demo;",
+            encoding="utf-8")
+        before = self.complete_list(
+            "## Functions\n- [ ] `present` -> `Present`\n")
+        self.status_file.write_text(before, encoding="utf-8")
+        output = self.root / "generated-status.md"
+        arguments = ["--output", str(output)]
+
+        self.assertEqual(status.main(arguments, self.status_file, self.source), 0)
+        self.assertEqual(output.read_text(encoding="utf-8"),
+                         before.replace("- [ ] `present`", "- [x] `present`"))
+        self.assertEqual(self.status_file.read_text(encoding="utf-8"), before)
+        self.assertEqual(status.main(arguments + ["--check"],
+                                     self.status_file, self.source), 0)
+        generated = output.read_bytes()
+        (self.source / "demo.ads").write_text("package Demo is end Demo;",
+                                              encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as diagnostics:
+            self.assertEqual(status.main(arguments + ["--check"],
+                                         self.status_file, self.source), 1)
+        self.assertIn("present", diagnostics.getvalue())
+        self.assertEqual(output.read_bytes(), generated)
+
+        self.status_file.write_text("damaged input\n", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(status.main(arguments, self.status_file,
+                                         self.source), 1)
+        self.assertEqual(output.read_bytes(), generated)
+
     def test_wrong_function_count_fails_without_writing(self):
         for count in (0, 427, 429):
             with self.subTest(count=count):

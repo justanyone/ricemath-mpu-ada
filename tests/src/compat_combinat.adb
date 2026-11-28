@@ -173,66 +173,79 @@ package body Compat_Combinat is
    end Replay;
 
    procedure Check_Factorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("factorial");
    end Check_Factorial;
 
    procedure Check_Subfactorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("subfactorial");
    end Check_Subfactorial;
 
    procedure Check_Multifactorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("multifactorial");
    end Check_Multifactorial;
 
    procedure Check_Binomial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("binomial");
    end Check_Binomial;
 
    procedure Check_Catalan_Number (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("catalan_number");
    end Check_Catalan_Number;
 
    procedure Check_Bell_Number (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("bell_number");
    end Check_Bell_Number;
 
    procedure Check_Primorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("primorial");
    end Check_Primorial;
 
    procedure Check_Pn_Primorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("pn_primorial");
    end Check_Pn_Primorial;
 
    procedure Check_Falling_Factorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("falling_factorial");
    end Check_Falling_Factorial;
 
    procedure Check_Rising_Factorial (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("rising_factorial");
    end Check_Rising_Factorial;
 
    procedure Check_Consecutive_Integer_Lcm (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("consecutive_integer_lcm");
    end Check_Consecutive_Integer_Lcm;
 
    procedure Check_Fubini (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("fubini");
    end Check_Fubini;
 
    procedure Check_Powersum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay ("powersum");
    end Check_Powersum;
@@ -302,31 +315,37 @@ package body Compat_Combinat is
    end Replay_Multi;
 
    procedure Check_Is_Happy (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Multi ("is_happy");
    end Check_Is_Happy;
 
    procedure Check_Is_Polygonal (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Multi ("is_polygonal");
    end Check_Is_Polygonal;
 
    procedure Check_Is_Pillai (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Multi ("is_pillai");
    end Check_Is_Pillai;
 
    procedure Check_Stirling (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Multi ("stirling");
    end Check_Stirling;
 
    procedure Check_Partitions (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Multi ("partitions");
    end Check_Partitions;
 
    procedure Check_Partitionsq (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
    begin
       Replay_Multi ("partitionsq");
    end Check_Partitionsq;
@@ -334,6 +353,7 @@ package body Compat_Combinat is
    --  Native subset only: rows with a negative or bigint K, or more than
    --  20 entries, are skipped.
    procedure Check_Numtoperm (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "numtoperm");
       N, K, V : U64;
@@ -367,6 +387,7 @@ package body Compat_Combinat is
    end Check_Numtoperm;
 
    procedure Check_Permtonum (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "permtonum");
       V, Expected : U64;
@@ -398,6 +419,7 @@ package body Compat_Combinat is
    end Check_Permtonum;
 
    procedure Check_Harmfrac (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "harmfrac");
       N : U64;
@@ -436,6 +458,7 @@ package body Compat_Combinat is
    --  Rows with N = 0 (undef: the C function clears its cache) are
    --  skipped; the port bounds N by Integer_Complexity_Limit.
    procedure Check_Integer_Complexity (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "integer_complexity");
       N, Expected : U64;
@@ -456,6 +479,7 @@ package body Compat_Combinat is
 
    --  Results past I128 numerators (B_60 and up) must be undefined.
    procedure Check_Bernfrac (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "bernfrac");
       N : U64;
@@ -493,6 +517,7 @@ package body Compat_Combinat is
    --  Rows with a table above 5 000 000 entries (smallest generator
    --  above that) and rows the C function rejects are skipped.
    procedure Check_Frobenius (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "frobenius_number");
       V : U64;
@@ -534,6 +559,7 @@ package body Compat_Combinat is
 
    --  Rows with a negative argument (error) are skipped.
    procedure Check_Is_Congruent_Number (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "is_congruent_number");
       N, Expected : U64;
@@ -555,6 +581,7 @@ package body Compat_Combinat is
    --  Negative arguments (result 0) are skipped; hclassno (0) is
    --  undefined here (MPU returns UV_MAX, the fixture shows -1).
    procedure Check_Hclassno (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("combinat"), "hclassno");
       N, Expected : U64;

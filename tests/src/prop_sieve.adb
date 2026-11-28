@@ -20,6 +20,7 @@ package body Prop_Sieve is
    end Name;
 
    procedure Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       Low, High, Sum : U64;
       Left, Right, Whole : Prime_Vectors.Vector;
@@ -60,6 +61,7 @@ package body Prop_Sieve is
    end Laws;
 
    procedure Boundaries (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Last_Prime : constant U64 := 18_446_744_073_709_551_557;
       V : Prime_Vectors.Vector;
       Rejected : Boolean := False;
@@ -91,6 +93,7 @@ package body Prop_Sieve is
    end Boundaries;
 
    procedure Concurrent_Cache (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       protected Results is
          procedure Fail;
          function Passed return Boolean;

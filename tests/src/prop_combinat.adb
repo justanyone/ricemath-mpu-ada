@@ -16,6 +16,7 @@ package body Prop_Combinat is
    overriding procedure Register_Tests (T : in out Combinat_Case);
 
    procedure Check_Laws (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
       N, K : U64;
       Edges : constant array (Positive range 1 .. 8) of U64 :=

@@ -22,7 +22,10 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
 - Gate: `tools/gate.sh` must be green before a head is ready. It runs, in order:
   `build-development` (`alr -n build --development`), `build-release` (`alr -n build --release`),
   `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tests/bin/test_runner`, with verdict checks),
-  `status-tests` (`python3 -I tools/test_status.py`), and `status-check` (`python3 -I tools/status.py --check`).
+  `status-tests` (`python3 -I tools/test_status.py`), `status-generate`
+  (`python3 -I tools/status.py --output obj/STATUS.md`), and `status-check`
+  (`python3 -I tools/status.py --output obj/STATUS.md --check`). The gate checks a build copy;
+  the factory regenerates the tracked `STATUS.md` after merge.
   Python steps set `PYTHONDONTWRITEBYTECODE=1`. Formatter and gnatcheck steps are not available offline on
   this host (see PLAN.md section 7). Keep `tools/gate.sh` and `.github/workflows/ci.yml` in step:
   same steps, same switches; CI invokes the gate directly.
