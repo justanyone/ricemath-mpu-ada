@@ -51,7 +51,8 @@ executes to construct its inputs. It is intended for bounded checks together
 with `--smoke`.
 
 For acceptance tests, build the release benchmark, make MPU 0.75 XS available
-on PERL5LIB, install `tests/requirements.txt` in your Python environment, then run:
+on PERL5LIB, install `tests/requirements.txt` in your Python environment with
+pytest 8 (pytest-bdd 8.1 is incompatible with pytest 9.2), then run:
 
 ```
 nice -n 10 python3 -m pytest -p no:cacheprovider tests/test_bdd_benchmark_build.py tests/test_bdd_benchmark_contract.py tests/test_bdd_benchmark_comparison.py
