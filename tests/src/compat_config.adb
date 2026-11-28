@@ -3,7 +3,7 @@ with Ada.Tags;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 with AUnit.Assertions;
-with AUnit.Test_Cases;
+with AUnit.Simple_Test_Cases;
 with Fixture_Support;
 with Ada.Characters.Handling;
 with Math_Prime_Util.Config;
@@ -11,13 +11,12 @@ with Ada.Strings;
 with Ada.Strings.Fixed;
 
 package body Compat_Config is
-   use AUnit.Test_Cases;
+   use AUnit.Simple_Test_Cases;
    use Fixture_Support;
    use Ada.Strings.Unbounded;
    type Fixture_Case is new Test_Case with null record;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Fixture_Case);
-   procedure Replay (T : in out Test_Case'Class) is
+   overriding procedure Run_Test (T : in out Fixture_Case) is
       use Math_Prime_Util.Config;
       Saved : constant Config_Record := Prime_Get_Config;
       Count : Natural := 0;
@@ -70,20 +69,14 @@ package body Compat_Config is
       Prime_Set_Config ("rh", (if Saved.Assume_RH then "1" else "0"));
       Ada.Text_IO.Put_Line ("replay compat_config replayed=23 skipped=0");
       AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
-   end Replay;
+   end Run_Test;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
-     (AUnit.Format (Ada.Tags.Expanded_Name (Test_Case'Class (T)'Tag)));
-   overriding procedure Register_Tests (T : in out Fixture_Case) is
-   begin
-      Registration.Register_Routine (T, Replay'Access, "fixtures");
-   end Register_Tests;
+     (AUnit.Format (Ada.Tags.Expanded_Name (Fixture_Case'Class (T)'Tag)));
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      type Case_Access is access all Fixture_Case;
-      Item : constant Case_Access := new Fixture_Case;
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Item);
+      Result.Add_Test (new Fixture_Case);
       return Result;
    end Suite;
 end Compat_Config;

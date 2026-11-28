@@ -3,19 +3,18 @@ with Ada.Tags;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 with AUnit.Assertions;
-with AUnit.Test_Cases;
+with AUnit.Simple_Test_Cases;
 with Fixture_Support;
 with Math_Prime_Util.Families;
 with Math_Prime_Util.Int;
 
 package body Compat_Top_Lucky is
-   use AUnit.Test_Cases;
+   use AUnit.Simple_Test_Cases;
    use Fixture_Support;
    use Ada.Strings.Unbounded;
    type Fixture_Case is new Test_Case with null record;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String;
-   overriding procedure Register_Tests (T : in out Fixture_Case);
-   procedure Replay (T : in out Test_Case'Class) is
+   overriding procedure Run_Test (T : in out Fixture_Case) is
       use Math_Prime_Util;
       use type U64;
       use Math_Prime_Util.Families;
@@ -72,20 +71,14 @@ package body Compat_Top_Lucky is
       AUnit.Assertions.Assert
         (Count = 5 and then Count + Skipped = 10,
          "top lucky fixture accounting");
-   end Replay;
+   end Run_Test;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
-     (AUnit.Format (Ada.Tags.Expanded_Name (Test_Case'Class (T)'Tag)));
-   overriding procedure Register_Tests (T : in out Fixture_Case) is
-   begin
-      Registration.Register_Routine (T, Replay'Access, "fixtures");
-   end Register_Tests;
+     (AUnit.Format (Ada.Tags.Expanded_Name (Fixture_Case'Class (T)'Tag)));
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      type Case_Access is access all Fixture_Case;
-      Item : constant Case_Access := new Fixture_Case;
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Item);
+      Result.Add_Test (new Fixture_Case);
       return Result;
    end Suite;
 end Compat_Top_Lucky;
