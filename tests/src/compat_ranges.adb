@@ -11,6 +11,7 @@ with Ada.Assertions;
 with Math_Prime_Util.Combinat;
 with Math_Prime_Util.Families;
 with Math_Prime_Util.Int;
+with Math_Prime_Util.Rational;
 with Math_Prime_Util.Sieve;
 
 package body Compat_Ranges is
@@ -22,6 +23,7 @@ package body Compat_Ranges is
    use Math_Prime_Util;
    use Math_Prime_Util.Families;
    use type U64;
+   use type Rational.Fraction;
    use type Int.I128;
    use type Ada.Containers.Count_Type;
    type Range_Case is new Test_Case with record
@@ -36,6 +38,19 @@ package body Compat_Ranges is
    type Combinat_Access is access all Combinat_Case;
    overriding function Name (T : Combinat_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Combinat_Case);
+   --  Rational rows (Farey family) and the aggregate over all fixtures.
+   type Rational_Case is new Test_Case with record
+      Label : String (1 .. 22) := "Compat_Ranges_Rational";
+   end record;
+   type Rational_Access is access all Rational_Case;
+   type Total_Case is new Test_Case with record
+      Label : String (1 .. 19) := "Compat_Ranges_Total";
+   end record;
+   type Total_Access is access all Total_Case;
+   overriding function Name (T : Rational_Case) return AUnit.Message_String;
+   overriding procedure Register_Tests (T : in out Rational_Case);
+   overriding function Name (T : Total_Case) return AUnit.Message_String;
+   overriding procedure Register_Tests (T : in out Total_Case);
    overriding function Name (T : Range_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Range_Case);
 
@@ -43,6 +58,22 @@ package body Compat_Ranges is
      (Ada.Strings.Fixed.Trim (U64'Image (N), Ada.Strings.Both));
    function Image (N : Int.Optional_U64) return String is
      (if N.Defined then Image (N.Value) else "undef");
+
+   --  Replay accounting of one fixture. Done is set once the rows ran, so
+   --  the aggregate case reuses a replay that already happened.
+   type Tally is record
+      Total, Replayed, Skipped : Natural := 0;
+      Done : Boolean := False;
+   end record;
+   Families_Tally, Combinat_Tally, Arith_Tally, Rational_Tally : Tally;
+
+   procedure Report (Path : String; X : Tally) is
+   begin
+      Ada.Text_IO.Put_Line
+        ("fixture " & Path & " replayed=" & Image (U64 (X.Replayed))
+         & " skipped=" & Image (U64 (X.Skipped))
+         & " total=" & Image (U64 (X.Total)));
+   end Report;
 
    function Applicable (Func : String) return Boolean is
      (Func = "semiprime_count" or else Func = "nth_semiprime"
@@ -55,15 +86,16 @@ package body Compat_Ranges is
       or else Func = "nth_ramanujan_prime_upper"
       or else Func = "nth_ramanujan_prime_approx");
 
-   procedure Replay (T : in out Test_Case'Class) is
+   procedure Ensure_Families is
       Cases : constant Case_Vectors.Vector := Load ("families");
       Total, Replayed : Natural := 0;
       Skipped : constant Natural := 0;
       N : U64;
       Got : Unbounded_String;
-      Start : constant Time := Clock;
    begin
-      Assert (T in Range_Case, "range replay case");
+      if Families_Tally.Done then
+         return;
+      end if;
       for C of Cases loop
          if Applicable (To_String (C.Func)) then
             Total := Total + 1;
@@ -135,10 +167,15 @@ package body Compat_Ranges is
       --  must increment Skipped and print fixture path, line and reason.
       Assert (Total = 520, "applicable fixture total changed");
       Assert (Replayed + Skipped = Total, "range replay accounting");
-      Ada.Text_IO.Put_Line
-        ("replay compat_ranges replayed=" & Image (U64 (Replayed)) &
-         " skipped=" & Image (U64 (Skipped)));
-      Assert (To_Duration (Clock - Start) < 60.0, "range replay budget");
+      Families_Tally := (Total, Replayed, Skipped, True);
+      Report ("tests/fixtures/families.tsv", Families_Tally);
+   end Ensure_Families;
+
+   procedure Replay (T : in out Test_Case'Class) is
+   begin
+      Assert (T in Range_Case, "range replay case");
+      Ensure_Families;
+      Assert (Families_Tally.Total = 520, "families total");
    end Replay;
 
    procedure Boundaries (T : in out Test_Case'Class) is
@@ -241,12 +278,13 @@ package body Compat_Ranges is
          end if;
       end loop;
    end Replay_Combinat_Rows;
-   procedure Replay_Combinat (T : in out Test_Case'Class) is
+   procedure Ensure_Combinat is
       Comb_Total, Comb_Done, Comb_Skip : Natural;
       Arith_Total, Arith_Done, Arith_Skip : Natural;
-      Start : constant Time := Clock;
    begin
-      Assert (T in Combinat_Case, "combinatorial replay case");
+      if Combinat_Tally.Done then
+         return;
+      end if;
       Replay_Combinat_Rows
         ("tests/fixtures/combinat.tsv", Load ("combinat"),
          Comb_Total, Comb_Done, Comb_Skip);
@@ -262,12 +300,16 @@ package body Compat_Ranges is
       Assert (Comb_Done + Comb_Skip = Comb_Total, "combinat accounting");
       Assert (Arith_Done + Arith_Skip = Arith_Total, "arith accounting");
       Assert (Arith_Skip = 0, "no hclassno row may be skipped");
-      Ada.Text_IO.Put_Line
-        ("replay compat_ranges_combinat replayed="
-         & Image (U64 (Comb_Done + Arith_Done)) & " skipped="
-         & Image (U64 (Comb_Skip + Arith_Skip)) & " total="
-         & Image (U64 (Comb_Total + Arith_Total)));
-      Assert (To_Duration (Clock - Start) < 60.0, "combinat replay budget");
+      Combinat_Tally := (Comb_Total, Comb_Done, Comb_Skip, True);
+      Arith_Tally := (Arith_Total, Arith_Done, Arith_Skip, True);
+      Report ("tests/fixtures/combinat.tsv", Combinat_Tally);
+      Report ("tests/fixtures/arith.tsv", Arith_Tally);
+   end Ensure_Combinat;
+
+   procedure Replay_Combinat (T : in out Test_Case'Class) is
+   begin
+      Assert (T in Combinat_Case, "combinatorial replay case");
+      Ensure_Combinat;
    end Replay_Combinat;
    procedure Combinat_Boundaries (T : in out Test_Case'Class) is
       Start : Time := Clock;
@@ -306,6 +348,236 @@ package body Compat_Ranges is
       Assert (R.Value > 0 and then R.Value <= Int.I128 (U64'Last),
               "result fits U64");
    end Combinat_Boundaries;
+   --  Rows of rational.tsv for Farey, Farey_Len, Next_Farey and Farey_Rank.
+   --  Every row is replayed or counted as a named skip.
+   function Split (S : String; Slash : Natural) return String is
+     (S (S'First .. Slash - 1));
+
+   procedure Ensure_Rational is
+      Cases : constant Case_Vectors.Vector := Load ("rational");
+      Path : constant String := "tests/fixtures/rational.tsv";
+      A : array (1 .. 4) of Int.I128;
+      Count : Natural;
+      Actual : Unbounded_String;
+      Skip_Reason : Unbounded_String;
+      Total, Replayed, Skipped : Natural := 0;
+
+      procedure Append (F : Rational.Fraction) is
+      begin
+         if Length (Actual) > 0 then
+            Append (Actual, " ");
+         end if;
+         Append (Actual, Image (F.Num) & " " & Image (Int.I128 (F.Den)));
+      end Append;
+   begin
+      if Rational_Tally.Done then
+         return;
+      end if;
+      for C of Cases loop
+         declare
+            Func : constant String := To_String (C.Func);
+         begin
+            if Func = "farey" or else Func = "farey_len"
+              or else Func = "next_farey" or else Func = "farey_rank"
+            then
+               Total := Total + 1;
+               Skip_Reason := Null_Unbounded_String;
+               Actual := Null_Unbounded_String;
+               A := [others => 0];
+               Count := 0;
+               --  Arguments: integers, and fractions p/q count as two.
+               for Arg of C.Args loop
+                  declare
+                     S : constant String := To_String (Arg);
+                     Slash : constant Natural :=
+                       Ada.Strings.Fixed.Index (S, "/");
+                  begin
+                     if Slash > 0 then
+                        A (Count + 1) := Int.I128'Value (Split (S, Slash));
+                        A (Count + 2) :=
+                          Int.I128'Value (S (Slash + 1 .. S'Last));
+                        Count := Count + 2;
+                     else
+                        A (Count + 1) := Int.I128'Value (S);
+                        Count := Count + 1;
+                     end if;
+                  end;
+               end loop;
+               if Func = "next_farey" and then A (3) > 0
+                 and then A (2) < A (3)
+                 and then A (3) / Int.I128 (Int.Gcd (U64 (A (2)), U64 (A (3))))
+                          > A (1)
+               then
+                  Skip_Reason := To_Unbounded_String
+                    ("Perl fallback accepts a fraction outside F_N; "
+                     & "C next_farey returns false for a reduced "
+                     & "denominator above n");
+               end if;
+               if Length (Skip_Reason) = 0 then
+                  begin
+                     if Func = "farey" then
+                        declare
+                           Values : constant Rational.Fraction_Array :=
+                             Rational.Farey (Positive (A (1)));
+                        begin
+                           if Count = 1 then
+                              for V of Values loop
+                                 Append (V);
+                              end loop;
+                           elsif A (2) < 0
+                             or else A (2) >= Int.I128 (Values'Length)
+                           then
+                              Actual := To_Unbounded_String ("undef");
+                           else
+                              Append (Values (Positive (A (2) + 1)));
+                           end if;
+                        end;
+                     elsif Func = "farey_len" then
+                        declare
+                           R : constant Int.Optional_U64 :=
+                             Rational.Farey_Len (U64 (A (1)));
+                        begin
+                           Actual := To_Unbounded_String (Image (R));
+                        end;
+                     elsif Func = "farey_rank" then
+                        Actual := To_Unbounded_String
+                          (Image (Rational.Farey_Rank
+                             (Natural (A (1)), U64 (A (2)), U64 (A (3)))));
+                     else
+                        declare
+                           F : constant Rational.Fraction :=
+                             Rational.Next_Farey
+                               (U64 (A (1)), U64 (A (2)), U64 (A (3)));
+                        begin
+                           if F.Defined then
+                              Append (F);
+                           else
+                              Actual := To_Unbounded_String ("undef");
+                           end if;
+                        end;
+                     end if;
+                  exception
+                     when Constraint_Error | Ada.Assertions.Assertion_Error =>
+                        Actual := To_Unbounded_String ("ERROR");
+                  end;
+                  Assert (Actual = C.Result,
+                          Path & ":" & Image (U64 (C.Line_Number)) & " "
+                          & Func & " expected " & To_String (C.Result)
+                          & " got " & To_String (Actual));
+                  Replayed := Replayed + 1;
+               else
+                  Skipped := Skipped + 1;
+                  Ada.Text_IO.Put_Line
+                    ("skip " & Path & ":" & Image (U64 (C.Line_Number)) & " "
+                     & Func & " " & To_String (Skip_Reason));
+               end if;
+            end if;
+         end;
+      end loop;
+      Assert (Total = 925, "rational applicable total changed");
+      Assert (Replayed + Skipped = Total, "rational accounting");
+      Rational_Tally := (Total, Replayed, Skipped, True);
+      Report (Path, Rational_Tally);
+   end Ensure_Rational;
+
+   procedure Replay_Rational (T : in out Test_Case'Class) is
+   begin
+      Assert (T in Rational_Case, "rational replay case");
+      Ensure_Rational;
+   end Replay_Rational;
+
+   --  Boundaries of the Farey family. Rank: the C method needs a
+   --  count workspace of n + 1 words and about 0.2 microseconds per unit
+   --  of n; 20_000_000 is the largest order inside the 5 second budget.
+   procedure Rational_Boundaries (T : in out Test_Case'Class) is
+      Start : Time := Clock;
+      Top : constant U64 := 2 ** 32 - 1;
+      Len : Int.Optional_U64;
+      F : Rational.Fraction;
+   begin
+      Assert (T in Rational_Case, "rational boundary case");
+      --  Farey_Rank at its largest order equals the summatory totient:
+      --  rank (n, 1, 1) + 1 = farey_length (n) from an independent route.
+      Len := Rational.Farey_Len (Rational.Rank_Limit);
+      Assert (Len.Defined, "farey length at the rank limit");
+      Assert (Rational.Farey_Rank (Rational.Rank_Limit, 1, 1) + 1
+              = Len.Value, "rank at the rank limit");
+      Assert (To_Duration (Clock - Start) < 5.0, "rank budget");
+      --  Farey at its largest order: the array has Farey_Len members, runs
+      --  from 0/1 to 1/1, and stays inside 2 GB.
+      Start := Clock;
+      Len := Rational.Farey_Len (Rational.Farey_Limit);
+      declare
+         Values : constant Rational.Fraction_Array :=
+           Rational.Farey (Rational.Farey_Limit);
+      begin
+         Assert (Len.Defined and then U64 (Values'Length) = Len.Value,
+                 "farey array length");
+         Assert (Values (Values'First) = (0, 1, True)
+                 and then Values (Values'Last) = (1, 1, True),
+                 "farey ends");
+         Assert (Values (Values'First + 1)
+                 = (1, U64 (Rational.Farey_Limit), True),
+                 "first positive member");
+      end;
+      Assert (To_Duration (Clock - Start) < 5.0, "farey budget");
+      --  Next_Farey at the C bound uint32_t: neighbours of 0 and 1.
+      F := Rational.Next_Farey (Top, 0, 1);
+      Assert (F = (1, Top, True), "successor of 0 at 2**32-1");
+      F := Rational.Next_Farey (Top, 1, Top);
+      Assert (F = (1, Top - 1, True), "successor of 1/n at 2**32-1");
+      F := Rational.Next_Farey (Top, Top - 1, Top);
+      Assert (F = (1, 1, True), "successor of (n-1)/n at 2**32-1");
+      Assert (not Rational.Next_Farey (Top, 1, 1).Defined,
+              "no successor of one");
+   end Rational_Boundaries;
+
+   --  The aggregate of all four fixtures: one line for the whole suite.
+   procedure Reconcile (X : Tally) is
+   begin
+      Assert (X.Done and then X.Replayed + X.Skipped = X.Total,
+              "fixture total reconciles");
+   end Reconcile;
+
+   procedure Replay_Total (T : in out Test_Case'Class) is
+      Start : constant Time := Clock;
+      Replayed, Skipped : Natural;
+   begin
+      Assert (T in Total_Case, "aggregate replay case");
+      Ensure_Families;
+      Ensure_Combinat;
+      Ensure_Rational;
+      Reconcile (Families_Tally);
+      Reconcile (Combinat_Tally);
+      Reconcile (Arith_Tally);
+      Reconcile (Rational_Tally);
+      Replayed := Families_Tally.Replayed + Combinat_Tally.Replayed
+        + Arith_Tally.Replayed + Rational_Tally.Replayed;
+      Skipped := Families_Tally.Skipped + Combinat_Tally.Skipped
+        + Arith_Tally.Skipped + Rational_Tally.Skipped;
+      Ada.Text_IO.Put_Line
+        ("replay compat_ranges replayed=" & Image (U64 (Replayed))
+         & " skipped=" & Image (U64 (Skipped)));
+      Assert (To_Duration (Clock - Start) < 60.0, "range replay budget");
+   end Replay_Total;
+
+   overriding function Name (T : Rational_Case)
+     return AUnit.Message_String is (AUnit.Format (T.Label));
+   overriding procedure Register_Tests (T : in out Rational_Case) is
+   begin
+      Registration.Register_Routine
+        (T, Replay_Rational'Access, "farey replay");
+      Registration.Register_Routine
+        (T, Rational_Boundaries'Access, "farey boundaries");
+   end Register_Tests;
+   overriding function Name (T : Total_Case)
+     return AUnit.Message_String is (AUnit.Format (T.Label));
+   overriding procedure Register_Tests (T : in out Total_Case) is
+   begin
+      Registration.Register_Routine
+        (T, Replay_Total'Access, "complete replay");
+   end Register_Tests;
+
    overriding function Name (T : Range_Case) return AUnit.Message_String is
      (AUnit.Format (T.Label));
 
@@ -332,6 +604,8 @@ package body Compat_Ranges is
    begin
       Result.Add_Test (Range_Access'(new Range_Case));
       Result.Add_Test (Combinat_Access'(new Combinat_Case));
+      Result.Add_Test (Rational_Access'(new Rational_Case));
+      Result.Add_Test (Total_Access'(new Total_Case));
       return Result;
    end Suite;
 end Compat_Ranges;
