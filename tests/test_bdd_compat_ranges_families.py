@@ -4,7 +4,7 @@ import subprocess
 from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
-from test_bdd_arith import built_runner
+from aunit_support import powers_runner
 from aunit_support import run_selected
 
 scenarios("features/compat_ranges_families.feature")
@@ -92,7 +92,7 @@ def check_integration():
 given("the audited family sources", target_fixture="sources")(sources)
 # Justification: reuse the existing checked AUnit runner locator.
 given("the checked family range runner", target_fixture="runner")(
-    lambda: built_runner("powers_runner")
+    lambda: powers_runner()
 )
 # Justification: one memory-limited executor covers replay and family importers.
 when(

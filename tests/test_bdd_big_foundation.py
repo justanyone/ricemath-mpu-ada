@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pytest_bdd import given, scenarios, then, when
 
-from test_bdd_arith import built_runner
+from aunit_support import powers_runner
 
 scenarios("features/big_foundation.feature")
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,7 @@ def sources():
 # Justification: reuse the existing checked runner locator for this family.
 @given("the checked Big foundation runner", target_fixture="runner")
 def runner():
-    return built_runner("powers_runner")
+    return powers_runner()
 
 
 # Justification: the existing name-filter runner bounds this family to four tests.

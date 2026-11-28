@@ -6,7 +6,7 @@ from pathlib import Path
 from pytest_bdd import given, then
 
 
-# Justification: this is the first BDD bridge to the native Ada test executable.
+# Justification: share the unified checked Ada executable across BDD families.
 @given("the compiled powers test runner", target_fixture="powers_runner")
 def powers_runner():
     runner = Path(__file__).parent / "bin" / "test_runner"
@@ -28,7 +28,7 @@ def run_selected(runner, selection, *, memory_limit=None):
     )
 
 
-# Justification: AUnit's text runner reports failures without a failing exit code.
+# Justification: verify both the process status and the selected AUnit test count.
 @then("the selected AUnit test passes within one minute")
 def selected_test_passes(result):
     assert result.returncode == 0, result.stdout + result.stderr
@@ -41,5 +41,3 @@ def selected_test_passes(result):
         "Unexpected Errors: 0",
     ):
         assert summary in result.stdout, result.stdout
-
-

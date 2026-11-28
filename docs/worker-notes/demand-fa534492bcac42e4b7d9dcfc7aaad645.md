@@ -3,3 +3,4 @@ Read the project plan and status, then compare base additions with replacement t
 Port missing behavior to replacement files and run focused tests plus the declared gate.
 Leave git metadata and generated STATUS.md untouched; the launcher will commit the resolved tree.
 Moved shared runner lookup, verdict checks, and base memory_limit/prlimit addition into tests/aunit_support.py; updated dependent wrappers and kept test_bdd_powers.py deleted.
+Focused pytest collection cannot run because pytest-bdd is absent; initial Alire build/gate cannot write /run/user/1000 temporary files. Updated two stale arith-helper imports; retrying gate with a writable runtime directory.
