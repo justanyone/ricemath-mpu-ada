@@ -38,32 +38,32 @@ package body Compat_Top_Lucky is
             if C.Line_Number in 5 | 9 | 11 then
                Skipped := Skipped + 1;
             else
-            Raised := False;
-            B := False;
-            V := (Defined => False);
-            begin
-               if F = "is_lucky" then
-                  B := Is_Lucky (N);
-               elsif F = "is_ramanujan_prime" then
-                  B := Is_Ramanujan_Prime (N);
-               elsif F = "nth_twin_prime" then
-                  V := Nth_Twin_Prime (N);
-               else
-                  V := Nth_Ramanujan_Prime (N);
-               end if;
-            exception
-               when Constraint_Error | Ada.Assertions.Assertion_Error =>
-                  Raised := True;
-            end;
-            AUnit.Assertions.Assert
-              ((Raised or else (F in "nth_twin_prime" | "nth_ramanujan_prime"
-                 and then not V.Defined)) = C.Error and then
-               (C.Error or else (if F in "is_lucky" | "is_ramanujan_prime"
-                  then B = (C.Result = "1")
-                  else V.Defined and then
-                    V.Value = U64'Value (To_String (C.Result)))),
-               F & " row" & Positive'Image (C.Line_Number));
-            Count := Count + 1;
+               Raised := False;
+               B := False;
+               V := (Defined => False);
+               begin
+                  if F = "is_lucky" then
+                     B := Is_Lucky (N);
+                  elsif F = "is_ramanujan_prime" then
+                     B := Is_Ramanujan_Prime (N);
+                  elsif F = "nth_twin_prime" then
+                     V := Nth_Twin_Prime (N);
+                  else
+                     V := Nth_Ramanujan_Prime (N);
+                  end if;
+               exception
+                  when Constraint_Error | Ada.Assertions.Assertion_Error =>
+                     Raised := True;
+               end;
+               AUnit.Assertions.Assert
+                 ((Raised or else (F in "nth_twin_prime" | "nth_ramanujan_prime"
+                    and then not V.Defined)) = C.Error and then
+                  (C.Error or else (if F in "is_lucky" | "is_ramanujan_prime"
+                     then B = (C.Result = "1")
+                     else V.Defined and then
+                       V.Value = U64'Value (To_String (C.Result)))),
+                  F & " row" & Positive'Image (C.Line_Number));
+               Count := Count + 1;
             end if;
          end;
       end loop;

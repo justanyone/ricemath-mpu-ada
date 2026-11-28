@@ -292,7 +292,8 @@ package body Compat_Iter is
       procedure Divisor (V : U64; Context : in out Loop_Context) is
       begin
          Assert (V > 0, "positive divisor");
-         Add (1, Context);
+         Add ((if F = "fordivisors_sum_d_d2" then V + V * V else 1),
+              Context);
       end Divisor;
       procedure Prime (V : U64; Context : in out Loop_Context) is
       begin
@@ -314,8 +315,9 @@ package body Compat_Iter is
             Is_Pio : constant Boolean :=
               Ada.Strings.Fixed.Index (Func, "pio_") = 1;
             Is_Aggregate : constant Boolean :=
-              Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
-              Ada.Strings.Fixed.Index (Func, "_count") > 0;
+              (Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
+               Ada.Strings.Fixed.Index (Func, "_count") > 0) and then
+              Ada.Strings.Fixed.Index (Func, "lastfor_") /= 1;
             Fits : Boolean := True;
          begin
             if Is_Object or else Is_Pio or else Is_Aggregate then
@@ -389,6 +391,8 @@ package body Compat_Iter is
                         Forsquarefree (A, B, Factored'Access);
                      elsif Func = "forsquarefreeint_sum" then
                         Forsquarefreeint (A, B, Scalar'Access);
+                     elsif Func = "fordivisors_sum_d_d2" then
+                        Fordivisors (A, Divisor'Access);
                      elsif Func = "forpart_count" then
                         Forpart (Natural (A), Tuple'Access);
                      elsif Func = "forcomp_count" then
@@ -420,7 +424,7 @@ package body Compat_Iter is
       Ada.Text_IO.Put_Line
         ("replay compat_iter replayed=" & Image (U64 (Replayed)) &
          " skipped=" & Image (U64 (Skipped)));
-      Assert (Replayed + Skipped = Total and then Total = 73,
+      Assert (Replayed + Skipped = Total and then Total = 72,
               "iterator leftover accounting");
    end Check_Leftovers;
 
