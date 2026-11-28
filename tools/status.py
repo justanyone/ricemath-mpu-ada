@@ -29,7 +29,8 @@ def public_subprograms(source: Path) -> set[str]:
     for spec in source.rglob("*.ads"):
         contents = spec.read_text(encoding="utf-8")
         contents = re.sub(r'"(?:[^"\n]|"")*"|--[^\n]*', "", contents)
-        contents = re.split(r"\bprivate\b", contents, maxsplit=1,
+        # Private type declarations do not start the package private part.
+        contents = re.split(r"\bprivate\b(?!\s*(?:;|with\b))", contents, maxsplit=1,
                             flags=re.IGNORECASE)[0]
         names.update(match.group(1).casefold()
                      for match in DECLARATION.finditer(contents))

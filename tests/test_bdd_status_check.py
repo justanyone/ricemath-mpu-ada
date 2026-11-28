@@ -58,6 +58,6 @@ def unchanged_status(input_file, result, code):
 
 
 # New step: status diagnostics must identify stale names or damaged rows.
-@then(parsers.parse('its diagnostic contains "{diagnostic}"'))
+@then(parsers.re(r'its diagnostic contains "(?P<diagnostic>.*)"'))
 def check_diagnostic(result, diagnostic):
     assert diagnostic in result[1]
