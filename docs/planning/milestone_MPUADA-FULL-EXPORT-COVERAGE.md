@@ -55,7 +55,10 @@ a separate review of unavailable criteria.
 - All 14 supplied dependency heads are ancestors of the audited base.
 - Status generator: 428 unique rows; 427 completed, one not applicable, none open; second run unchanged.
 - `nice -n 10 python3 -I tools/test_status.py`: all five tests passed.
-- Project gate: running with workspace `XDG_RUNTIME_DIR` and `TMPDIR`; result to be recorded before handoff.
+- `XDG_RUNTIME_DIR="$PWD/obj" TMPDIR="$PWD/obj" nice -n 10 tools/gate.sh`: passed
+  development build, release build, test build and the complete registered Ada suite
+  (`== gate: green`, exit 0). Workspace runtime and temporary directories avoid
+  the sandbox restriction on Alire temporary files under `/run/user/1000`.
 
 A generated tick proves the presence of an Ada spec declaration by name. It does
 not independently establish behavioral compatibility, proof or coverage thresholds.
