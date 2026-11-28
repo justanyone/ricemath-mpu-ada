@@ -26,7 +26,7 @@ package body Compat_Wide is
       type Power_Row is record
          A, K, N, Expected : U128;
       end record;
-      Rows : constant array (1 .. 6) of Power_Row :=
+      Rows : constant array (1 .. 7) of Power_Row :=
         [(0, 0, 1, 0), (U128'Last, 0, U128'Last, 1),
          (0, U128'Last, 7, 0),
          (18446744073709551619, 2, 2 ** 127 - 1, 110680464442257309707),
@@ -117,7 +117,8 @@ package body Compat_Wide is
       R.Add_Test (Caller.Create ("Compat_Wide : powmod", Power'Access));
       R.Add_Test (Caller.Create ("Compat_Wide : parity", Parity'Access));
       R.Add_Test (Caller.Create ("Compat_Wide : replay", Replay'Access));
-      R.Add_Test (Caller.Create ("Compat_Wide : random MR", Random_Miller'Access));
+      R.Add_Test
+        (Caller.Create ("Compat_Wide : random MR", Random_Miller'Access));
       return R;
    end Suite;
 end Compat_Wide;
