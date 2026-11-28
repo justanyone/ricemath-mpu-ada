@@ -135,3 +135,41 @@ package body Prop_Modular is
          Check (Good, "Prop_Modular", Default_Seed, I, Law'Image);
       end loop;
    end Run_Law;
+   procedure Inverse_Law is new Run_Law (Inverse);
+   procedure Square_Root_Law is new Run_Law (Square_Root);
+   procedure Root_Law is new Run_Law (Root);
+   procedure Division_Law is new Run_Law (Division);
+   procedure Powers_Law is new Run_Law (Powers);
+   procedure Residues_Law is new Run_Law (Residues);
+   procedure Orders_Law is new Run_Law (Orders);
+   procedure Periods_Law is new Run_Law (Periods);
+   procedure Factorials_Pascal_Law is new Run_Law (Factorials_Pascal);
+   overriding procedure Register_Tests (T : in out Property_Case) is
+   begin
+      Registration.Register_Routine (T, Inverse_Law'Access,
+                                     "inverse");
+      Registration.Register_Routine (T, Square_Root_Law'Access,
+                                     "square_root");
+      Registration.Register_Routine (T, Root_Law'Access,
+                                     "root");
+      Registration.Register_Routine (T, Division_Law'Access,
+                                     "division");
+      Registration.Register_Routine (T, Powers_Law'Access,
+                                     "powers");
+      Registration.Register_Routine (T, Residues_Law'Access,
+                                     "residues");
+      Registration.Register_Routine (T, Orders_Law'Access,
+                                     "orders");
+      Registration.Register_Routine (T, Periods_Law'Access,
+                                     "periods");
+      Registration.Register_Routine (T, Factorials_Pascal_Law'Access,
+                                     "factorials_pascal");
+   end Register_Tests;
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (new Property_Case);
+      return Result;
+   end Suite;
+end Prop_Modular;
