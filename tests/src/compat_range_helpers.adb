@@ -153,11 +153,45 @@ package body Compat_Range_Helpers is
       end loop;
    end Ranges;
 
+   procedure Contracts (T : in out Test_Case'Class) is
+      Raised : Boolean;
+      R : Optional_U64;
+      F : Fraction;
+      Phi : Math_Prime_Util.Arith.U64_Vectors.Vector;
+      Mu : Math_Prime_Util.Arith.Sign_Vectors.Vector;
+   begin
+      Assert (T.Name /= null, "named helper case");
+      for I in 1 .. 6 loop
+         Raised := False;
+         begin
+            case I is
+               when 1 => R := Is_Power_Root (16, 0);
+               when 2 => F := Farey_Nth (0, 0);
+               when 3 => F := Farey_Nth (1_000_001, 0);
+               when 4 => F := Farey_Nth (3, 5);
+               when 5 =>
+                  Phi := Math_Prime_Util.Arith.Euler_Phi_Range (2, 1);
+               when 6 =>
+                  Mu := Math_Prime_Util.Arith.Moebius_Range
+                    (0, 100_000_000);
+               when others => null;
+            end case;
+            Assert (False, "invalid helper input accepted" & I'Image &
+                    R.Defined'Image & F.Defined'Image &
+                    Phi.Length'Image & Mu.Length'Image);
+         exception
+            when Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Assert (Raised, "invalid helper input must fail its precondition");
+      end loop;
+   end Contracts;
+
    overriding function Name (T : Helper_Case) return AUnit.Message_String is
      (AUnit.Format ("Compat_Range_Helpers"));
 
    overriding procedure Register_Tests (T : in out Helper_Case) is
    begin
+      Registration.Register_Routine (T, Contracts'Access, "contracts");
       Registration.Register_Routine (T, Fixtures'Access, "farey_len");
       Registration.Register_Routine (T, Farey_Members'Access, "farey_nth");
       Registration.Register_Routine (T, Roots'Access, "exact roots");

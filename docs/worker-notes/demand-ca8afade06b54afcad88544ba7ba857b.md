@@ -7,3 +7,5 @@ Added helper specs and implementations; shared segmented factor removal handles 
 Added complete fixture replay and exhaustive small-root/Farey checks, plus native range boundaries; next compile and focused tests.
 Alire initially failed on /run/user/1000 permissions; retried with TMPDIR and XDG_RUNTIME_DIR under obj/tmp, build running.
 Build has not produced diagnostics yet; checking Alire startup while reviewing contracts and avoiding duplicate power-exponent evaluation.
+Alire startup succeeded; development compilation is progressing. Existing unrelated style warnings appear; checking new units for diagnostics.
+Added invalid-input contract checks for exponent zero, Farey order/index bounds, reversed ranges, and spans at the limit.
