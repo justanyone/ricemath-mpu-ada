@@ -1,11 +1,13 @@
 with Compat_Range_Helpers;
 with Compat_Bits;
 with Compat_Big_Arith;
+with Compat_Random_Select;
 with Compat_Totients;
 with Compat_Primality;
 with Prop_Primality;
 with Compat_Factor;
 with Compat_Factor_Classes;
+with Prop_Factor;
 with Compat_Arith;
 with Compat_Powers;
 with Compat_Families;
@@ -72,10 +74,12 @@ package body All_Suites is
       Result.Add_Test (Prop_Primality.Suite);
       Result.Add_Test (Compat_Factor.Suite);
       Result.Add_Test (Compat_Factor_Classes.Suite);
+      Result.Add_Test (Prop_Factor.Suite);
       Result.Add_Test (Compat_Arith.Suite);
       Result.Add_Test (Compat_Powers.Suite);
       Result.Add_Test (Compat_Families.Suite);
       Result.Add_Test (Prop_Families.Suite);
+      Result.Add_Test (Compat_Random_Select.Suite);
       return Result;
    end Suite;
 end All_Suites;
