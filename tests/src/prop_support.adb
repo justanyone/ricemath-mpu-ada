@@ -13,7 +13,7 @@ package body Prop_Support is
 
    function In_Range (Seed : in out U64; Low, High : U64) return U64 is
    begin
-      if Low = 0 and High = U64'Last then
+      if Low = 0 and then High = U64'Last then
          return Next_U64 (Seed);
       end if;
       return Low + Below (Seed, High - Low + 1);

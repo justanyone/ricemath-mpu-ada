@@ -18,6 +18,7 @@ package body Prop_Vec is
    use type Ada.Containers.Count_Type;
    use type Ada.Strings.Unbounded.Unbounded_String;
    type Vector_Case is new Test_Case with null record;
+   type Vector_Case_Access is access all Vector_Case;
    overriding function Name (T : Vector_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Vector_Case);
    overriding function Name (T : Vector_Case) return AUnit.Message_String is
@@ -80,27 +81,27 @@ package body Prop_Vec is
          Assert (Actual = Expected, I, Op'Image);
       end loop;
    end Lists;
-   procedure Union_Law (T : in out Test_Case'Class) is
+   procedure Union_Law (Unused_T : in out Test_Case'Class) is
    begin
       Lists (Union_Op);
    end Union_Law;
-   procedure Intersect_Law (T : in out Test_Case'Class) is
+   procedure Intersect_Law (Unused_T : in out Test_Case'Class) is
    begin
       Lists (Intersect_Op);
    end Intersect_Law;
-   procedure Minus_Law (T : in out Test_Case'Class) is
+   procedure Minus_Law (Unused_T : in out Test_Case'Class) is
    begin
       Lists (Minus_Op);
    end Minus_Law;
-   procedure Delta_Law (T : in out Test_Case'Class) is
+   procedure Delta_Law (Unused_T : in out Test_Case'Class) is
    begin
       Lists (Delta_Op);
    end Delta_Law;
-   procedure Sort_Law (T : in out Test_Case'Class) is
+   procedure Sort_Law (Unused_T : in out Test_Case'Class) is
    begin
       Lists (Sort_Op);
    end Sort_Law;
-   procedure Boundaries (T : in out Test_Case'Class) is
+   procedure Boundaries (Unused_T : in out Test_Case'Class) is
       Empty, Values : Int_Vector;
       Big : constant BI.Big_Integer := BI.From_String ("18446744073709551615");
       Result : BI.Big_Integer := BI.To_Big_Integer (0);
@@ -122,7 +123,7 @@ package body Prop_Vec is
       Assert (Vecsum (Values) = Big * 2, 1, "sum beyond U64");
       Assert (Vecprod (Values) = Big * Big, 1, "product beyond U64");
    end Boundaries;
-   procedure Windows (T : in out Test_Case'Class) is
+   procedure Windows (Unused_T : in out Test_Case'Class) is
       use Math_Prime_Util.Vec.Folds;
       use Ada.Strings.Unbounded;
       function Copy (W : Value_Array) return Value_Array is (W);
@@ -145,15 +146,15 @@ package body Prop_Vec is
          Indexes.Append (BI.To_Big_Integer (V));
       end loop;
       Got := Vecextract (Items, Indexes);
-      Assert (Got.Length = 4 and then Got (1).Text = "a"
-              and then Got (2).Text = "c" and then Got (3).Missing
-              and then Got (4).Missing, 1, "indexed extraction");
+      Assert (Got.Length = 4 and then Got.Element (1).Text = "a"
+              and then Got.Element (2).Text = "c" and then Got.Element (3).Missing
+              and then Got.Element (4).Missing, 1, "indexed extraction");
       Got := Vecextract (Items, BI.To_Big_Integer (13));
-      Assert (Got.Length = 3 and then Got (1).Text = "a"
-              and then Got (2).Text = "c" and then Got (3).Missing,
+      Assert (Got.Length = 3 and then Got.Element (1).Text = "a"
+              and then Got.Element (2).Text = "c" and then Got.Element (3).Missing,
               1, "mask extraction");
    end Windows;
-   procedure Predicates (T : in out Test_Case'Class) is
+   procedure Predicates (Unused_T : in out Test_Case'Class) is
       Visits : Natural := 0;
       Match : Boolean := True;
       function Predicate (V : BI.Big_Integer) return Boolean is
@@ -195,7 +196,7 @@ package body Prop_Vec is
               and then First_Index (Empty) = -1 and then not Found and then Value = 0
               and then Visits = 0, 1, "empty predicates");
    end Predicates;
-   procedure Generator (T : in out Test_Case'Class) is
+   procedure Generator (Unused_T : in out Test_Case'Class) is
       type Seeds is array (Positive range <>) of U64;
       Seed, Reference, Value : U64;
       K : Natural := 0;
@@ -272,8 +273,9 @@ package body Prop_Vec is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
+      Item : constant Vector_Case_Access := new Vector_Case;
    begin
-      Result.Add_Test (new Vector_Case);
+      Result.Add_Test (Item);
       return Result;
    end Suite;
 end Prop_Vec;
