@@ -6,7 +6,6 @@ with Math_Prime_Util.Sieve;
 
 package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
    use type Primality.Prime_Result;
-   use type U128;
    function Prime (N : U64) return Boolean is
      (Primality.Is_Prime (N) = 2);
 
