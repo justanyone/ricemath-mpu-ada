@@ -8,6 +8,8 @@ package body Math_Prime_Util.Intmont is
       X : U64 := U64 ((U128 (A) * U128 (One)) mod U128 (N));
       Y : U64 := One;
       E : U64 := K;
+      function Multiply (L, V : U64) return U64;
+
       function Multiply (L, V : U64) return U64 is
          Product : constant U128 := U128 (L) * U128 (V);
          M : constant U64 := U64 (Product and Mask) * Inverse;

@@ -268,7 +268,7 @@ package body Math_Prime_Util.Rational is
          return (1, Num + 1, True);
       end if;
       Index := Stern_Brocot_N (Num, Den);
-      if Index = 0 or Index = U64'Last then
+      if Index = 0 or else Index = U64'Last then
          return Undefined;
       end if;
       return Nth_Stern_Brocot (Index + 1);
@@ -296,7 +296,7 @@ package body Math_Prime_Util.Rational is
       G, R, Tail, H : U64;
       B : Bezout_Result;
    begin
-      if N = 0 or P >= Q then
+      if N = 0 or else P >= Q then
          return Undefined;
       end if;
       G := Gcd (P, Q);
@@ -325,7 +325,7 @@ package body Math_Prime_Util.Rational is
       Sum : U64 := 1;
       J : Natural;
    begin
-      if N = 0 or Den = 0 or Num = 0 then
+      if N = 0 or else Den = 0 or else Num = 0 then
          return 0;
       end if;
       if Num > Den then

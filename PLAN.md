@@ -163,7 +163,8 @@ The pytest-bdd wrappers were removed because the gate cannot run them offline an
    (`pragma Annotate (Xcov, Exempt_On, "...")`). **VERIFY** the exact `gnatcov` command lines in phase 0 and
    record them in `tools/cover.sh`.
 6. **Static checks and sanitizers.** Compile with `-gnatwa -gnatwe -gnaty` (all warnings, warnings are errors,
-   style checks), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
+   style checks; done: `compile_checks = "Errors"` in both manifests emits `-gnatwa -gnatw.X -gnatVa -gnatwe` in the
+   development, release, validation and tests builds, verified with verbose builds), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
    runtime supports it. `gnatcheck` with a committed rules file; `gnatformat` (or `gnatpp`) must leave the tree
    unchanged (`--check`). **VERIFY** which formatter ships with the toolchain.
 7. **Mutation testing.** No mature Ada mutation tool exists (**VERIFY** before assuming). Plan: a small script

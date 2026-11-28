@@ -119,6 +119,8 @@ package body Math_Prime_Util.Proving is
    function Is_Provable_Prime (N : U64) return Primality.Prime_Result is
      (Primality.Is_Prime (N));
 
+   function Decimal (Text : String; Value : out U64) return Boolean;
+
    function Decimal (Text : String; Value : out U64) return Boolean is
       Digit : U64;
    begin
@@ -163,6 +165,9 @@ package body Math_Prime_Util.Proving is
    type Proof_Values is array (Factor_Index) of U64;
 
    --  PrimalityProving.pm: _verify_bls5, BLS75 theorem 5.
+   function Check_Bls5 (N : U64; Q, A : Proof_Values;
+                       Last : Factor_Index) return Boolean;
+
    function Check_Bls5 (N : U64; Q, A : Proof_Values;
                        Last : Factor_Index) return Boolean
    is

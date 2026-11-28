@@ -138,7 +138,9 @@ package body Compat_Digits is
                raise Constraint_Error with "invalid base";
             end if;
          end if;
-         if Func in "todigits" | "todigitstring" and C.Args.Length >= 3 then
+         if Func in "todigits" | "todigitstring"
+           and then C.Args.Length >= 3
+         then
             Len := BI.To_Integer (A (3));
          end if;
          if Func = "absint" then
@@ -296,7 +298,7 @@ package body Compat_Digits is
                         Outside := True;
                      end if;
                      if Func = "tozeckendorf" and then
-                       (V < 0 or V > 2 ** 64 - 1)
+                       (V < 0 or else V > 2 ** 64 - 1)
                      then
                         Outside := True;
                      end if;

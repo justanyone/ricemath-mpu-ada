@@ -26,7 +26,7 @@ package body Prop_Combinat is
    begin
       AUnit.Assertions.Assert
         (Stirling (131, 1, 2) = (True, 1)
-           and Stirling (U64'Last, 1, 2) = (True, 1),
+           and then Stirling (U64'Last, 1, 2) = (True, 1),
          "Stirling second kind single block at native boundaries");
       for I in 1 .. 1_000 loop
          Seed := Seed * 6_364_136_223_846_793_005 + 1;
@@ -41,7 +41,7 @@ package body Prop_Combinat is
             "Pascal seed 20261020");
          AUnit.Assertions.Assert
            (Factorial (N).Value = N * Factorial (N - 1).Value
-              and Multifactorial (N, 1).Value = Factorial (N).Value,
+              and then Multifactorial (N, 1).Value = Factorial (N).Value,
             "factorial seed 20261020");
       end loop;
       for N in U64 range 1 .. 20 loop
@@ -68,9 +68,9 @@ package body Prop_Combinat is
       AUnit.Assertions.Assert
         (Rising_Factorial (I128 (U64'Last), 1).Value
            = I128 (U64'Last)
-           and not Rising_Factorial (I128 (U64'Last), 2).Defined
-           and Falling_Factorial (0, U64'Last).Value = 0
-           and Rising_Factorial (0, U64'Last).Value = 0,
+           and then not Rising_Factorial (I128 (U64'Last), 2).Defined
+           and then Falling_Factorial (0, U64'Last).Value = 0
+           and then Rising_Factorial (0, U64'Last).Value = 0,
          "factorial boundaries and overflow");
       for N in U64 range 1 .. 30 loop
          declare
@@ -84,20 +84,20 @@ package body Prop_Combinat is
          end;
       end loop;
       AUnit.Assertions.Assert
-        (Harmfrac (88).Defined and not Harmfrac (89).Defined
-           and not Harmfrac (U64'Last).Defined,
+        (Harmfrac (88).Defined and then not Harmfrac (89).Defined
+           and then not Harmfrac (U64'Last).Defined,
          "harmonic overflow boundaries");
       for N of Edges
       loop
          AUnit.Assertions.Assert
            (Binomial (N, 0).Value = 1
-              and Binomial (N, 1).Value = N
-              and Multifactorial (N, U64'Last).Value = U64'Max (1, N),
+              and then Binomial (N, 1).Value = N
+              and then Multifactorial (N, U64'Last).Value = U64'Max (1, N),
             "native boundaries");
          for Repeat in 1 .. 2 loop
             AUnit.Assertions.Assert
               (Factorial (N).Defined = (N <= 20)
-                 and Bell_Number (N).Defined = (N <= 25),
+                 and then Bell_Number (N).Defined = (N <= 25),
                "repeat calls and bounds");
          end loop;
       end loop;
@@ -106,7 +106,7 @@ package body Prop_Combinat is
             AUnit.Assertions.Assert
               (Integer_Complexity (A + B)
                  <= Integer_Complexity (A) + Integer_Complexity (B)
-               and Integer_Complexity (A * B)
+               and then Integer_Complexity (A * B)
                  <= Integer_Complexity (A) + Integer_Complexity (B),
                "integer complexity sub-additive and sub-multiplicative");
          end loop;
@@ -116,26 +116,28 @@ package body Prop_Combinat is
             if Math_Prime_Util.Int.Gcd (A, B) = 1 then
                AUnit.Assertions.Assert
                  (Frobenius_Number ([A, B]).Value = I128 (A * B - A - B)
-                  and Frobenius_Number ([A, B, A + B]).Value
+                  and then Frobenius_Number ([A, B, A + B]).Value
                     <= I128 (A * B - A - B),
                   "frobenius two-term formula");
             end if;
          end loop;
       end loop;
       AUnit.Assertions.Assert
-        (Is_Congruent_Number (5) and Is_Congruent_Number (6)
-           and Is_Congruent_Number (7) and not Is_Congruent_Number (1)
-           and not Is_Congruent_Number (0)
-           and Is_Congruent_Number (20) = Is_Congruent_Number (5),
+        (Is_Congruent_Number (5) and then Is_Congruent_Number (6)
+           and then Is_Congruent_Number (7)
+           and then not Is_Congruent_Number (1)
+           and then not Is_Congruent_Number (0)
+           and then Is_Congruent_Number (20) = Is_Congruent_Number (5),
          "congruent number basics");
       AUnit.Assertions.Assert
-        (Bernfrac (2) = (True, 1, 6) and Bernfrac (4) = (True, -1, 30)
-           and Bernfrac (1) = (True, 1, 2) and Bernfrac (7) = (True, 0, 1)
-           and not Bernfrac (64).Defined,
+        (Bernfrac (2) = (True, 1, 6) and then Bernfrac (4) = (True, -1, 30)
+           and then Bernfrac (1) = (True, 1, 2)
+           and then Bernfrac (7) = (True, 0, 1)
+           and then not Bernfrac (64).Defined,
          "bernoulli values");
       AUnit.Assertions.Assert
-        (Hclassno (3).Value = 4 and Hclassno (4).Value = 6
-           and Hclassno (5).Value = 0 and not Hclassno (0).Defined,
+        (Hclassno (3).Value = 4 and then Hclassno (4).Value = 6
+           and then Hclassno (5).Value = 0 and then not Hclassno (0).Defined,
          "class number values");
    end Check_Laws;
 
