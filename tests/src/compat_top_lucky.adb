@@ -5,7 +5,6 @@ with AUnit.Assertions;
 with AUnit.Simple_Test_Cases;
 with Fixture_Support;
 with Math_Prime_Util.Families;
-
 package body Compat_Top_Lucky is
    use AUnit.Simple_Test_Cases;
    use Fixture_Support;
@@ -26,7 +25,8 @@ package body Compat_Top_Lucky is
          else
             AUnit.Assertions.Assert
               ((if C.Func = "is_lucky" then not C.Error and then
-                Is_Lucky (U64'Value (To_String (C.Args (1)))) = (C.Result = "1")
+                Is_Lucky (U64'Value (To_String (C.Args (1)))) =
+                  (C.Result = "1")
                 else C.Error and then not Nth_Twin_Prime
                   (U64'Value (To_String (C.Args (1)))).Defined),
                "top lucky row" & Positive'Image (C.Line_Number));
@@ -35,7 +35,7 @@ package body Compat_Top_Lucky is
       end loop;
       Ada.Text_IO.Put_Line ("replay compat_top_lucky replayed=5 skipped=5");
       AUnit.Assertions.Assert (Count = 5 and then Count + Skipped = 10,
-                               "top lucky fixture accounting");
+                              "top lucky fixture accounting");
    end Run_Test;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
      (AUnit.Format (Ada.Tags.Expanded_Name (Fixture_Case'Class (T)'Tag)));

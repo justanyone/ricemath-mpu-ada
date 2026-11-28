@@ -110,6 +110,7 @@ package body Compat_Iter is
       end Divisor;
       procedure Prime (V : U64; Context : in out Loop_Context) is
       begin
+         Push ("0", Context);
          Math_Prime_Util.Iter.Ranges.Fordivisors
            (6486480 * (V - 1), Divisor'Access);
       end Prime;
@@ -299,36 +300,33 @@ package body Compat_Iter is
 
    procedure Check_Leftovers (T : in out Test_Case'Class) is
       use Ada.Strings.Fixed;
-      Replayed, Skipped, Total : Natural := 0;
+      Replayed, Skipped : Natural := 0;
       A : U64;
       Got : Unbounded_String;
       Cursor : Prime_Object := Prime_Iterator_Object;
       P : Int.Optional_U64;
-      procedure Set_Got (V : Int.Optional_U64) is
-      begin
-         Got := To_Unbounded_String
-           ((if V.Defined then Image (V.Value) else "undef"));
-      end Set_Got;
+      function Text (V : Int.Optional_U64) return Unbounded_String is
+        (To_Unbounded_String
+          ((if V.Defined then Image (V.Value) else "undef")));
    begin
       Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("iter") loop
          declare
             Func : constant String := To_String (C.Func);
-            Is_Object : constant Boolean := Func = "prime_iterator_object";
             Is_Pio : constant Boolean := Index (Func, "pio_") = 1;
          begin
-            if Is_Object or else Is_Pio or else
+            if Func = "prime_iterator_object" or else Is_Pio or else
               ((Index (Func, "_sum") > 0 or else
                 Index (Func, "_count") > 0) and then
                Index (Func, "lastfor_") /= 1)
             then
-               Total := Total + 1;
                --  Perl_Object_Addresses: iter.tsv 494,497,500,503,506,509,
                --  512,515,518,521,524,527,530,533,536,539,542 (17 rows).
                --  Typed_Start: iter.tsv 545,548,551: non-U64 (3 errors).
                --  Bigint_Successor: iter.tsv 561,562 (2 rows).
                --  NumSeq_Not_Exposed: iter.tsv 563..591: no Ada API (29).
-               if Is_Object or else (Is_Pio and then C.Line_Number >= 561)
+               if Func = "prime_iterator_object" or else
+                 (Is_Pio and then C.Line_Number >= 561)
                  or else (for some Arg of C.Args =>
                    not Parse_U64 (To_String (Arg), A))
                then
@@ -342,10 +340,10 @@ package body Compat_Iter is
                      elsif Func = "pio_prev_value" then
                         Prev (Cursor);
                      elsif Func = "pio_peek" then
-                        Set_Got (Peek (Cursor));
+                        Got := Text (Peek (Cursor));
                      elsif Func = "pio_iterate_twice" then
                         Iterate (Cursor, P);
-                        Set_Got (P);
+                        Got := Text (P);
                         Iterate (Cursor, P);
                         Append (Got, " " & Image (P.Value));
                      else
@@ -360,7 +358,7 @@ package body Compat_Iter is
                         Prev (Cursor);
                      end if;
                      if Func not in "pio_peek" | "pio_iterate_twice" then
-                        Set_Got (Value (Cursor));
+                        Got := Text (Value (Cursor));
                      end if;
                   else
                      Replay (Func);
@@ -375,7 +373,7 @@ package body Compat_Iter is
       Ada.Text_IO.Put_Line
         ("replay compat_iter replayed=" & Image (U64 (Replayed)) &
          " skipped=" & Image (U64 (Skipped)));
-      Assert (Replayed + Skipped = Total and then Total = 72,
+      Assert (Replayed + Skipped = 72,
               "iterator leftover accounting");
    end Check_Leftovers;
 

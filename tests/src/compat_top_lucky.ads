@@ -1,5 +1,4 @@
 with AUnit.Test_Suites;
-
 package Compat_Top_Lucky is
    use type AUnit.Test_Suites.Access_Test_Suite;
    --  Build the fixture replay suite; no external oracle is called.

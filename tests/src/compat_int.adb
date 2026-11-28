@@ -375,7 +375,6 @@ package body Compat_Int is
       Raised : Boolean;
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named config test");
-      --  Given config.tsv, when Set runs, then Get or its contract matches.
       for Row of Load ("config") loop
          declare
             Key : constant String := To_String (Row.Func);
