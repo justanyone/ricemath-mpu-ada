@@ -15,3 +15,4 @@ Gate development build is green; release compilation is running. New tests now q
 New test compilation succeeded; removed its redundant Fraction use clause and wrapped two long assertions to leave no added warnings.
 Linking exposed container temporary reference symbols in direct iteration over returned vectors; now bind each returned vector before iteration.
 Container reference linking required explicit Element access in tests; replaced implicit indexing and iteration with the existing replay style.
+Corrected test build passed without warnings in the new unit; farey_len replay reports 31 rows and zero skips. Full suite and gate running.
