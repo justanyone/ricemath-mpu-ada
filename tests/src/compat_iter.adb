@@ -5,6 +5,7 @@ with Ada.Text_IO;
 with Ada.Strings.Unbounded;
 with Fixture_Support;
 with Math_Prime_Util.Int;
+with Math_Prime_Util.Iter.Ranges;
 with Math_Prime_Util.Iter;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
@@ -246,6 +247,172 @@ package body Compat_Iter is
          end if;
       end loop;
    end Replay;
+
+   --  Given iterator leftover rows, when callbacks or object methods run,
+   --  then their scalar aggregate or method result matches the fixture.
+   procedure Check_Leftovers (T : in out Test_Case'Class) is
+      use Math_Prime_Util.Iter.Ranges;
+      Replayed, Skipped, Total : Natural := 0;
+      Sum, A, B : U64;
+      Got : Unbounded_String;
+      Cursor : Prime_Object := Prime_Iterator_Object;
+      P : Int.Optional_U64;
+      F : Unbounded_String;
+      procedure Scalar (V : U64; Context : in out Loop_Context) is
+      begin
+         Sum := Sum + (if F = "forprimes_sum_12345_div_p" then 12345 / V
+                       else V);
+      end Scalar;
+      procedure Factored
+        (V : U64; Factors : Value_Array; Context : in out Loop_Context) is
+      begin
+         if F = "forfactored_sum_vecsum" or else
+           F = "forsquarefree_sum_vecsum"
+         then
+            for X of Factors loop
+               Sum := Sum + X;
+            end loop;
+         else
+            Sum := Sum + V;
+         end if;
+      end Factored;
+      procedure Tuple (V : Value_Array; Context : in out Loop_Context) is
+      begin
+         Sum := Sum + 1;
+      end Tuple;
+      procedure Divisor (V : U64; Context : in out Loop_Context) is
+      begin
+         Sum := Sum + 1;
+      end Divisor;
+      procedure Prime (V : U64; Context : in out Loop_Context) is
+      begin
+         for N in U64 range 1 .. V loop
+            Fordivisors (N, Divisor'Access);
+         end loop;
+      end Prime;
+      procedure Set_Got (V : Int.Optional_U64) is
+      begin
+         Got := To_Unbounded_String
+           ((if V.Defined then Image (V.Value) else "undef"));
+      end Set_Got;
+   begin
+      for C of Load ("iter") loop
+         F := C.Func;
+         declare
+            Func : constant String := To_String (F);
+            Is_Object : constant Boolean := Func = "prime_iterator_object";
+            Is_Pio : constant Boolean :=
+              Ada.Strings.Fixed.Index (Func, "pio_") = 1;
+            Is_Aggregate : constant Boolean :=
+              Ada.Strings.Fixed.Index (Func, "_sum") > 0 or else
+              Ada.Strings.Fixed.Index (Func, "_count") > 0;
+            Fits : Boolean := True;
+         begin
+            if Is_Object or else Is_Pio or else Is_Aggregate then
+               Total := Total + 1;
+               A := 2;
+               if not C.Args.Is_Empty then
+                  Fits := Parse_U64 (To_String (C.Args (1)), A);
+               end if;
+               B := A;
+               if Natural (C.Args.Length) > 1 then
+                  Fits := Parse_U64 (To_String (C.Args (2)), B) and then Fits;
+               end if;
+               --  Perl_Object_Addresses: iter.tsv 494,497,500,503,506,509,
+               --  512,515,518,521,524,527,530,533,536,539,542 (17 rows).
+               --  Typed_Start: iter.tsv 545,548,551 (3 ERROR rows): input
+               --  text cannot be represented by the U64 constructor.
+               --  Bigint_Successor: iter.tsv 561,562 (2 rows).
+               --  NumSeq_Not_Exposed: iter.tsv 563..591 (29 rows): the Ada
+               --  Prime_Object exposes value/next/prev/peek/iterate/rewind.
+               if not Fits or else Is_Object or else
+                 (Is_Pio and then C.Line_Number >= 561)
+               then
+                  Skipped := Skipped + 1;
+               else
+                  Sum := 0;
+                  Got := Null_Unbounded_String;
+                  if Is_Pio then
+                     if Func = "pio_next10_value" then
+                        for I in 1 .. 10 loop
+                           Next (Cursor);
+                        end loop;
+                        Set_Got (Value (Cursor));
+                     elsif Func = "pio_prev_value" then
+                        Prev (Cursor);
+                        Set_Got (Value (Cursor));
+                     elsif Func = "pio_peek" then
+                        Set_Got (Peek (Cursor));
+                     elsif Func = "pio_iterate_twice" then
+                        Iterate (Cursor, P);
+                        Set_Got (P);
+                        Iterate (Cursor, P);
+                        Append (Got, " " & Image (P.Value));
+                     else
+                        Rewind (Cursor, (if Func = "pio_rewind1" then 1
+                                         elsif Func = "pio_rewind0" then 0
+                                         else 2));
+                        if Func = "pio_rewind_chain" then
+                           for I in 1 .. 3 loop
+                              Next (Cursor);
+                           end loop;
+                        end if;
+                        Prev (Cursor);
+                        Set_Got (Value (Cursor));
+                     end if;
+                  else
+                     if Func = "forprimes_sum_12345_div_p" then
+                        Forprimes (A, Scalar'Access);
+                     elsif Func = "forprimes_nested_divisors_count" then
+                        Forprimes (A, Prime'Access);
+                     elsif Func = "forfactored_sum" or else
+                       Func = "forfactored_sum_vecsum"
+                     then
+                        if Natural (C.Args.Length) = 1 then
+                           Forfactored (A, Factored'Access);
+                        else
+                           Forfactored (A, B, Factored'Access);
+                        end if;
+                     elsif Func = "forsquarefree_sum_vecsum" then
+                        Forsquarefree (A, Factored'Access);
+                     elsif Func = "forsquarefree_sum" then
+                        Forsquarefree (A, B, Factored'Access);
+                     elsif Func = "forsquarefreeint_sum" then
+                        Forsquarefreeint (A, B, Scalar'Access);
+                     elsif Func = "forpart_count" then
+                        Forpart (Natural (A), Tuple'Access);
+                     elsif Func = "forcomp_count" then
+                        Forcomp (Natural (A), Tuple'Access);
+                     elsif Func = "forperm_count" then
+                        Forperm (Natural (A), Tuple'Access);
+                     elsif Func = "forderange_count" then
+                        Forderange (Natural (A), Tuple'Access);
+                     else
+                        declare
+                           Items : Value_Array (1 .. Natural (C.Args.Length));
+                        begin
+                           for I in Items'Range loop
+                              Items (I) := U64'Value (To_String (C.Args (I)));
+                           end loop;
+                           Formultiperm (Items, Tuple'Access);
+                        end;
+                     end if;
+                     Got := To_Unbounded_String (Image (Sum));
+                  end if;
+                  Assert (Got = C.Result, Func & " row" &
+                          Positive'Image (C.Line_Number) & " got " &
+                          To_String (Got));
+                  Replayed := Replayed + 1;
+               end if;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("replay compat_iter replayed=" & Image (U64 (Replayed)) &
+         " skipped=" & Image (U64 (Skipped)));
+      Assert (Replayed + Skipped = Total and then Total > 0,
+              "iterator leftover accounting");
+   end Check_Leftovers;
 
    procedure Check_Fixtures (T : in out Test_Case'Class) is
    begin
@@ -693,6 +860,7 @@ package body Compat_Iter is
 
    overriding procedure Register_Tests (T : in out Iter_Case) is
    begin
+      Registration.Register_Routine (T, Check_Leftovers'Access, "leftovers");
       Registration.Register_Routine (T, Check_Fixtures'Access, "fixtures");
       Registration.Register_Routine (T, Check_Forcomp'Access, "forcomp");
       Registration.Register_Routine
