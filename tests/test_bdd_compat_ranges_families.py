@@ -6,7 +6,7 @@ from functools import partial
 from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
-from test_bdd_powers import powers_runner
+from test_bdd_arith import built_runner
 
 scenarios("features/compat_ranges_families.feature")
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,18 +51,14 @@ def check_results(completed, outcome):
         assert "Unexpected Errors: 0" in output, output
         assert "Total Tests Run:   0" not in output, output
         if outcome == "every applicable family fixture row is accounted for":
-            functions = {
-                "semiprime_count",
-                "nth_semiprime",
-                "semiprime_count_approx",
-                "nth_semiprime_approx",
-                "ramanujan_primes",
-                "ramanujan_prime_count",
-                "nth_ramanujan_prime",
-                "nth_ramanujan_prime_lower",
-                "nth_ramanujan_prime_upper",
-                "nth_ramanujan_prime_approx",
-            }
+            functions = set(
+                (
+                    "semiprime_count nth_semiprime semiprime_count_approx "
+                    "nth_semiprime_approx ramanujan_primes ramanujan_prime_count "
+                    "nth_ramanujan_prime nth_ramanujan_prime_lower "
+                    "nth_ramanujan_prime_upper nth_ramanujan_prime_approx"
+                ).split()
+            )
             total = sum(
                 line.split("\t")[0] in functions
                 for line in (ROOT / "tests/fixtures/families.tsv")
@@ -89,15 +85,10 @@ def check_contracts(sources):
     ):
         assert term in spec
     for name in (
-        "Ramanujan_Primes",
-        "Ramanujan_Prime_Count",
-        "Nth_Ramanujan_Prime",
-        "Nth_Ramanujan_Prime_Lower",
-        "Nth_Ramanujan_Prime_Upper",
-        "Nth_Ramanujan_Prime_Approx",
-        "Semiprime_Count",
-        "Nth_Semiprime",
-    ):
+        "Ramanujan_Primes Ramanujan_Prime_Count Nth_Ramanujan_Prime "
+        "Nth_Ramanujan_Prime_Lower Nth_Ramanujan_Prime_Upper "
+        "Nth_Ramanujan_Prime_Approx Semiprime_Count Nth_Semiprime"
+    ).split():
         assert f"function {name} (" in spec
 
 
@@ -151,16 +142,18 @@ def check_integration():
     )
 
 
-# Justification: bounds and resource scenarios share the audited public sources.
+# Justification: audit scenarios share the public sources and bound checks.
 given("the audited family sources", target_fixture="sources")(sources)
-# Justification: reuse the established powers runner locator for family suites.
-given("the checked family range runner", target_fixture="runner")(powers_runner)
-# Justification: a shared bounded executor covers range replay and family importers.
+# Justification: reuse the existing checked AUnit runner locator.
+given("the checked family range runner", target_fixture="runner")(
+    lambda: built_runner("powers_runner")
+)
+# Justification: one memory-limited executor covers replay and family importers.
 when(
     parsers.re(r"the family (?P<selection>range|importer) suites? runs?"),
     target_fixture="completed",
 )(run_suites)
-# Justification: all executable scenarios require the same AUnit success summaries.
+# Justification: all executable scenarios share AUnit and accounting assertions.
 then(
     parsers.re(
         r"(?P<outcome>every applicable family fixture row is accounted for|"
@@ -168,17 +161,23 @@ then(
         r"family importer tests pass within one minute)"
     )
 )(check_results)
-# Justification: contract inspection and its outcome share the complete bound checks.
-when("the native range contracts are inspected")(check_contracts)
-# Justification: the outcome requires the same complete contract evidence.
-then("every affected family has C and Ada bound evidence")(check_contracts)
-# Justification: both resource steps verify segmentation and bounded workspace.
-when("the native range algorithms are inspected")(check_algorithms)
-# Justification: the outcome reuses the segmented workspace assertions.
-then("the expanded algorithms retain bounded segmented work")(check_algorithms)
-# Justification: both integration steps verify only protected task-local paths.
-when("the family integration diff is inspected")(check_integration)
-# Justification: the outcome reuses the protected-path and suite registration checks.
-then("protected compatibility files are unchanged and registration is additive")(
-    check_integration
-)
+# Justification: inspection and outcome steps reuse each complete audit check.
+for action, outcome, check in (
+    (
+        "the native range contracts are inspected",
+        "every affected family has C and Ada bound evidence",
+        check_contracts,
+    ),
+    (
+        "the native range algorithms are inspected",
+        "the expanded algorithms retain bounded segmented work",
+        check_algorithms,
+    ),
+    (
+        "the family integration diff is inspected",
+        "protected compatibility files are unchanged and registration is additive",
+        check_integration,
+    ),
+):
+    when(action)(check)
+    then(outcome)(check)
