@@ -48,6 +48,7 @@ with Prop_Count;
 with Compat_Int;
 with Compat_Config_Memfree;
 with Compat_Modular;
+with Compat_Modular_Speed;
 with Prop_Int;
 with Compat_Combinat;
 with Prop_Combinat;
@@ -110,6 +111,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Config_Memfree.Suite);
       Result.Add_Test (Compat_Arith.Suite);
       Result.Add_Test (Compat_Modular.Suite);
+      Result.Add_Test (Compat_Modular_Speed.Suite);
       Result.Add_Test (Prop_Int.Suite);
       Result.Add_Test (Compat_Combinat.Suite);
       Result.Add_Test (Prop_Combinat.Suite);
