@@ -8,7 +8,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from bdd_steps import built_runner, run_selected
+from bdd_steps import powers_runner, run_selected
 from pytest_bdd import given, scenarios, then, when
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,18 +18,12 @@ SPEC = ROOT / "src/math_prime_util-big-goldbach.ads"
 FIXTURES = ROOT / "tests/fixtures"
 OPERATIONS = ("Goldbach_Pair_Count", "Goldbach_Pairs")
 # Justification: reuse the shared checked runner locator for this family.
-given("the checked Big foundation runner", target_fixture="runner")(
-    lambda: built_runner("test_runner")
-)
-
-
-def run_case(runner):
-    return run_selected(runner, "Big goldbach")
+given("the checked Big foundation runner", target_fixture="runner")(powers_runner)
 
 
 # Justification: run only the Big goldbach test case of the shared runner.
-def run_goldbach(runner):
-    return run_case(runner)
+def run_case(runner):
+    return run_selected(runner, "Big goldbach")
 
 
 def assert_passed(completed, tests=2):
@@ -136,7 +130,7 @@ def no_forbidden():
         assert not pattern.search(text), name
 
 
-when("the Big goldbach suite runs", target_fixture="completed")(run_goldbach)
+when("the Big goldbach suite runs", target_fixture="completed")(run_case)
 when("the goldbach change scope is inspected", target_fixture="scope")(inspect_scope)
 then(
     "the specification declares the pair count and the pairs operations with native Ada names"
