@@ -1731,17 +1731,22 @@ package body Math_Prime_Util.Families is
          return Result;
       end if;
       Start := U64'Max (15, Ram_Lower_Value (Lo) - 1);
-      Stop := Ram_Upper_Value (Last) + 1;
+      Stop := Ram_Upper_Value (Last);
+      --  A zero upper bound has no native prime index: walk to the top.
+      Stop := (if Stop = 0 or else Stop = U64'Last then U64'Last
+               else Stop + 1);
       S := Count.Prime_Count (Start - 1) -
         Count.Prime_Count ((Start - 1) / 2);
       --  n_range_ramanujan_primes: merge prime rises and doubled-prime
       --  falls in bounded segments, retaining only the requested results.
+      --  Segments of 1_000_000 integers (the Window of the semiprime
+      --  walks) repeat the sieve setup of each segment less often.
       declare
          Low : U64 := Start;
          High : U64;
       begin
          loop
-            High := Low + U64'Min (Stop - Low, 32_767);
+            High := Low + U64'Min (Stop - Low, 999_999);
             declare
                Half : constant Vector :=
                  Prime_Sieve.Primes ((Low + 1) / 2, High / 2);
@@ -1816,10 +1821,58 @@ package body Math_Prime_Util.Families is
       end loop;
    end Ramanujan_Prime_Count;
 
+   --  ramanujan_primes.c: ramanujan_primes and _ramanujan_prime_window.
+   --  The C list brackets its indices with the count bounds; at 10**13
+   --  that bracket holds about 3_900_000 indices and a much wider walk.
+   --  Here the indices pi (N) - pi (N / 2) at Low - 1 and High, which lie
+   --  within a few hundred places of the true counts as in the C window,
+   --  give one index window. It widens until its first entry is below Low
+   --  (or it starts at index 1) and its last entry is above High; then it
+   --  holds every Ramanujan prime of Low .. High.
+   function Ram_Window (Low, High : U64)
+      return Prime_Sieve.Prime_Vectors.Vector
+     with SPARK_Mode => Off, Pre => Low >= 2 and then Low <= High;
+   function Ram_Window (Low, High : U64)
+      return Prime_Sieve.Prime_Vectors.Vector
+   is
+      V_Low : constant U64 :=
+        Count.Prime_Count (Low - 1) - Count.Prime_Count ((Low - 1) / 2);
+      V_High : constant U64 :=
+        Count.Prime_Count (High) - Count.Prime_Count (High / 2);
+      Window : U64 := (if High > 1_000_000_000 then 320 else 20);
+      First : U64;
+      Result : Prime_Sieve.Prime_Vectors.Vector;
+   begin
+      loop
+         First := (if V_Low <= Window then 1 else V_Low - Window);
+         declare
+            Ps : constant Prime_Sieve.Prime_Vectors.Vector :=
+              Index_Range (First, V_High + Window);
+         begin
+            if (First = 1 or else Ps.First_Element < Low)
+              and then Ps.Last_Element > High
+            then
+               for P of Ps loop
+                  if P >= Low and then P <= High then
+                     Result.Append (P);
+                  end if;
+               end loop;
+               return Result;
+            end if;
+         end;
+         Window := Window * 2;
+      end loop;
+   end Ram_Window;
+
    function Ramanujan_Prime_Count (Low, High : U64) return U64 is
+      Lo : constant U64 := U64'Max (2, Low);
    begin
       if High < 2 or else High < Low then
          return 0;
+      elsif High - Lo <= 10_000_000 then
+         --  One index window for a short interval (at most 5_000_001
+         --  results on the heap) in place of two count windows.
+         return U64 (Ram_Window (Lo, High).Length);
       end if;
       return Ramanujan_Prime_Count (High) -
         (if Low <= 2 then 0 else Ramanujan_Prime_Count (Low - 1));
@@ -1881,18 +1934,7 @@ package body Math_Prime_Util.Families is
       if High < 2 or else Low > High then
          return Result;
       end if;
-      declare
-         Ps : constant Prime_Sieve.Prime_Vectors.Vector := Index_Range
-           (Ramanujan_Prime_Count_Lower (Low),
-            Ramanujan_Prime_Count_Upper (High));
-      begin
-         for P of Ps loop
-            if P >= Low and then P <= High then
-               Result.Append (P);
-            end if;
-         end loop;
-      end;
-      return Result;
+      return Ram_Window (U64'Max (2, Low), High);
    end Ramanujan_Primes;
 
    function Ramanujan_Primes (High : U64)
@@ -2267,11 +2309,68 @@ package body Math_Prime_Util.Families is
    function Semiprime_Count (High : U64) return U64
      with SPARK_Mode => Off
    is
-      Sum, Index : U64 := 0;
+      --  semi_primes.c: semiprime_count. Each semiprime P * Q with P <= Q
+      --  is counted once at its smaller factor P: pi (High / P) - Index,
+      --  where Index primes lie below P. The C code answers quotients
+      --  below High ** 0.7 from a cached sieve; here the quotients fall as
+      --  P rises, so one downward walk of sieve segments answers them.
+      Root : constant U64 := Int.Sqrtint (High);
+      Cutoff : constant U64 :=
+        (if High < 4 then 0 else Trunc (F64 (High) ** 0.7));
+      Sum, Index, Quotient : U64 := 0;
+      Seg_Low : U64 := 2;
+      Seg_High : U64;
+      --  Walk state: Walk holds the primes of Walk_Low .. Walk_High, there
+      --  are Walk_Count primes <= Walk_High, and Above primes of Walk are
+      --  above the last quotient.
+      Started : Boolean := False;
+      Walk : Prime_Sieve.Prime_Vectors.Vector;
+      Walk_Low, Walk_High, Walk_Count : U64 := 0;
+      Above : Natural := 0;
+      function Walk_Pi (X : U64) return U64;
+      function Walk_Pi (X : U64) return U64 is
+      begin
+         if not Started then
+            Started := True;
+            Walk_High := X;
+            Walk_Count := Count.Prime_Count (X);
+            Walk_Low := (if X > Window then X - Window + 1 else 2);
+            Walk := Prime_Sieve.Primes (Walk_Low, Walk_High);
+         end if;
+         --  Quotients are at least Root >= 2, so Walk_Low stays >= 2.
+         while X < Walk_Low loop
+            Walk_Count := Walk_Count - U64 (Walk.Length);
+            Walk_High := Walk_Low - 1;
+            Walk_Low := (if Walk_High > Window then Walk_High - Window + 1
+                         else 2);
+            Walk := Prime_Sieve.Primes (Walk_Low, Walk_High);
+            Above := 0;
+         end loop;
+         while Above < Natural (Walk.Length)
+           and then Walk.Element (Natural (Walk.Length) - 1 - Above) > X
+         loop
+            Above := Above + 1;
+         end loop;
+         return Walk_Count - U64 (Above);
+      end Walk_Pi;
    begin
-      for P of Math_Prime_Util.Sieve.Primes (Int.Sqrtint (High)) loop
-         Sum := Sum + Count.Prime_Count (High / P) - Index;
-         Index := Index + 1;
+      if High < 4 then
+         return 0;
+      end if;
+      --  The primes P <= Root come in segments too, so the heap holds two
+      --  segment prime lists at a time.
+      loop
+         Seg_High := Seg_Low + U64'Min (Root - Seg_Low, Window - 1);
+         for P of Prime_Sieve.Primes (Seg_Low, Seg_High) loop
+            Quotient := High / P;
+            --  Quotient >= P, so its prime count is above Index.
+            Sum := Sum +
+              ((if Quotient >= Cutoff then Count.Prime_Count (Quotient)
+                else Walk_Pi (Quotient)) - Index);
+            Index := Index + 1;
+         end loop;
+         exit when Seg_High = Root;
+         Seg_Low := Seg_High + 1;
       end loop;
       return Sum;
    end Semiprime_Count;
@@ -2286,7 +2385,7 @@ package body Math_Prime_Util.Families is
       if Low > Last or else Lo > Last then
          return 0;
       end if;
-      if High <= 40_000_000_000_000 and then Low <= 4 then
+      if Low <= 4 then
          return Semiprime_Count (High);
       end if;
       loop
@@ -2402,20 +2501,59 @@ package body Math_Prime_Util.Families is
    function Nth_Semiprime (N : U64) return Int.Optional_U64
      with SPARK_Mode => Off
    is
-      Guess, C, Lo, Hi : U64;
+      Guess, C, Lo, Hi, An, Ac : U64;
+      Tolerance : U64;
+      Min_Guess : U64 := 0;
+      Max_Guess : U64 := U64'Last;
    begin
-      if N = 0 then
+      if N = 0 or else N > Max_Semi_Index then
          return (Defined => False);
-      end if;
-      if N <= 190 then
+      elsif N = Max_Semi_Index then
+         return (True, Max_Semi);
+      elsif N <= 190 then
          return Nth_Semiprime_Approx (N);
       end if;
+      --  semi_primes.c: nth_semiprime. Correct the approximation by the
+      --  difference of the approximations at N and at the exact count of
+      --  the guess, until the count is within Tolerance semiprimes of N.
       Guess := Nth_Semiprime_Approx (N).Value;
-      C := Semiprime_Count (Guess);
+      Tolerance := 16 * Int.Rootint (N, 3);
+      for Round in 2 .. 19 loop
+         Guess := U64'Min (Max_Semi, U64'Max (4, Guess));
+         while not Semi_Member (Guess) loop
+            Guess := Guess + 1;
+         end loop;
+         C := Semiprime_Count (Guess);
+         exit when (if C >= N then C - N else N - C) < Tolerance
+           or else Round = 19;
+         An := Nth_Semiprime_Approx (N).Value;
+         Ac := Nth_Semiprime_Approx (C).Value;
+         --  Keep the next guess inside the guesses seen on each side.
+         if C <= N and then Guess > Min_Guess then
+            Min_Guess := Guess;
+         end if;
+         if C >= N and then Guess < Max_Guess then
+            Max_Guess := Guess;
+         end if;
+         if An >= Ac then
+            Guess := (if An - Ac > Max_Semi - Guess then Max_Semi
+                      else Guess + (An - Ac));
+         else
+            Guess := (if Ac - An > Guess then 0 else Guess - (Ac - An));
+         end if;
+         if Guess <= Min_Guess then
+            Guess := Min_Guess + Tolerance - 1;
+         end if;
+         if Guess >= Max_Guess then
+            Guess := Max_Guess - Tolerance + 1;
+         end if;
+      end loop;
+      --  Walk 1_000_000-integer sieve segments from the counted guess.
       if C < N then
          Lo := Guess + 1;
          loop
-            Hi := Lo + Window - 1;
+            Hi := (if Lo > Max_Semi - Window then Max_Semi
+                   else Lo + Window - 1);
             declare
                V : constant Family_Vectors.Vector := Semi_Primes (Lo, Hi);
             begin

@@ -286,6 +286,9 @@ package body Compat_Int is
       Replay ("crootint");
    end Test_Crootint;
 
+   --  is_power replays int.tsv line 960, is_power (1, 15) = 1: the XS
+   --  value, which the PP rootmask table gets wrong
+   --  (docs/upstream-findings.md finding 3).
    procedure Test_Is_Power (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -395,6 +398,24 @@ package body Compat_Int is
       AUnit.Assertions.Assert (not C.Assume_RH, "assume_rh default");
    end Test_Prime_Get_Config;
 
+   --  Level of a digit string: Natural'Last when it does not fit.
+   function Level_Of (Text : String) return Natural is
+      Level : Natural := 0;
+   begin
+      for I in Text'Range loop
+         declare
+            D : constant Natural :=
+              Character'Pos (Text (I)) - Character'Pos ('0');
+         begin
+            if Level > (Natural'Last - D) / 10 then
+               return Natural'Last;
+            end if;
+            Level := Level * 10 + D;
+         end;
+      end loop;
+      return Level;
+   end Level_Of;
+
    procedure Test_Prime_Set_Config (T : in out Test_Case'Class) is
       use Math_Prime_Util.Config;
       Count : Natural := 0;
@@ -419,7 +440,8 @@ package body Compat_Int is
             end;
             if not Row.Error then
                if Ada.Characters.Handling.To_Lower (Key) = "verbose" then
-                  Expected.Verbose := Natural'Value (To_String (Row.Result));
+                  Expected.Verbose := Level_Of (To_String (Row.Result));
+                  Expected.Verbose_Text := Row.Result;
                else
                   Expected.Assume_RH := Row.Result = "1";
                end if;
@@ -430,8 +452,8 @@ package body Compat_Int is
             Count := Count + 1;
          end;
       end loop;
-      Ada.Text_IO.Put_Line ("replay compat_config replayed=23 skipped=0");
-      AUnit.Assertions.Assert (Count = 23, "config fixture accounting");
+      Ada.Text_IO.Put_Line ("replay compat_config replayed=27 skipped=0");
+      AUnit.Assertions.Assert (Count = 27, "config fixture accounting");
       --  Restore the defaults after each step: the settings are global.
       Prime_Set_Config ("VERBOSE", "2");
       AUnit.Assertions.Assert

@@ -15,6 +15,12 @@ package Math_Prime_Util.Modular with SPARK_Mode => On is
          when False => null;
       end case;
    end record;
+   type Optional_Boolean (Defined : Boolean := False) is record
+      case Defined is
+         when True => Value : Boolean;
+         when False => null;
+      end case;
+   end record;
    type Root_List is array (Positive range <>) of U64;
    type Cornacchia_Result (Defined : Boolean := False) is record
       case Defined is
@@ -169,6 +175,13 @@ package Math_Prime_Util.Modular with SPARK_Mode => On is
    function Is_Primitive_Root (A : I128; N : U64) return Boolean
      with Pre => True,
           Post => (if N = 0 then not Is_Primitive_Root'Result);
+
+   --  util.c: is_primitive_root has no result for N = 0. Undefined for N = 0;
+   --  otherwise the value of Is_Primitive_Root (A, N).
+   function Is_Primitive_Root_Checked (A : I128; N : U64)
+     return Optional_Boolean
+     with Pre => True,
+          Post => Is_Primitive_Root_Checked'Result.Defined = (N > 0);
 
    --  util.c: qnr. Least quadratic nonresidue, undefined for N=0.
    --  MPU's conventions return one and two for moduli one and two.

@@ -166,7 +166,7 @@ package body Compat_None_Shapes is
                Skip (Path, C, "result is wider than U64");
             elsif N > Combinat.Integer_Complexity_Limit then
                Assert (not R.Defined, Where (Path, C) & " above limit");
-               Skip (Path, C, "N above Integer_Complexity_Limit (5 s budget)");
+               Skip (Path, C, "N above Integer_Complexity_Limit (memory)");
             else
                Assert (R.Defined and then R.Value = Expected,
                        Where (Path, C) & " value");

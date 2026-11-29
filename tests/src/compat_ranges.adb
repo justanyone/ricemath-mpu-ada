@@ -179,7 +179,7 @@ package body Compat_Ranges is
       end loop;
       --  No range skips remain in this fixture revision. Any future skip
       --  must increment Skipped and print fixture path, line and reason.
-      Assert (Total = 520, "applicable fixture total changed");
+      Assert (Total = 525, "applicable fixture total changed");
       Assert (Replayed + Skipped = Total, "range replay accounting");
       Families_Tally := (Total, Replayed, Skipped, True);
       Report ("tests/fixtures/families.tsv", Families_Tally);
@@ -189,7 +189,7 @@ package body Compat_Ranges is
    begin
       Assert (T in Range_Case, "range replay case");
       Ensure_Families;
-      Assert (Families_Tally.Total = 520, "families total");
+      Assert (Families_Tally.Total = 525, "families total");
    end Replay;
 
    procedure Boundaries (T : in out Test_Case'Class) is
@@ -268,16 +268,13 @@ package body Compat_Ranges is
                        ("n = 0 only frees the C cache; Ada has no result");
                   elsif N > Combinat.Integer_Complexity_Limit then
                      Skip_Reason := To_Unbounded_String
-                       ("above Integer_Complexity_Limit (5 second budget)");
+                       ("above Integer_Complexity_Limit (memory budget)");
                   else
                      Assert (Image (Combinat.Integer_Complexity (N))
                              = C.Result,
                              Path & ":" & Image (U64 (C.Line_Number))
                              & " integer_complexity");
                   end if;
-               elsif N > 2 ** 32 - 1 then
-                  Skip_Reason := To_Unbounded_String
-                    ("above the Tunnell-only limit 2**32-1 (5 second budget)");
                else
                   Assert (Combinat.Is_Congruent_Number (N) = (C.Result = "1"),
                           Path & ":" & Image (U64 (C.Line_Number))
@@ -311,10 +308,10 @@ package body Compat_Ranges is
         ("tests/fixtures/arith.tsv", Load ("arith"),
          Arith_Total, Arith_Done, Arith_Skip);
       --  Applicable row counts of the fixtures in this revision:
-      --  combinat.tsv holds 333 integer_complexity, 457
+      --  combinat.tsv holds 334 integer_complexity, 468
       --  is_congruent_number and 206 hclassno rows; arith.tsv holds 74
       --  hclassno rows. Every hclassno row is replayed.
-      Assert (Comb_Total = 996, "combinat applicable total changed");
+      Assert (Comb_Total = 1008, "combinat applicable total changed");
       Assert (Arith_Total = 74, "arith applicable total changed");
       Assert (Comb_Done + Comb_Skip = Comb_Total, "combinat accounting");
       Assert (Arith_Done + Arith_Skip = Arith_Total, "arith accounting");

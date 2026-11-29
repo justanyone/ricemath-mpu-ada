@@ -506,8 +506,26 @@ package body Compat_Big_Arith is
       Two : constant BI.Big_Integer := Big (2);
       Bases : constant array (Positive range <>) of Integer :=
         [2, 3, 5, 7, 10, 12];
+      Helper_Bases : constant array (Positive range <>) of Integer :=
+        [-7, -1, 0, 1, 9];
    begin
       Assert (T.Name /= null, "named power edges");
+      for B in Helper_Bases'Range loop
+         for E in 0 .. 8 loop
+            declare
+               Base : constant BI.Big_Integer := Big (Helper_Bases (B));
+               Expected : BI.Big_Integer := Big (1);
+            begin
+               for I in 1 .. E loop
+                  Expected := Expected * Base;
+               end loop;
+               Assert (Ar.Big_Power (Base, E) = Expected,
+                       "Big_Power repeated product");
+            end;
+         end loop;
+      end loop;
+      Assert (Ar.Big_Power (Big (-7), 1) = Big (-7),
+              "Big_Power preserves a negative base at exponent one");
       for B in Bases'Range loop
          for E in 2 .. 40 loop
             declare

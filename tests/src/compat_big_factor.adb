@@ -25,7 +25,7 @@ package body Compat_Big_Factor is
    package Pr renames Math_Prime_Util.Big.Primality;
    --  Rows of bigint_factor.tsv and of the three functions in
    --  bigint_moretests.tsv (the other rows there belong to primality).
-   Factor_Rows : constant := 1_106;
+   Factor_Rows : constant := 1_115;
    More_Rows : constant := 26;
    Expected_Rows : constant := Factor_Rows + More_Rows;
    --  Products of two 12-digit primes to factor in the seeded test.
@@ -100,7 +100,7 @@ package body Compat_Big_Factor is
          return List_Image
            (Fa.Pminus1_Factor (N, Arg_Or (C, 2, 1_000_000), Arg_Or (C, 3, 0)));
       elsif F = "pplus1_factor" then
-         return List_Image (Fa.Pplus1_Factor (N, Arg_Or (C, 2, 4_000_000)));
+         return List_Image (Fa.Pplus1_Factor (N, Arg_Or (C, 2, 200)));
       elsif F = "prho_factor" then
          return List_Image
            (Fa.Prho_Factor (N, Arg_Or (C, 2, 4_000_000), Arg_Or (C, 3, 3)));
@@ -242,6 +242,69 @@ package body Compat_Big_Factor is
         ("timing large seconds=" & Nat_Image
            (Natural (Ada.Calendar."-" (Ada.Calendar.Clock, Start))));
    end Large_Primes;
+   --  True when every prime factor of X is at most B (trial division).
+   function Smooth (X, B : BI.Big_Integer) return Boolean is
+     (Fa.Trial_Factor (X, B).Last_Element <= B);
+   --  True when the prime B is the largest prime of F + 1 and F - 1 has a
+   --  prime above B: the p+1 case of the generator's rows.
+   function Plus_Case (F, B : BI.Big_Integer) return Boolean is
+     ((F + 1) mod B = 0 and then Smooth (F + 1, B)
+      and then not Smooth (F - 1, B));
+   --  The p+1 rows of bigint_factor.tsv above 2**64 that split into P and
+   --  Q, checked without the fixture value: P * Q = N and both prime.
+   --  Where B1 is a prime, the largest of P + 1 (or Q + 1), and P - 1 is
+   --  not smooth below it (the generator's p+1 rows), the split comes back
+   --  with that B1, and N alone with B1 one below it.
+   procedure Pplus1_Smooth (T : in out Test_Case'Class) is
+      Rows : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.Load ("bigint_factor");
+      Two_64 : constant BI.Big_Integer := Value ("18446744073709551616");
+      Smooth_Cases : Natural := 0;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+   begin
+      Assert (T.Name /= null, "named p+1 smooth splits");
+      for C of Rows loop
+         if To_String (C.Func) = "pplus1_factor"
+           and then Natural (C.Args.Length) = 2
+           and then Big_Arg (C, 1) > Two_64
+         then
+            declare
+               N : constant BI.Big_Integer := Big_Arg (C, 1);
+               B1 : constant BI.Big_Integer := Big_Arg (C, 2);
+               Got : constant Int_Vector := Fa.Pplus1_Factor (N, B1);
+            begin
+               if Got.Length = 2 then
+                  declare
+                     P : constant BI.Big_Integer := Got.Element (1);
+                     Q : constant BI.Big_Integer := Got.Element (2);
+                  begin
+                     Assert (P * Q = N and then P <= Q,
+                             "the split multiplies back in order");
+                     Assert (Pr.Is_Prime (P) in 1 .. 2
+                             and then Pr.Is_Prime (Q) in 1 .. 2,
+                             "both parts of the split are prime");
+                     if Pr.Is_Prime (B1) in 1 .. 2
+                       and then (Plus_Case (P, B1) or else Plus_Case (Q, B1))
+                     then
+                        Smooth_Cases := Smooth_Cases + 1;
+                        Assert (List_Image (Fa.Pplus1_Factor (N, B1))
+                                = Image (P) & " " & Image (Q),
+                                "B1 at the largest prime of p + 1 splits");
+                        Assert (List_Image (Fa.Pplus1_Factor (N, B1 - 1))
+                                = Image (N),
+                                "B1 below the largest prime of p + 1 gives N");
+                     end if;
+                  end;
+               end if;
+            end;
+         end if;
+      end loop;
+      Assert (Smooth_Cases >= 2, "the p+1 smooth rows were checked");
+      Ada.Text_IO.Put_Line
+        ("timing p+1 smooth seconds=" & Nat_Image
+           (Natural (Ada.Calendar."-" (Ada.Calendar.Clock, Start)))
+         & " cases=" & Nat_Image (Smooth_Cases));
+   end Pplus1_Smooth;
    procedure Contracts (T : in out Test_Case'Class) is
       Bad : Boolean := False;
    begin
@@ -278,6 +341,8 @@ package body Compat_Big_Factor is
         (T, Large_Primes'Access, "25-digit prime factors");
       Registration.Register_Routine
         (T, Contracts'Access, "contract errors");
+      Registration.Register_Routine
+        (T, Pplus1_Smooth'Access, "p+1 smooth splits");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
