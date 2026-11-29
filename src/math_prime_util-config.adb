@@ -87,10 +87,36 @@ package body Math_Prime_Util.Config is
      (for all C of S => C in '0' .. '9');
 
    --  Perl verbose values: digits, or a word starting with t, y, f, n.
+   --  The level of a digit string that does not fit Natural is
+   --  Natural'Last.
+   function Parse_Verbose (Value : String) return Natural
+     with Pre => Is_Valid_Value (Key => "verbose", Value => Value);
    function Parse_Verbose (Value : String) return Natural is
-     (if Is_Digits (Value) then Natural'Value (Value)
-      elsif Value (Value'First) in 't' | 'T' | 'y' | 'Y' then 1
-      else 0)
+      Level : Natural := 0;
+   begin
+      if not Is_Digits (Value) then
+         return (if Value (Value'First) in 't' | 'T' | 'y' | 'Y'
+                 then 1 else 0);
+      end if;
+      for C of Value loop
+         declare
+            Digit : constant Natural :=
+              Character'Pos (C) - Character'Pos ('0');
+         begin
+            if Level > (Natural'Last - Digit) / 10 then
+               return Natural'Last;
+            end if;
+            Level := Level * 10 + Digit;
+         end;
+      end loop;
+      return Level;
+   end Parse_Verbose;
+
+   --  The verbose value that prime_get_config gives back.
+   function Verbose_Text (Value : String) return String is
+     (if Is_Digits (Value) then Value
+      elsif Value (Value'First) in 't' | 'T' | 'y' | 'Y' then "1"
+      else "0")
      with Pre => Is_Valid_Value (Key => "verbose", Value => Value);
 
    --  Perl truth: "" and "0" are false.
@@ -113,6 +139,9 @@ package body Math_Prime_Util.Config is
          case Kind is
             when Key_Verbose =>
                Settings.Verbose := Parse_Verbose (Value);
+               Settings.Verbose_Text :=
+                 Ada.Strings.Unbounded.To_Unbounded_String
+                   (Verbose_Text (Value));
             when Key_Assume_RH =>
                Settings.Assume_RH := Truthy (Value);
             when Key_Xs =>
@@ -150,7 +179,7 @@ package body Math_Prime_Util.Config is
      (case Kind_Of (Key) is
          when Key_Verbose =>
            Value /= "" and then
-           ((Is_Digits (Value) and then Value'Length <= 9)
+           (Is_Digits (Value)
             or else Value (Value'First) in
               't' | 'T' | 'y' | 'Y' | 'f' | 'F' | 'n' | 'N'),
          when Key_Unknown => False,

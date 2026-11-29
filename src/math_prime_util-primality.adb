@@ -1,3 +1,4 @@
+with Math_Prime_Util.Factor;
 with Math_Prime_Util.Sieve;
 with Math_Prime_Util.Wide_Primality;
 with Math_Prime_Util.Int;
@@ -747,66 +748,88 @@ package body Math_Prime_Util.Primality is
       return A = 0 and then B = Expected;
    end Is_Frobenius_Underwood_Pseudoprime;
 
+   --  util.c is_catalan_pseudoprime. The factors come from the native
+   --  Factor.Factor. The primes up to N are walked in windows of fixed
+   --  width, so the memory does not depend on N.
    function Is_Catalan_Pseudoprime (N : U64) return Boolean is
+      Window : constant U64 := 4_194_304;
       A : constant U64 := N / 2;
       M : U64 := 1;
-      Rest : U64 := N;
-      D : U64 := 3;
-      Factors, First, Last, Exponent, V : U64 := 0;
-      Squarefree : Boolean := True;
+      Low, High, V : U64;
+      --  util.c _catalan_mult: M * P ** v (P, 2A) mod N. A prime above A has
+      --  the exponent one and multiplies M once.
+      procedure Catalan_Mult (Acc : in out U64; P : U64);
+      procedure Catalan_Mult (Acc : in out U64; P : U64) is
+         Exponent : U64 := 0;
+         W : U64;
+      begin
+         if P > A then
+            Acc := Mul (Acc, P, N);
+            return;
+         end if;
+         W := 2 * A;
+         while W >= P loop
+            W := W / P;
+            Exponent := Exponent + W mod 2;
+         end loop;
+         if Exponent > 0 then
+            Acc := Mul (Acc, Power (P, Exponent, N), N);
+         end if;
+      end Catalan_Mult;
    begin
       if N < 2 or else (N mod 2 = 0 and then N /= 2) then
          return False;
       elsif Is_Prob_Prime (N) /= 0 then
          return True;
       end if;
-      while D <= Rest / D loop
-         if Rest mod D = 0 then
-            Factors := Factors + 1;
-            if First = 0 then
-               First := D;
+      declare
+         Parts : constant Factor.Factor_List := Factor.Factor (N);
+         Distinct : Natural := 0;
+         Squarefree : Boolean := True;
+      begin
+         for I in 1 .. Parts.Count loop
+            if I = 1 or else Parts.Value (I) /= Parts.Value (I - 1) then
+               Distinct := Distinct + 1;
+            else
+               Squarefree := False;
             end if;
-            Last := D;
-            Exponent := 0;
-            while Rest mod D = 0 loop
-               Rest := Rest / D;
-               Exponent := Exponent + 1;
-            end loop;
-            Squarefree := Squarefree and then Exponent = 1;
-            V := 2 * A / D;
-            while V > 0 loop
-               if V mod 2 = 1 then
-                  return False;
-               end if;
-               V := V / D;
-            end loop;
+         end loop;
+         --  Aebi and Cairns (2008): semiprimes with two distinct factors.
+         if Distinct = 2 and then Squarefree and then
+           (N < 10_000_000_000
+            or else 2 * Parts.Value (1) + 1 >= Parts.Value (Parts.Count))
+         then
+            return False;
          end if;
-         D := D + 2;
-      end loop;
-      if Rest > 1 then
-         Factors := Factors + 1;
-         Last := Rest;
-         V := 2 * A / Rest;
-         while V > 0 loop
-            if V mod 2 = 1 then
-               return False;
+         --  Test every distinct factor.
+         for I in 1 .. Parts.Count loop
+            if I = 1 or else Parts.Value (I) /= Parts.Value (I - 1) then
+               V := 2 * A / Parts.Value (I);
+               while V > 0 loop
+                  if V mod 2 = 1 then
+                     return False;
+                  end if;
+                  V := V / Parts.Value (I);
+               end loop;
             end if;
-            V := V / Rest;
          end loop;
-      end if;
-      if (Factors = 2 and then Squarefree) and then
-        (N < 10_000_000_000 or else 2 * First + 1 >= Last)
-      then
-         return False;
-      end if;
-      for P of Sieve.Primes (N) loop
-         Exponent := 0;
-         V := 2 * A;
-         while V >= P loop
-            V := V / P;
-            Exponent := Exponent + V mod 2;
-         end loop;
-         M := Mul (M, Power (P, Exponent, N), N);
+      end;
+      Catalan_Mult (M, 2);
+      Catalan_Mult (M, 3);
+      Catalan_Mult (M, 5);
+      Low := 7;
+      while Low <= N loop
+         High := (if N - Low >= Window then Low + Window - 1 else N);
+         declare
+            Segment : constant Sieve.Prime_Vectors.Vector :=
+              Sieve.Primes (Low, High);
+         begin
+            for I in Segment.First_Index .. Segment.Last_Index loop
+               Catalan_Mult (M, Segment.Element (I));
+            end loop;
+         end;
+         exit when High = N;
+         Low := High + 1;
       end loop;
       return M = (if A mod 2 = 1 then N - 1 else 1);
    end Is_Catalan_Pseudoprime;
