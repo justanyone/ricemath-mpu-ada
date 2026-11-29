@@ -181,8 +181,8 @@ package body Math_Prime_Util.Big.Arith is
          return 0;
       end if;
       Power := B;
-      while Power <= N loop
-         exit when Power > N / B;
+      Estimate := 1;
+      while Power <= N / B loop
          Power := Power * B;
          Estimate := Estimate + 1;
       end loop;
