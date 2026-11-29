@@ -13,3 +13,4 @@ The tests build is progressing through the registered compatibility and property
 Tests crate build passed in 241.20 seconds. The gate is now executing the complete AUnit runner; runtime counters will be copied directly from the live process output into the milestone report.
 The AUnit runner remains active; the gate buffers its output until completion. No verdict or runtime totals are claimed yet. The audit already records the evidence limitation from combined and overlapping suite counters.
 Continued the required gate run; both profiles and the tests build are green, with the full runner still pending. Kept historical benchmark/mutation values separate from fresh gate evidence and real proof/coverage unmeasured.
+Waiting on the registered Ada test run, whose output remains buffered by the gate; final work is inserting live counters and validating the completed documentation. No task paths beyond the milestone note and required worker record were edited.
