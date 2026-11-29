@@ -9,7 +9,8 @@ with Math_Prime_Util.Vec;
 --  element) when no split is found, and the small primes 2, 3 and 5 are
 --  always stripped first, as in the XS wrappers. Negative inputs are
 --  contract errors, except for Euler_Phi and Moebius which accept any
---  sign as the native tier does. No GMP: Big_Integers only; inputs below
+--  sign as the native tier does. Big_Integers only, no external library;
+--  inputs below
 --  2**127 run on a private native Montgomery engine for speed.
 package Math_Prime_Util.Big.Factor with SPARK_Mode => Off is
    --  A prime and its exponent in a factorization.
