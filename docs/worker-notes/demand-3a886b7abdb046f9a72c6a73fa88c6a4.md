@@ -10,3 +10,4 @@ Documentation checks passed for six numbered sections, all 45 fixture names, all
 Both library profiles passed (development 136.23 s, release 179.39 s); the tests crate is building. The note records the fixture-count discrepancy and distinguishes measured results from absent proof/coverage figures.
 - 2026-11-29T11:47:30Z launcher: no commit for 62 s; 552 s elapsed. Files changed so far: docs/planning/milestone_MPUADA-MILESTONE-RUST-PARITY-NATIVE-WIDE-AND-BIG.md, docs/worker-notes/demand-3a886b7abdb046f9a72c6a73fa88c6a4.md.
 The tests build is progressing through the registered compatibility and property units; no compiler failure has appeared. Continued waiting for runtime replay evidence; no source changes are needed for this audit.
+Tests crate build passed in 241.20 seconds. The gate is now executing the complete AUnit runner; runtime counters will be copied directly from the live process output into the milestone report.
