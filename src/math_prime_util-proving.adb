@@ -231,11 +231,6 @@ package body Math_Prime_Util.Proving is
          then
             return False;
          end if;
-         for J in 0 .. I - 1 loop
-            if Q (I) = Q (J) then
-               return False;
-            end if;
-         end loop;
          while R mod Q (I) = 0 loop
             R := R / Q (I);
          end loop;

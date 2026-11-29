@@ -1,3 +1,5 @@
+with Ada.Containers;
+with Ada.Containers.Vectors;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Math_Prime_Util.Count.Lmo;
 with Math_Prime_Util.Sieve;
@@ -7,9 +9,14 @@ package body Math_Prime_Util.Count is
 
    Max_Prime : constant U64 := 18_446_744_073_709_551_557;
 
-   function Prefix_Sum (High : U64) return U128;
+   function Prefix_Sum (High : U64) return U128
+     with SPARK_Mode => Off;
 
-   function Prefix_Sum (High : U64) return U128 is
+   --  The tables V and S live on the heap (container vectors), so the
+   --  result does not depend on the stack size of the calling task.
+   function Prefix_Sum (High : U64) return U128
+     with SPARK_Mode => Off
+   is
       N : constant U64 := U64'Min (High, Max_Prime);
    begin
       if N < 2 then
@@ -18,24 +25,30 @@ package body Math_Prime_Util.Count is
       declare
          R : constant U64 := Int.Sqrtint (N);
          R2 : constant U64 := R + N / (R + 1);
-         type Value_Array is array (U64 range <>) of U64;
-         type Sum_Array is array (U64 range <>) of U128;
-         V : Value_Array (0 .. R2) := [others => 0];
-         S : Sum_Array (0 .. R2) := [others => 0];
+         package Value_Vectors is new Ada.Containers.Vectors (Natural, U64);
+         package Sum_Vectors is new Ada.Containers.Vectors (Natural, U128);
+         V : Value_Vectors.Vector;
+         S : Sum_Vectors.Vector;
          A, B, J : U64;
          Sp : U128;
       begin
+         if R2 >= U64 (Ada.Containers.Count_Type'Last) then
+            --  The tables cannot be allocated: a real lack of memory.
+            raise Storage_Error;
+         end if;
+         V.Append (0, Ada.Containers.Count_Type (R2 + 1));
+         S.Append (0, Ada.Containers.Count_Type (R2 + 1));
          for K in U64 range 1 .. R2 loop
-            V (K) := (if K <= R then K else N / (R2 - K + 1));
-            S (K) := (U128 (V (K)) + 1) / 2 *
-              U128 (V (K) or 1) - 1;
+            V (Natural (K)) := (if K <= R then K else N / (R2 - K + 1));
+            S (Natural (K)) := (U128 (V (Natural (K))) + 1) / 2 *
+              U128 (V (Natural (K)) or 1) - 1;
          end loop;
          for P in U64 range 2 .. R loop
-            if S (P) > S (P - 1) then
-               Sp := S (P - 1);
+            if S (Natural (P)) > S (Natural (P - 1)) then
+               Sp := S (Natural (P - 1));
                J := R2;
-               while J > 1 and then V (J) >= P * P loop
-                  A := V (J);
+               while J > 1 and then V (Natural (J)) >= P * P loop
+                  A := V (Natural (J));
                   B := A / P;
                   if A > R then
                      A := R2 - N / A + 1;
@@ -43,12 +56,13 @@ package body Math_Prime_Util.Count is
                   if B > R then
                      B := R2 - N / B + 1;
                   end if;
-                  S (A) := S (A) - U128 (P) * (S (B) - Sp);
+                  S (Natural (A)) := S (Natural (A)) -
+                    U128 (P) * (S (Natural (B)) - Sp);
                   J := J - 1;
                end loop;
             end if;
          end loop;
-         return S (R2);
+         return S (Natural (R2));
       end;
    end Prefix_Sum;
 
