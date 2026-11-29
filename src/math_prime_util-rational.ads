@@ -120,7 +120,10 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
                      Farey_Len'Result.Value >= 2);
 
    --  Zero-based member of F_N; K = 0 returns 0/1. Invalid order or
-   --  index violates the precondition. Uses local constant workspace.
+   --  index violates the precondition. Time: about log2 (N) calls of
+   --  Farey_Rank (rational.c kth_farey), then a short walk; every index
+   --  below Farey_Len (N) ends in seconds. Storage: the workspace of one
+   --  Farey_Rank call at a time (N + 1 words of 32 bits), released on return.
    function Farey_Nth (N, K : U64) return Fraction
      with SPARK_Mode => Off,
           Pre => N in 1 .. 1_000_000
