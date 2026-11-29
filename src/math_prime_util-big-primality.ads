@@ -1,3 +1,4 @@
+with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Vec;
 --  Unbounded Lucas and modular pseudoprime tests, after PP.pm and
@@ -90,4 +91,50 @@ package Math_Prime_Util.Big.Primality with SPARK_Mode => Off is
           Post => (if N <= 2 then not Prev_Prime'Result.Defined
                    else Prev_Prime'Result.Defined
                      and then Prev_Prime'Result.Value < N);
+   --  Frobenius parameters P and Q are valid when the discriminant
+   --  P**2 - 4*Q is negative or not a perfect square.
+   function Valid_Frobenius (P, Q : BI.Big_Integer) return Boolean is
+     (P * P - 4 * Q < 0
+      or else not Math_Prime_Util.Big.Arith.Is_Square (P * P - 4 * Q));
+   --  PP.pm: is_chen_prime. N is prime and N + 2 is prime or a semiprime.
+   --  Negative N and N below two give False. The semiprime test finds a
+   --  factor by trial division and Pollard rho, so it is slow for a
+   --  hard N + 2 with two large factors.
+   function Is_Chen_Prime (N : BI.Big_Integer) return Boolean;
+   --  PP.pm: is_delicate_prime. N is prime and no change of one digit in
+   --  the given base (leading zeros allowed) gives a prime. The base is in
+   --  2 .. 2**32 - 1 (contract error otherwise), as in the reference.
+   --  Negative N and N below two give False; no errors.
+   function Is_Delicate_Prime
+     (N : BI.Big_Integer; Base : BI.Big_Integer := 10) return Boolean
+     with Pre => Base >= 2 and then Base <= 4_294_967_295;
+   --  PP.pm: is_safe_prime. N and (N - 1) / 2 are both prime. Negative N
+   --  gives False; no errors.
+   function Is_Safe_Prime (N : BI.Big_Integer) return Boolean;
+   --  PP.pm: is_gaussian_prime. Tests A + B*i with the signs ignored: 0
+   --  composite, 1 probable prime, 2 prime (the Is_Prime classification of
+   --  the norm or of the single nonzero part). No errors.
+   function Is_Gaussian_Prime (A, B : BI.Big_Integer) return Prime_Result;
+   --  primality.c: is_perrin_pseudoprime, calc_perrin_sig; PP.pm:
+   --  is_perrin_pseudoprime. Restricted is in 0 .. 3 (contract error
+   --  otherwise): 0 plain, 1 and 2 restricted, 3 also odd and not a
+   --  multiple of 23 beyond the case N = 23.
+   function Is_Perrin_Pseudoprime
+     (N : BI.Big_Integer; Restricted : BI.Big_Integer := 0) return Boolean
+     with Pre => Restricted >= 0 and then Restricted <= 3;
+   --  PP.pm: is_frobenius_pseudoprime (one argument). Searches the
+   --  parameters P and Q = 2 as the reference does.
+   function Is_Frobenius_Pseudoprime (N : BI.Big_Integer) return Boolean;
+   --  PP.pm: is_frobenius_pseudoprime (three arguments). A square
+   --  discriminant P**2 - 4*Q is a contract error.
+   function Is_Frobenius_Pseudoprime
+     (N, P, Q : BI.Big_Integer) return Boolean
+     with Pre => Valid_Frobenius (P, Q);
+   --  PP.pm: is_frobenius_khashin_pseudoprime.
+   function Is_Frobenius_Khashin_Pseudoprime
+     (N : BI.Big_Integer) return Boolean;
+   --  PP.pm: is_frobenius_underwood_pseudoprime. A parameter search that
+   --  passes 999,999 raises Math_Prime_Util.Errors.Lucas_Parameter_Exceeded.
+   function Is_Frobenius_Underwood_Pseudoprime
+     (N : BI.Big_Integer) return Boolean;
 end Math_Prime_Util.Big.Primality;

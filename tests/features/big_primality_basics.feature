@@ -6,7 +6,7 @@ Feature: Unbounded Lucas and modular pseudoprime tests
     Then all nine functions replay every row except the named skips
   Scenario: Account for every baseline fixture row
     When the Big primality suite runs
-    Then one replay line shows replayed=2305 skipped=5 and they sum to 2310
+    Then one replay line shows replayed=2545 skipped=5 and they sum to 2550
     And every skipped row is named in a source comment with line and reason
   Scenario: Run the baseline compatibility gate
     When the Big primality suite runs
