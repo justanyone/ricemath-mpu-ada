@@ -283,6 +283,7 @@ Skip classes identified in the existing replay code (native-tier exclusions can 
 | Combinatorial subtype / contract limits | `combinat.tsv`, `Compat_Combinat` | Signed inputs, invalid Stirling kind, permutation length/index bounds, integer-complexity and Frobenius limits; Big units cover selected signed/wide rows. |
 | Rational native domain | `rational.tsv`, `Compat_Rational` | Native result overflow, bigint Stern–Brocot traversal, and next_farey denominator outside F_N. |
 | Perl scalar spelling | `vec.tsv`, `Compat_Vec` | Leading-zero spelling retained by XS but canonicalized by Big_Integer; finding 5. Reference-array examples in Perl are not integer fixtures. |
+| Sorted/unique set arguments | `bigint_sets.tsv`, `Compat_Big_Sets` | 52 skips: the oracle assumes sorted, unique set inputs; the Ada set interface normalizes inputs. |
 | PP false as empty string | `bigint_primality.tsv`, `Compat_Big_Primality` | Empty false result differs from numeric 0; correct value asserted. |
 | PP binomialmod ERROR | `bigint_modular.tsv`, `Compat_Big_Modular` | 34 rows, upstream finding 8; exact modular binomial checked independently. |
 | PP root overflow | `bigint_modular.tsv:294,295,438,439`, `Compat_Big_Modular` | 4 rows, finding 19; correct roots checked for validity and completeness. |
