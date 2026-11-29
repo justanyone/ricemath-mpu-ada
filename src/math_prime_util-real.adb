@@ -1,4 +1,6 @@
+with Ada.Containers.Vectors;
 with Ada.Numerics.Generic_Elementary_Functions;
+with Ada.Strings.Unbounded;
 with Interfaces.C;
 with System;
 package body Math_Prime_Util.Real is
@@ -7,6 +9,8 @@ package body Math_Prime_Util.Real is
    subtype Wide is Long_Long_Float;
    package EF is new Ada.Numerics.Generic_Elementary_Functions (Wide);
    use EF;
+   package Spigot_Vectors is new Ada.Containers.Vectors
+     (Natural, Long_Long_Integer);
    Eps : constant Wide := Wide'Model_Epsilon;
    Euler : constant Wide := 0.577215664901532860606512090082402431;
    function Strtod
@@ -351,8 +355,15 @@ package body Math_Prime_Util.Real is
       if not (X >= 0.0 and then X <= F64'Last / 1024.0) then
          raise Constraint_Error with "inverse_li: invalid input";
       end if;
-      if X <= 2.0 then
-         return (if X = 0.0 then 0.0 else X + 1.0);
+      if X = 0.0 then
+         return 0.0;
+      elsif X <= 2.0 then
+         --  Li (1) is -Inf and Li (3) > 2, so R is 2 or 3.
+         R := 2.0;
+         while Li (R) < Wide (X) loop
+            R := R + 1.0;
+         end loop;
+         return F64 (R);
       end if;
       R := Wide'Ceiling (Inverse (Wide (X)));
       if R < 2.0 ** 63 then
@@ -513,10 +524,13 @@ package body Math_Prime_Util.Real is
    function Pi (Digit_Count : Natural := 0) return String is
       Count : constant Positive :=
         (if Digit_Count = 0 then 15 else Digit_Count);
+      use Ada.Strings.Unbounded;
       C : Natural := 14 * ((Count + 1) / 4 + 2);
-      type Work_Array is array (Natural range <>) of Long_Long_Integer;
-      Work : Work_Array (0 .. C - 1) := [others => 2000];
-      Out_Text : String (1 .. Count + 5) := [others => '0'];
+      --  util.c takes the workspace with New: here both buffers are heap
+      --  containers, released when Pi returns (about 29 bytes per digit).
+      Work : Spigot_Vectors.Vector :=
+        Spigot_Vectors.To_Vector (2000, Ada.Containers.Count_Type (C));
+      Out_Text : Unbounded_String := (Count + 5) * '0';
       D, E, G, Chunk : Long_Long_Integer := 0;
       I : Natural := 1;
       B : Natural;
@@ -535,35 +549,39 @@ package body Math_Prime_Util.Real is
          while B > 1 loop
             B := B - 1;
             G := Long_Long_Integer (2 * B - 1);
-            D := D * Long_Long_Integer (B) + 10_000 * Work (B);
-            Work (B) := D mod G;
+            D := D * Long_Long_Integer (B) +
+              10_000 * Spigot_Vectors.Element (Work, B);
+            Work.Replace_Element (B, D mod G);
             D := D / G;
          end loop;
          Chunk := E + D / 10_000;
          if Chunk > 9999 then
             Chunk := Chunk - 10_000;
             B := I - 1;
-            while Out_Text (B) = '9' loop
-               Out_Text (B) := '0';
+            while Element (Out_Text, B) = '9' loop
+               Replace_Element (Out_Text, B, '0');
                B := B - 1;
             end loop;
-            Out_Text (B) := Character'Succ (Out_Text (B));
+            Replace_Element
+              (Out_Text, B, Character'Succ (Element (Out_Text, B)));
          end if;
          for J in reverse I .. I + 3 loop
-            Out_Text (J) := Character'Val (48 + Chunk mod 10);
+            Replace_Element
+              (Out_Text, J, Character'Val (48 + Chunk mod 10));
             Chunk := Chunk / 10;
          end loop;
          I := I + 4;
       end loop;
-      if Out_Text (Count + 1) >= '5' then
+      if Element (Out_Text, Count + 1) >= '5' then
          B := Count;
-         while Out_Text (B) = '9' loop
-            Out_Text (B) := '0';
+         while Element (Out_Text, B) = '9' loop
+            Replace_Element (Out_Text, B, '0');
             B := B - 1;
          end loop;
-         Out_Text (B) := Character'Succ (Out_Text (B));
+         Replace_Element
+           (Out_Text, B, Character'Succ (Element (Out_Text, B)));
       end if;
-      return Out_Text (1 .. 1) & "." & Out_Text (2 .. Count);
+      return Element (Out_Text, 1) & "." & Slice (Out_Text, 2, Count);
    end Pi;
    function Bernreal (N : Natural) return F64 is
       R : Wide := 2.0;
