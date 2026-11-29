@@ -177,51 +177,51 @@ Per-file reconciliation (N / M means replayed / skipped oracle comparisons):
 
 | Fixture | Rows | Replay units | N / M | Scope / derivation |
 | --- | ---: | --- | ---: | --- |
-| `arith.tsv` | 14894 | 189 / 68 | **subset only**: compat_arith leftovers; phi/moebius counters separate; whole-file totals not separately reported | 189 / 68 | **subset only**: compat_arith leftovers; phi/moebius counters separate; whole-file totals not separately reported |
-| `bigint_arith.tsv` | 769 | 769 / 0 | whole file; big-arith-all (subgroups overlap) | 769 / 0 | whole file; big-arith-all (subgroups overlap) |
-| `bigint_combinat.tsv` | 221 | 221 / 0 | whole file | 221 / 0 | whole file |
-| `bigint_counts.tsv` | 227 | 227 / 0 | whole file | 227 / 0 | whole file |
-| `bigint_digits.tsv` | 844 | 752 / 92 | whole file; combined digits/oneint counter minus 133 oneint rows; all 92 skips name bigint_digits | 752 / 92 | whole file; combined digits/oneint counter minus 133 oneint rows; all 92 skips name bigint_digits |
-| `bigint_factor.tsv` | 1106 | 1106 / 0 | whole file; combined factor/moretests counter minus 26 moretests rows | 1106 / 0 | whole file; combined factor/moretests counter minus 26 moretests rows |
-| `bigint_families.tsv` | 30 | 30 / 0 | whole file | 30 / 0 | whole file |
-| `bigint_family_bounds.tsv` | 718 | 659 / 59 | whole file | 659 / 59 | whole file |
-| `bigint_family_counts.tsv` | 139 | 139 / 0 | whole file | 139 / 0 | whole file |
-| `bigint_family_nth.tsv` | 70 | 70 / 0 | whole file | 70 / 0 | whole file |
-| `bigint_functions.tsv` | 197 | 197 / 0 | whole file | 197 / 0 | whole file |
-| `bigint_goldbach.tsv` | 78 | 78 / 0 | whole file | 78 / 0 | whole file |
-| `bigint_iter.tsv` | 43 | 43 / 0 | whole file | 43 / 0 | whole file |
-| `bigint_modhelpers.tsv` | 51 | 51 / 0 | whole file; 18 foundation + 30 roots + 3 group rows | 51 / 0 | whole file; 18 foundation + 30 roots + 3 group rows |
-| `bigint_modular.tsv` | 1605 | 1567 / 38 | whole file; 589 foundation + 556 roots + 422 group comparisons; 34 binomial + 4 root skips | 1567 / 38 | whole file; 589 foundation + 556 roots + 422 group comparisons; 34 binomial + 4 root skips |
-| `bigint_moretests.tsv` | 266 | 266 / 0 | whole file; 240 primality + 26 factor rows, neither group skipped | 266 / 0 | whole file; 240 primality + 26 factor rows, neither group skipped |
-| `bigint_oneint.tsv` | 133 | 133 / 0 | whole file; 133 rows in combined digits/oneint replay (rational overlap excluded) | 133 / 0 | whole file; 133 rows in combined digits/oneint replay (rational overlap excluded) |
-| `bigint_predicates.tsv` | 2679 | 2679 / 0 | whole file | 2679 / 0 | whole file |
-| `bigint_primality.tsv` | 2310 | 2305 / 5 | whole file; combined primality/moretests counter minus 240 moretests rows; 5 empty-false skips | 2305 / 5 | whole file; combined primality/moretests counter minus 240 moretests rows; 5 empty-false skips |
-| `bigint_proving.tsv` | 273 | 273 / 0 | whole file | 273 / 0 | whole file |
-| `bigint_random.tsv` | 25 | 24 / 1 | whole file; combined random/proven counter minus 42 proven rows; one named PP safe-prime skip | 24 / 1 | whole file; combined random/proven counter minus 42 proven rows; one named PP safe-prime skip |
-| `bigint_random_proven.tsv` | 42 | 42 / 0 | whole file; all 42 proven rows in combined random/proven counter | 42 / 0 | whole file; all 42 proven rows in combined random/proven counter |
-| `bigint_rational.tsv` | 44 | 44 / 0 | whole file | 44 / 0 | whole file |
-| `bigint_sequences.tsv` | 275 | 275 / 0 | whole file | 275 / 0 | whole file |
-| `bigint_sets.tsv` | 1582 | 1530 / 52 | whole file | 1530 / 52 | whole file |
-| `combinat.tsv` | 18361 | 401 / 2 | **subset only**: compat_combinat selected families; whole-file totals not separately reported | 401 / 2 | **subset only**: compat_combinat selected families; whole-file totals not separately reported |
-| `config.tsv` | 23 | 23 / 0 | whole file; matching counter | 23 / 0 | whole file; matching counter |
-| `count.tsv` | 2518 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `digits.tsv` | 37828 | 571 / 95 | **subset only**: compat_digits selected rows; whole-file totals not separately reported | 571 / 95 | **subset only**: compat_digits selected rows; whole-file totals not separately reported |
-| `factor.tsv` | 24358 | 445 / 3 | **subset only**: compat_factor selected rows; wide/factor-class counters separate; whole-file totals not separately reported | 445 / 3 | **subset only**: compat_factor selected rows; wide/factor-class counters separate; whole-file totals not separately reported |
-| `families.tsv` | 15793 | 5258 / 18 | **subset only**: Compat_Powers only; whole-file totals not separately reported | 5258 / 18 | **subset only**: Compat_Powers only; whole-file totals not separately reported |
-| `int.tsv` | 14560 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `iter.tsv` | 617 | 50 / 22 | **subset only**: compat_iter selected object rows; whole-file totals not separately reported | 50 / 22 | **subset only**: compat_iter selected object rows; whole-file totals not separately reported |
-| `lucas.tsv` | 22140 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `modular.tsv` | 40034 | 5155 / 550 | **subset only**: compat_modular basic operations; Big.Modular covers wide rows; whole-file totals not separately reported | 5155 / 550 | **subset only**: compat_modular basic operations; Big.Modular covers wide rows; whole-file totals not separately reported |
-| `modular_speed.tsv` | 7 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `native_top_lucky.tsv` | 10 | 10 / 0 | whole file; matching counter | 10 / 0 | whole file; matching counter |
-| `primality.tsv` | 55795 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `proving_bls15_lucas.tsv` | 128 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `proving_factor_bounds.tsv` | 77 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
-| `random.tsv` | 3309 | 737 / 798 | **subset only**: compat_random selected families; repeated suite registration; whole-file totals not separately reported | 737 / 798 | **subset only**: compat_random selected families; repeated suite registration; whole-file totals not separately reported |
-| `rational.tsv` | 3156 | 24 / 2 | **subset only**: compat_rational leftovers; whole-file totals not separately reported | 24 / 2 | **subset only**: compat_rational leftovers; whole-file totals not separately reported |
-| `real.tsv` | 817 | 255 / 17 | **subset only**: compat_real leftovers; whole-file totals not separately reported | 255 / 17 | **subset only**: compat_real leftovers; whole-file totals not separately reported |
-| `sieve.tsv` | 9955 | 2095 / 22 | **subset only**: compat_sieve leftovers; whole-file totals not separately reported | 2095 / 22 | **subset only**: compat_sieve leftovers; whole-file totals not separately reported |
-| `vec.tsv` | 8873 | not reported | no whole-file replay counter | not reported | no whole-file replay counter |
+| `arith.tsv` | 14894 | `compat_arith`, `compat_big_arith`, `compat_factor_classes`, `compat_int`, `compat_ranges`, `compat_totients` | 189 / 68 | **subset only**: compat_arith leftovers; phi/moebius counters separate; whole-file totals not separately reported |
+| `bigint_arith.tsv` | 769 | `compat_big_arith` | 769 / 0 | whole file; big-arith-all (subgroups overlap) |
+| `bigint_combinat.tsv` | 221 | `compat_big_combinat` | 221 / 0 | whole file |
+| `bigint_counts.tsv` | 227 | `compat_big_counts` | 227 / 0 | whole file |
+| `bigint_digits.tsv` | 844 | `compat_big_digits` | 752 / 92 | whole file; combined digits/oneint counter minus 133 oneint rows; all 92 skips name bigint_digits |
+| `bigint_factor.tsv` | 1106 | `compat_big_factor` | 1106 / 0 | whole file; combined factor/moretests counter minus 26 moretests rows |
+| `bigint_families.tsv` | 30 | `compat_big_families` | 30 / 0 | whole file |
+| `bigint_family_bounds.tsv` | 718 | `compat_big_family_bounds` | 659 / 59 | whole file |
+| `bigint_family_counts.tsv` | 139 | `compat_big_family_counts` | 139 / 0 | whole file |
+| `bigint_family_nth.tsv` | 70 | `compat_big_family_nth` | 70 / 0 | whole file |
+| `bigint_functions.tsv` | 197 | `compat_big_functions` | 197 / 0 | whole file |
+| `bigint_goldbach.tsv` | 78 | `compat_big_goldbach` | 78 / 0 | whole file |
+| `bigint_iter.tsv` | 43 | `compat_big_iter` | 43 / 0 | whole file |
+| `bigint_modhelpers.tsv` | 51 | `compat_big_modular` | 51 / 0 | whole file; 18 foundation + 30 roots + 3 group rows |
+| `bigint_modular.tsv` | 1605 | `compat_big_modular` | 1567 / 38 | whole file; 589 foundation + 556 roots + 422 group comparisons; 34 binomial + 4 root skips |
+| `bigint_moretests.tsv` | 266 | `compat_big_factor`, `compat_big_primality` | 266 / 0 | whole file; 240 primality + 26 factor rows, neither group skipped |
+| `bigint_oneint.tsv` | 133 | `compat_big_digits`, `compat_big_rational` | 133 / 0 | whole file; 133 rows in combined digits/oneint replay (rational overlap excluded) |
+| `bigint_predicates.tsv` | 2679 | `compat_big_predicates` | 2679 / 0 | whole file |
+| `bigint_primality.tsv` | 2310 | `compat_big_primality`, `compat_wide` | 2305 / 5 | whole file; combined primality/moretests counter minus 240 moretests rows; 5 empty-false skips |
+| `bigint_proving.tsv` | 273 | `compat_big_proving`, `compat_proving`, `compat_random_select` | 273 / 0 | whole file |
+| `bigint_random.tsv` | 25 | `compat_big_random`, `compat_random_select` | 24 / 1 | whole file; combined random/proven counter minus 42 proven rows; one named PP safe-prime skip |
+| `bigint_random_proven.tsv` | 42 | `compat_big_random` | 42 / 0 | whole file; all 42 proven rows in combined random/proven counter |
+| `bigint_rational.tsv` | 44 | `compat_big_rational` | 44 / 0 | whole file |
+| `bigint_sequences.tsv` | 275 | `compat_big_sequences`, `compat_int` | 275 / 0 | whole file |
+| `bigint_sets.tsv` | 1582 | `compat_big_sets`, `compat_vec` | 1530 / 52 | whole file |
+| `combinat.tsv` | 18361 | `compat_big_combinat`, `compat_big_native_wide`, `compat_combinat`, `compat_digits`, `compat_none_shapes`, `compat_ranges` | 401 / 2 | **subset only**: compat_combinat selected families; whole-file totals not separately reported |
+| `config.tsv` | 23 | `compat_config_memfree`, `compat_int` | 23 / 0 | whole file; matching counter |
+| `count.tsv` | 2518 | `compat_count`, `compat_none_shapes` | not reported | no whole-file replay counter |
+| `digits.tsv` | 37828 | `compat_big_digits`, `compat_big_native_wide`, `compat_digits` | 571 / 95 | **subset only**: compat_digits selected rows; whole-file totals not separately reported |
+| `factor.tsv` | 24358 | `compat_big_factor`, `compat_factor`, `compat_factor_classes`, `compat_wide` | 445 / 3 | **subset only**: compat_factor selected rows; wide/factor-class counters separate; whole-file totals not separately reported |
+| `families.tsv` | 15793 | `compat_big_families`, `compat_big_family_bounds`, `compat_families`, `compat_powers`, `compat_ranges` | 5258 / 18 | **subset only**: Compat_Powers only; whole-file totals not separately reported |
+| `int.tsv` | 14560 | `compat_big_digits`, `compat_big_rational`, `compat_int` | not reported | no whole-file replay counter |
+| `iter.tsv` | 617 | `compat_big_iter`, `compat_iter`, `compat_iter_ranges` | 50 / 22 | **subset only**: compat_iter selected object rows; whole-file totals not separately reported |
+| `lucas.tsv` | 22140 | `compat_lucas`, `compat_proving` | not reported | no whole-file replay counter |
+| `modular.tsv` | 40034 | `compat_big_modular`, `compat_modular`, `compat_wide` | 5155 / 550 | **subset only**: compat_modular basic operations; Big.Modular covers wide rows; whole-file totals not separately reported |
+| `modular_speed.tsv` | 7 | `compat_modular_speed` | not reported | no whole-file replay counter |
+| `native_top_lucky.tsv` | 10 | `compat_top_lucky` | 10 / 0 | whole file; matching counter |
+| `primality.tsv` | 55795 | `compat_big_primality`, `compat_primality`, `compat_wide` | not reported | no whole-file replay counter |
+| `proving_bls15_lucas.tsv` | 128 | `compat_proving` | not reported | no whole-file replay counter |
+| `proving_factor_bounds.tsv` | 77 | `compat_proving` | not reported | no whole-file replay counter |
+| `random.tsv` | 3309 | `compat_big_random`, `compat_none_shapes`, `compat_random`, `compat_random_select` | 737 / 798 | **subset only**: compat_random selected families; repeated suite registration; whole-file totals not separately reported |
+| `rational.tsv` | 3156 | `compat_big_native_wide`, `compat_big_rational`, `compat_none_shapes`, `compat_range_helpers`, `compat_ranges`, `compat_rational` | 24 / 2 | **subset only**: compat_rational leftovers; whole-file totals not separately reported |
+| `real.tsv` | 817 | `compat_big_native_wide`, `compat_real` | 255 / 17 | **subset only**: compat_real leftovers; whole-file totals not separately reported |
+| `sieve.tsv` | 9955 | `compat_big_native_wide`, `compat_sieve` | 2095 / 22 | **subset only**: compat_sieve leftovers; whole-file totals not separately reported |
+| `vec.tsv` | 8873 | `compat_vec` | not reported | no whole-file replay counter |
 
 The bigint decompositions use the complete runtime counter lines and their source inventory assertions; all 24 N+M values equal the fixture inventory. They do not add native replays of the same rows. Whole-file N/M totals for the remaining native fixtures cannot be recovered from these reports without additional accounting instrumentation, which would change tests and is outside this documentation-only packet. Thus the stricter requested all-file accounting criterion is not established, despite the green gate and all fixture owners being present.
 
