@@ -65,6 +65,10 @@ package Math_Prime_Util.Sieve is
    procedure Prime_Memfree
      with Pre => True, Post => True;
 
+   --  Util.pm prime_get_config: precalc_to. The bound of the retained
+   --  sieve data, zero when none is held (after Prime_Memfree).
+   function Prime_Precalc_To return U64
+     with Pre => True, Post => True;
    --  Sum sieve.c: range_prime_sieve results over inclusive bounds.
    --  Undefined on U64 overflow. MPU sum_primes optimizations are pending.
    function Sum_Primes (Low, High : U64) return Int.Optional_U64
