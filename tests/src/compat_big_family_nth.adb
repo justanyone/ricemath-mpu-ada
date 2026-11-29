@@ -12,8 +12,10 @@ with Big_Fixture_Support;
 with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Families;
+with Math_Prime_Util.Big.Family_Counts;
 with Math_Prime_Util.Big.Family_Nth;
 with Math_Prime_Util.Big.Predicates;
+with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Vec;
 package body Compat_Big_Family_Nth is
    use AUnit.Test_Cases;
@@ -27,14 +29,19 @@ package body Compat_Big_Family_Nth is
    package Fn renames Math_Prime_Util.Big.Family_Nth;
    package Fm renames Math_Prime_Util.Big.Families;
    package Pd renames Math_Prime_Util.Big.Predicates;
-   --  Data rows of bigint_family_nth.tsv (the file holds 70 rows and eight
+   package Pr renames Math_Prime_Util.Big.Primality;
+   package Fc renames Math_Prime_Util.Big.Family_Counts;
+   --  Data rows of bigint_family_nth.tsv (the file holds 73 rows and eight
    --  comment lines). A row whose value needs a count above U64 that no
    --  stated algorithm reaches within its bound is skipped and named; the
    --  other rows are replayed and compared with their oracle.
-   Expected_Rows : constant := 70;
+   Expected_Rows : constant := 73;
    --  The bound only guards against a hang and is no performance claim;
    --  the measured time is printed on every run.
    Time_Limit : constant := 60.0;
+   --  The same guard for the whole replay, whose rows past the native
+   --  range search on counts near 2**64 (each row's time is printed).
+   Replay_Limit : constant := 600.0;
    --  Marker that Compute puts before the reason of a skipped row.
    Skip_Marker : constant String := "SKIP:";
    type Nth_Case is new Test_Case with null record;
@@ -139,7 +146,7 @@ package body Compat_Big_Family_Nth is
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_family_nth.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Assert (Seconds < Replay_Limit, "the replay stays under ten minutes");
       Report ("compat_big_family_nth", Replayed, Skipped, Expected_Rows);
    end Replay;
    function Raises_Contract (Call : not null access function return Boolean)
@@ -249,18 +256,81 @@ package body Compat_Big_Family_Nth is
       Assert (Seconds_Since (Start) < Time_Limit,
               "the cross checks stay under one minute");
    end Cross_Checks;
+   --  Odd integers up to X with exactly K prime factors (with
+   --  multiplicity), each prime at least P, listed one by one.
+   function Odd_Almost (K : Natural; X, M, P : BI.Big_Integer)
+      return Natural;
+   function Odd_Almost (K : Natural; X, M, P : BI.Big_Integer)
+      return Natural
+   is
+      Total : Natural := 0;
+      Q : BI.Big_Integer := P;
+   begin
+      if K = 0 then
+         return 1;
+      end if;
+      while M * Q ** K <= X loop
+         Total := Total + Odd_Almost (K - 1, X, M * Q, Q);
+         Q := Pr.Next_Prime (Q);
+      end loop;
+      return Total;
+   end Odd_Almost;
+   --  Count of the K-almost primes up to X for X below 2**65: twice the
+   --  (K - 1)-almost primes up to X / 2 (native count of
+   --  Big.Family_Counts) and the odd ones, listed.
+   function Almost_Up_To (K : Natural; X : BI.Big_Integer)
+      return BI.Big_Integer is
+     (Fc.Almost_Prime_Count (BI.To_Big_Integer (K - 1), 1, X / 2)
+      + BI.To_Big_Integer (Odd_Almost (K, X, 1, 3)));
+   --  The rows of nth_almost_prime whose value is above 2**64 - 1 and
+   --  below 2**65 (the counts stay in the native prime count range),
+   --  checked without Nth_Almost_Prime: the count reaches N at the row's
+   --  value and not one below it. The replay compares the value of
+   --  Nth_Almost_Prime with the row and prints the time of each slow row;
+   --  this check prints its own time per row.
+   procedure Past_Native (T : in out Test_Case'Class);
+   procedure Past_Native (T : in out Test_Case'Class) is
+      Rows : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.Load ("bigint_family_nth");
+      Two_64 : constant BI.Big_Integer := V ("18446744073709551616");
+      Checked : Natural := 0;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+   begin
+      Assert (T.Name /= null, "named nth almost prime past native");
+      for C of Rows loop
+         if To_String (C.Func) = "nth_almost_prime" and then not C.Undef
+           and then Value (To_String (C.Result)) >= Two_64
+           and then Value (To_String (C.Result)) < 2 * Two_64
+         then
+            declare
+               K : constant BI.Big_Integer := Big_Arg (C, 1);
+               N : constant BI.Big_Integer := Big_Arg (C, 2);
+               Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+               Want : constant BI.Big_Integer := Value (To_String (C.Result));
+               Kn : constant Natural := Natural (BI.To_Integer (K));
+            begin
+               Assert (Almost_Up_To (Kn, Want) >= N,
+                       "the count reaches N at the value");
+               Assert (Almost_Up_To (Kn, Want - 1) < N,
+                       "the count stays below N one below the value");
+               Ada.Text_IO.Put_Line
+                 ("timing count check " & Image (K) & " " & Image (N)
+                  & " seconds=" & Duration'Image (Seconds_Since (Row_Start)));
+               Checked := Checked + 1;
+            end;
+         end if;
+      end loop;
+      Assert (Checked >= 7, "the rows past the native range were checked");
+      Ada.Text_IO.Put_Line
+        ("timing past native seconds="
+         & Duration'Image (Seconds_Since (Start)));
+   end Past_Native;
    procedure Edges (T : in out Test_Case'Class);
    procedure Edges (T : in out Test_Case'Class) is
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       Two_64 : constant BI.Big_Integer := V ("18446744073709551616");
       function Negative_Index return Boolean is
         (Fn.Nth_Almost_Prime (V ("2"), V ("-1")).Defined);
-      function Wide_Almost return Boolean is
-        (Fn.Nth_Almost_Prime (V ("30"), V ("1000000000000000000000"))
-           .Defined);
-      function Wide_Omega return Boolean is
-        (Fn.Nth_Omega_Prime (V ("40"), V ("1000000000000000000000"))
-           .Defined);
       function Far_Powerful return Boolean is
         (Fn.Nth_Powerful (V ("1000000000000000000000000000000"), V ("63"))
            .Defined);
@@ -297,10 +367,12 @@ package body Compat_Big_Family_Nth is
       Assert (Opt (1, 9, 'P') = "1", "index 1 returns one");
       --  Contract failures and unsupported values.
       Assert (Raises_Contract (Negative_Index'Access), "negative index");
-      Assert (Raises_Contract (Wide_Almost'Access),
-              "almost prime above the native range");
-      Assert (Raises_Contract (Wide_Omega'Access),
-              "omega prime index above the bound");
+      --  Undefined where the value needs a prime count above U64.
+      Assert (Optional_Image
+                (Fn.Nth_Almost_Prime (V ("1"), V ("1000000000000000000000")))
+              = "undef", "a prime past the nth prime limit is undefined");
+      Assert (Optional_Image (Fn.Nth_Omega_Prime (V ("1"), Two_64))
+              = "undef", "a prime power past the native range is undefined");
       Assert (Raises_Contract (Far_Powerful'Access),
               "powerful index far above U64");
       Assert (Raises_Contract (Huge_K'Access), "k above the limit");
@@ -336,6 +408,8 @@ package body Compat_Big_Family_Nth is
       Registration.Register_Routine (T, Replay'Access, "complete fixtures");
       Registration.Register_Routine (T, Cross_Checks'Access, "cross checks");
       Registration.Register_Routine (T, Edges'Access, "edges and errors");
+      Registration.Register_Routine
+        (T, Past_Native'Access, "nth almost prime past native");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=

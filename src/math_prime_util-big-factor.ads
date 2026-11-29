@@ -88,13 +88,15 @@ package Math_Prime_Util.Big.Factor with SPARK_Mode => Off is
      with Pre => N >= 0 and then B1 >= 0 and then B2 >= 0
        and then B1 <= 2 ** 62 and then B2 <= 2 ** 62,
           Post => Multiplies_Back (Pminus1_Factor'Result, N);
-   --  PP.pm: pplus1_factor. The reference has only a stub for the big
-   --  tier: after the 2, 3, 5 strip and a primality test it makes one
-   --  Brent rho attempt with Rounds steps. This unit does the same.
+   --  factor.c: pplus1_factor. Williams p+1 with one stage through the
+   --  bound B1 (default 200, as the XS wrapper) from the two start values
+   --  7 and 11. After the 2, 3, 5 strip and a primality test, a rest that
+   --  fits U64 goes to the native Math_Prime_Util.Factor.Pplus1_Factor.
+   --  One split, or the rest when no factor is found. The pure-Perl
+   --  reference has only a Brent rho stub here (upstream finding 17).
    function Pplus1_Factor
-     (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000)
-      return Int_Vector
-     with Pre => N >= 0 and then Rounds >= 0 and then Rounds <= 2 ** 62,
+     (N : BI.Big_Integer; B1 : BI.Big_Integer := 200) return Int_Vector
+     with Pre => N >= 0 and then B1 >= 0 and then B1 <= 2 ** 62,
           Post => Multiplies_Back (Pplus1_Factor'Result, N);
    --  PP.pm: prho_factor (_factor_prho). Pollard rho (Floyd cycle) on
    --  x*x + A; A defaults to three.
@@ -104,8 +106,12 @@ package Math_Prime_Util.Big.Factor with SPARK_Mode => Off is
      with Pre => N >= 0 and then Rounds >= 0 and then A >= 0
        and then Rounds <= 2 ** 62,
           Post => Multiplies_Back (Prho_Factor'Result, N);
-   --  PP.pm: squfof_factor. A stub in the reference for the big tier, so
-   --  the same single Brent rho attempt as Pplus1_Factor.
+   --  factor.c: squfof_factor and squfof_unit. Shanks' square forms
+   --  factorization, racing the 38 multipliers of the C reference for a
+   --  total of Rounds steps. A rest that fits U64 goes to the native
+   --  Math_Prime_Util.Factor.Squfof_Factor; above it the C limit of 62
+   --  bits does not apply, since Big_Integers do not overflow. One split,
+   --  or the rest when no factor is found.
    function Squfof_Factor
      (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000)
       return Int_Vector
@@ -127,8 +133,13 @@ package Math_Prime_Util.Big.Factor with SPARK_Mode => Off is
       return Int_Vector
      with Pre => N >= 0 and then Rounds >= 0 and then Rounds <= 2 ** 62,
           Post => Multiplies_Back (Fermat_Factor'Result, N);
-   --  PP.pm: lehman_factor. A stub in the reference for the big tier, so
-   --  the same single Brent rho attempt as Pplus1_Factor.
+   --  factor.c: lehman_factor with trial division (the XS default). A
+   --  rest that fits U64 goes to the native
+   --  Math_Prime_Util.Factor.Lehman_Factor. Above it: trial division by
+   --  every prime below 65535 (the C cut and the end of its last trial
+   --  range at these sizes), then the Lehman core in exact integers (the
+   --  C core stops at 43 bits because it uses doubles) for at most Rounds
+   --  square tests. One split, or the rest when no factor is found.
    function Lehman_Factor
      (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000)
       return Int_Vector

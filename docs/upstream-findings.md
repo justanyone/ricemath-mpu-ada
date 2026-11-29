@@ -402,7 +402,12 @@ Fixed upstream in ecb0492c, 2026-10-21.
     records the stub's results (`pplus1_factor` and `squfof_factor` rows);
     `stub_method_oracle` in `tests/compat_bigint_factor.rs` checks the
     port's C-method results as valid splits and equal to the oracle where
-    both sides split.
+    both sides split. The Ada port (Math_Prime_Util.Big.Factor) runs the C
+    methods of `factor.c` on big integers; for its replay the generator
+    (`tools/fixtures/bigint_factor.pl`) writes the result of its Perl model
+    of those C methods into the `pplus1_factor`, `squfof_factor` and
+    `lehman_factor` rows above 2^64, with a comment line that gives the
+    stub's result where it differs.
 21. `setinsert`, `setinvert`, `setcontains` and `set_is_proper_intersection`
     (PP) assume their set arguments are sorted and unique and give
     undefined results otherwise (for example `setinsert` of the unsorted list

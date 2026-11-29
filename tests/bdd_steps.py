@@ -47,7 +47,10 @@ def run_selected(runner, selection, *, memory_limit=None):
 def selected_test_passes(result):
     assert result.returncode == 0, result.stdout + result.stderr
     # AUnit's prefix filter also selects part_sum when selecting part.
-    expected = 2 if "OK Compat_Families : powerfree_part (" in result.stdout else 1
+    # The same prefix filter selects prime_signature_scalar when selecting prime_signature.
+    both = ("OK Compat_Factor : prime_signature\n" in result.stdout
+            and "OK Compat_Factor : prime_signature_scalar\n" in result.stdout)
+    expected = 2 if "OK Compat_Families : powerfree_part (" in result.stdout or both else 1
     for summary in (
         f"Total Tests Run:   {expected}",
         f"Successful Tests:  {expected}",

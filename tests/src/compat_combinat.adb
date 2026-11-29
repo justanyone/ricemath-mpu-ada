@@ -592,7 +592,6 @@ package body Compat_Combinat is
          if not C.Error and then not C.Undef
            and then Parse_U64 (To_String (C.Args (1)), N)
            and then Parse_U64 (To_String (C.Result), Expected)
-           and then N <= 2 ** 32 - 1
          then
             AUnit.Assertions.Assert
               (Is_Congruent_Number (N) = (Expected = 1),
@@ -954,6 +953,203 @@ package body Compat_Combinat is
          "Hclassno_Wide (360028800475) equals the util.c port");
    end Check_Native_Hclassno_Wide;
 
+   --  The generator value of a one-argument row of combinat.tsv.
+   function Fixture_Value (Func, Arg : String) return U64;
+
+   function Fixture_Value (Func, Arg : String) return U64 is
+      Cases : constant Case_Vectors.Vector :=
+        For_Function (Load ("combinat"), Func);
+      Value : U64;
+   begin
+      for I in 1 .. Natural (Cases.Length) loop
+         declare
+            C : constant Case_Record := Cases.Element (I);
+         begin
+            if To_String (C.Args (1)) = Arg
+              and then not C.Undef and then not C.Error
+              and then Parse_U64 (To_String (C.Result), Value)
+            then
+               return Value;
+            end if;
+         end;
+      end loop;
+      AUnit.Assertions.Assert (False, "no fixture row " & Func & " " & Arg);
+      return 0;
+   end Fixture_Value;
+
+   --  Integer_Complexity at 2 * 10**8 from a fresh table against the
+   --  generator row, the Checked form above the limit, and the table for
+   --  small N against the recurrence over sums and products. The time is
+   --  printed; no limit is asserted.
+   procedure Check_Native_Complexity_Range (T : in out Test_Case'Class) is
+      use type Ada.Calendar.Time;
+      Big : constant U64 := 200_000_000;
+      Small : constant := 2_000;
+      Start : Ada.Calendar.Time;
+      Got : U64;
+      R : Optional_U64;
+      Best : array (1 .. Small) of Natural := [others => Natural'Last];
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      Integer_Complexity_Release;
+      Start := Ada.Calendar.Clock;
+      Got := Integer_Complexity (Big);
+      Ada.Text_IO.Put_Line
+        ("measured integer_complexity (200000000) from a fresh table:"
+         & Duration'Image (Ada.Calendar.Clock - Start) & " s");
+      AUnit.Assertions.Assert
+        (Got = Fixture_Value ("integer_complexity", "200000000"),
+         "integer_complexity (2 * 10**8) equals the generator row");
+      R := Integer_Complexity_Checked (Big);
+      AUnit.Assertions.Assert
+        (R.Defined and then R.Value = Got, "checked form at 2 * 10**8");
+      --  Above the limit: undefined, no exception, no table growth.
+      for N of Number_Array'[Integer_Complexity_Limit + 1, 2 ** 32, U64'Last,
+                          0]
+      loop
+         R := Integer_Complexity_Checked (N);
+         AUnit.Assertions.Assert
+           (not R.Defined, "checked form undefined at" & N'Image);
+      end loop;
+      --  The recurrence: c (1) = 1, c (n) = min over a + b = n and
+      --  a * b = n (a, b >= 2) of c (a) + c (b).
+      Best (1) := 1;
+      for N in 2 .. Small loop
+         for A in 1 .. N / 2 loop
+            Best (N) := Natural'Min (Best (N), Best (A) + Best (N - A));
+         end loop;
+         for A in 2 .. N loop
+            exit when A * A > N;
+            if N mod A = 0 then
+               Best (N) := Natural'Min (Best (N), Best (A) + Best (N / A));
+            end if;
+         end loop;
+      end loop;
+      for N in 1 .. Small loop
+         AUnit.Assertions.Assert
+           (Integer_Complexity (U64 (N)) = U64 (Best (N)),
+            "integer_complexity recurrence at" & N'Image);
+      end loop;
+   end Check_Native_Complexity_Range;
+
+   --  Is_Congruent_Number above 2**32-1 against the generator rows: six
+   --  square-free inputs that a filter decides and four inputs s * k**2
+   --  whose square-free part goes to Tunnell's count, then 2**64-1. Each
+   --  time is printed; no limit is asserted.
+   procedure Check_Native_Congruent_Range (T : in out Test_Case'Class) is
+      use type Ada.Calendar.Time;
+      Filtered : constant Number_Array :=
+        [4_294_967_371, 4_294_967_386, 4_294_967_497, 12_884_901_933,
+         6_999_387_238, 33_142_561_883];
+      Counted : constant Number_Array :=
+        [41 * 65_537 ** 2, 34 * 65_537 ** 2, 106_576_833 * 7 ** 2,
+         804_170_649 * 3 ** 2];
+      Start : Ada.Calendar.Time;
+      Got : Boolean;
+      Expected : U64;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      for N of Filtered loop
+         Expected := Fixture_Value ("is_congruent_number", Img (U128 (N)));
+         Start := Ada.Calendar.Clock;
+         Got := Is_Congruent_Number (N);
+         Ada.Text_IO.Put_Line
+           ("measured is_congruent_number (" & Img (U128 (N)) & "), filter:"
+            & Duration'Image (Ada.Calendar.Clock - Start) & " s");
+         AUnit.Assertions.Assert
+           (N > 2 ** 32 - 1 and then Boolean'Pos (Got) = Expected,
+            "is_congruent_number" & N'Image);
+         AUnit.Assertions.Assert
+           (Is_Congruent_Number_Filter (N) = Integer (Expected),
+            "a filter decides" & N'Image);
+      end loop;
+      for N of Counted loop
+         Expected := Fixture_Value ("is_congruent_number", Img (U128 (N)));
+         Start := Ada.Calendar.Clock;
+         Got := Is_Congruent_Number (N);
+         Ada.Text_IO.Put_Line
+           ("measured is_congruent_number (" & Img (U128 (N)) & "), Tunnell:"
+            & Duration'Image (Ada.Calendar.Clock - Start) & " s");
+         AUnit.Assertions.Assert
+           (N > 2 ** 32 - 1 and then Boolean'Pos (Got) = Expected,
+            "is_congruent_number" & N'Image);
+         AUnit.Assertions.Assert
+           (Is_Congruent_Number_Filter (N) = -1
+            and then Is_Congruent_Number_Tunnell (N) = Got,
+            "no filter decides, Tunnell's count does" & N'Image);
+      end loop;
+      Start := Ada.Calendar.Clock;
+      Got := Is_Congruent_Number (U64'Last);
+      Ada.Text_IO.Put_Line
+        ("measured is_congruent_number (18446744073709551615):"
+         & Duration'Image (Ada.Calendar.Clock - Start) & " s");
+      AUnit.Assertions.Assert
+        (Boolean'Pos (Got)
+         = Fixture_Value ("is_congruent_number", "18446744073709551615"),
+         "is_congruent_number (2**64-1) equals the generator row");
+   end Check_Native_Congruent_Range;
+
+   --  Every filter verdict against Tunnell's count: N in 0 .. 3000, and
+   --  products of distinct primes of one residue mod 8 (3 for Iskra,
+   --  Reinholz and Cheng-Guo, 1 for Lagrange and Cornacchia) and of one
+   --  prime from each residue 1, 3, 5, 7 (Das), with their doubles.
+   procedure Check_Native_Congruent_Filters (T : in out Test_Case'Class) is
+      Three : constant Number_Array := [3, 11, 19, 43, 59, 67, 83];
+      One : constant Number_Array := [17, 41, 73, 89, 97, 113];
+      Decided : Natural := 0;
+      Limit : constant U64 := 5_000_000;
+      procedure Check (N : U64);
+      procedure Check (N : U64) is
+         V : constant Congruent_Filter_Result :=
+           Is_Congruent_Number_Filter (N);
+      begin
+         if V /= -1 then
+            Decided := Decided + 1;
+            AUnit.Assertions.Assert
+              (V = Boolean'Pos (Is_Congruent_Number_Tunnell (N)),
+               "filter verdict equals Tunnell's count at" & N'Image);
+         end if;
+         AUnit.Assertions.Assert
+           (Is_Congruent_Number (N) = Is_Congruent_Number_Tunnell (N),
+            "is_congruent_number equals Tunnell's count at" & N'Image);
+      end Check;
+      procedure Products (P : Number_Array; From : Natural; Acc : U64;
+                          Count : Natural);
+      procedure Products (P : Number_Array; From : Natural; Acc : U64;
+                          Count : Natural) is
+      begin
+         if Count >= 2 then
+            Check (Acc);
+            Check (2 * Acc);
+         end if;
+         for I in From .. P'Last loop
+            if Acc * P (I) <= Limit then
+               Products (P, I + 1, Acc * P (I), Count + 1);
+            end if;
+         end loop;
+      end Products;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      for N in U64 range 0 .. 3_000 loop
+         Check (N);
+      end loop;
+      Products (Three, Three'First, 1, 0);
+      Products (One, One'First, 1, 0);
+      for P of Number_Array'[17, 41] loop
+         for Q of Number_Array'[3, 11, 19] loop
+            for R of Number_Array'[5, 13, 29] loop
+               for S of Number_Array'[7, 23, 31] loop
+                  Check (P * Q * R * S);
+                  Check (2 * P * Q * R * S);
+               end loop;
+            end loop;
+         end loop;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("congruent filters decided" & Decided'Image & " inputs");
+      AUnit.Assertions.Assert (Decided > 1_000, "filters decide inputs");
+   end Check_Native_Congruent_Filters;
+
    overriding function Name
      (T : Combinat_Case) return AUnit.Message_String is
    begin
@@ -1008,6 +1204,15 @@ package body Compat_Combinat is
          "native is_happy large exponent");
       Register_Routine
         (T, Check_Native_Hclassno_Wide'Access, "native hclassno_wide");
+      Register_Routine
+        (T, Check_Native_Complexity_Range'Access,
+         "native integer_complexity 2e8");
+      Register_Routine
+        (T, Check_Native_Congruent_Range'Access,
+         "native is_congruent_number above 2**32");
+      Register_Routine
+        (T, Check_Native_Congruent_Filters'Access,
+         "native congruent filters against Tunnell");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

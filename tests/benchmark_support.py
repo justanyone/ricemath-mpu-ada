@@ -16,10 +16,37 @@ CHECKSUMS = [854190800, 860293931, 574641069, 655991229,
              559909550, 65606919, 187215850, 541121849]
 
 
+def perl_environment():
+    """Environment for a child process: the project-local Perl library comes first.
+
+    tools/perl-env.sh sets up .perl-local (Math::Prime::Util 0.75) the same way. This
+    function never builds it and never downloads anything.
+    """
+    env = os.environ.copy()
+    library = ROOT / ".perl-local" / "lib" / "perl5"
+    if library.is_dir():
+        paths = [str(library), *(str(path) for path in sorted(library.glob("*-linux*")))]
+        if env.get("PERL5LIB"):
+            paths.append(env["PERL5LIB"])
+        env["PERL5LIB"] = os.pathsep.join(paths)
+    return env
+
+
+def perl_oracle_loads():
+    """True when perl loads Math::Prime::Util 0.75 with its XS code."""
+    result = subprocess.run(
+        ["perl", "-MMath::Prime::Util=prime_get_config", "-e",
+         "exit(($Math::Prime::Util::VERSION eq '0.75' && prime_get_config()->{xs}) ? 0 : 1)"],
+        cwd=ROOT, env=perl_environment(), capture_output=True, text=True,
+        timeout=10, check=False,
+    )
+    return result.returncode == 0
+
+
 def run(command, *, cwd=ROOT, timeout=10):
     start = time.monotonic()
     result = subprocess.run(
-        ["nice", "-n", "10", *command], cwd=cwd, env=os.environ.copy(),
+        ["nice", "-n", "10", *command], cwd=cwd, env=perl_environment(),
         capture_output=True, text=True, timeout=timeout, check=False,
     )
     assert time.monotonic() - start < 60
