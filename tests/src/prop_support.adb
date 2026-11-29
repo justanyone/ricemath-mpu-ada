@@ -98,15 +98,17 @@ package body Prop_Support is
    end Big_Below;
 
    procedure Report_Time
-     (Suite, Law : String; Start : Ada.Calendar.Time)
+     (Suite, Law : String; Start : Test_Timing.Stopwatch)
    is
-      Seconds : constant Duration := Ada.Calendar."-" (Ada.Calendar.Clock,
-                                                       Start);
+      Seconds : constant Duration := Test_Timing.Wall_Seconds (Start);
+      Processor : constant Duration := Test_Timing.Processor_Seconds (Start);
    begin
       Ada.Text_IO.Put_Line
-        ("timing " & Suite & " " & Law & " seconds=" & Seconds'Image);
+        ("timing " & Suite & " " & Law & " seconds=" & Seconds'Image
+         & " processor seconds=" & Processor'Image);
       AUnit.Assertions.Assert
-        (Seconds < Time_Limit, Suite & " " & Law & " stays under" &
-         Time_Limit'Image & " seconds");
+        (Processor < Test_Timing.Limit_Seconds,
+         Suite & " " & Law & " stays under" &
+         Test_Timing.Limit_Seconds'Image & " processor seconds");
    end Report_Time;
 end Prop_Support;

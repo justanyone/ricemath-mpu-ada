@@ -8,6 +8,7 @@ with Ada.Strings.Fixed;
 with Fixture_Support;
 with Math_Prime_Util.Combinat;
 with Ada.Calendar;
+with Test_Timing;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
 
@@ -782,22 +783,24 @@ package body Compat_Combinat is
 
    --  Is_Happy with the largest exponent of its contract. The digits of
    --  10 are 1 and 0, so the first sum is 1**E + 0**E = 1 and the height
-   --  is 2. The 60 s limit is a hang guard; the time is printed.
+   --  is 2. The limit is a hang guard on the processor time
+   --  (Test_Timing.Limit_Seconds); the time is printed.
    procedure Check_Native_Happy_Exponent (T : in out Test_Case'Class) is
-      use type Ada.Calendar.Time;
       E : constant U64 := 2 ** 32 - 1;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Got : U64;
-      Elapsed : Duration;
+      Elapsed, Processor : Duration;
       M : U64 := 10;
       Sum : U64 := 0;
    begin
       AUnit.Assertions.Assert (T.Name /= null, "named test case");
       Got := Is_Happy (10, 10, E);
-      Elapsed := Ada.Calendar.Clock - Start;
+      Elapsed := Test_Timing.Wall_Seconds (Start);
+      Processor := Test_Timing.Processor_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("measured is_happy (10, 10, 4294967295):"
-         & Duration'Image (Elapsed) & " s");
+         & Duration'Image (Elapsed) & " s, processor seconds:"
+         & Duration'Image (Processor));
       --  Digit sum under the power E: 0 ** E = 0 and 1 ** E = 1.
       while M /= 0 loop
          AUnit.Assertions.Assert (M mod 10 <= 1, "digit 0 or 1");
@@ -807,7 +810,8 @@ package body Compat_Combinat is
       AUnit.Assertions.Assert
         (Sum = 1 and then Is_Happy (Sum, 10, E) = 1 and then Got = 2,
          "is_happy (10, 10, 2**32-1) = 2");
-      AUnit.Assertions.Assert (Elapsed < 60.0, "is_happy hang guard");
+      AUnit.Assertions.Assert
+        (Processor < Test_Timing.Limit_Seconds, "is_happy hang guard");
       AUnit.Assertions.Assert
         (Is_Happy (1, 10, E) = 1 and then Is_Happy (100, 10, E) = 2,
          "one and a power of the base");

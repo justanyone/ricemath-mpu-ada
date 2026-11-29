@@ -1,4 +1,4 @@
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
@@ -12,15 +12,14 @@ package body Compat_Catalan_Scale is
    use Ada.Strings.Unbounded;
    use Fixture_Support;
    use Math_Prime_Util;
-   use type Ada.Calendar.Time;
    use type AUnit.Message_String;
 
    --  The design budget of the row is under 60 s for 100003 ** 2 on an
    --  idle box (about 45 s; the code before the row needed 188 s and
    --  7.1 GB). The budget is a comment and the printed measure only. The
-   --  assertion is a guard against a hang, and it is 600 s because a loaded
-   --  gate box has given 55 s for the prime square.
-   Time_Limit : constant Duration := 600.0;
+   --  assertion is a guard against a hang: a limit on the processor time of
+   --  the test process (Test_Timing.Limit_Seconds), because the wall-clock
+   --  time of a loaded gate box has been 55 s for the prime square.
 
    type Scale_Case is new Test_Case with null record;
    type Scale_Access is access all Scale_Case;
@@ -44,17 +43,20 @@ package body Compat_Catalan_Scale is
    --  Run the function on the decimal text, print the time, compare.
    procedure Check (Text : String) is
       N : U64;
-      Start : Ada.Calendar.Time;
-      Seconds : Duration;
+      Start : Test_Timing.Stopwatch;
       Result : Boolean;
    begin
       Assert (Parse_U64 (Text, N), "parse " & Text);
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       Result := Primality.Is_Catalan_Pseudoprime (N);
-      Seconds := Ada.Calendar.Clock - Start;
       Ada.Text_IO.Put_Line
-        ("catalan scale " & Text & " seconds=" & Duration'Image (Seconds));
-      Assert (Seconds < Time_Limit, Text & " ends under the hang guard");
+        ("catalan scale " & Text & " seconds="
+         & Duration'Image (Test_Timing.Wall_Seconds (Start))
+         & " processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              Text & " ends under the hang guard");
       Assert (Result = Fixture_Result (Text), Text & " equals the fixture");
    end Check;
 

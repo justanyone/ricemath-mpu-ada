@@ -1,4 +1,4 @@
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Numerics.Big_Numbers.Big_Integers;
 with Math_Prime_Util;
 with Math_Prime_Util.Big;
@@ -45,11 +45,9 @@ package Prop_Support is
       return Big_Ints.Big_Integer
      with Pre => Bound > 0,
           Post => Big_Below'Result >= 0 and then Big_Below'Result < Bound;
-   --  Wall-clock limit of one property law: the 60 seconds of the test
-   --  practices. The measured time is printed for each law.
-   Time_Limit : constant Duration := 60.0;
-   --  Print the seconds since Start for Suite and Law and assert that they
-   --  stay below Time_Limit.
+   --  Print the wall-clock and the processor seconds since Start for Suite
+   --  and Law and assert that the processor seconds stay below
+   --  Test_Timing.Limit_Seconds (AGENTS.md test practice 8).
    procedure Report_Time
-     (Suite, Law : String; Start : Ada.Calendar.Time) with Pre => True;
+     (Suite, Law : String; Start : Test_Timing.Stopwatch) with Pre => True;
 end Prop_Support;

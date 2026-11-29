@@ -5,6 +5,7 @@ with Fixture_Support;
 with Math_Prime_Util.Count;
 with Math_Prime_Util.Int;
 with Ada.Calendar;
+with Test_Timing;
 with Ada.Text_IO;
 with Math_Prime_Util.Sieve;
 
@@ -422,25 +423,27 @@ package body Compat_Count is
         For_Function (Load ("count"), "chebyshev_theta");
       N : U64;
       Expected, Actual : Long_Float;
-      Start : Ada.Calendar.Time;
-      Seconds : Duration;
+      Start : Test_Timing.Stopwatch;
+      Seconds, Processor : Duration;
    begin
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
          if not C.Undef then
             Expected := Long_Float'Value (To_String (C.Result));
-            Start := Ada.Calendar.Clock;
+            Start := Test_Timing.Start_Watch;
             Actual := Pc.Chebyshev_Theta (N);
-            Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+            Seconds := Test_Timing.Wall_Seconds (Start);
+            Processor := Test_Timing.Processor_Seconds (Start);
             if N >= 10_000_000_000 then
                Ada.Text_IO.Put_Line
                  ("chebyshev_theta (" & U64'Image (N) & " ) seconds:"
-                  & Seconds'Image);
+                  & Seconds'Image & " processor seconds:" & Processor'Image);
             end if;
             if N = 1_000_000_000_000 then
                AUnit.Assertions.Assert
-                 (Seconds < 60.0, "chebyshev_theta (10**12) under 60 s");
+                 (Processor < Test_Timing.Limit_Seconds,
+                  "chebyshev_theta (10**12) under the processor limit");
             end if;
             AUnit.Assertions.Assert
               (abs (Actual - Expected) <=

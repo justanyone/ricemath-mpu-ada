@@ -1,6 +1,6 @@
 with AUnit.Assertions;
 with AUnit.Test_Cases;
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -22,9 +22,9 @@ package body Compat_Checked_Forms is
    use type U64;
    use type Int.I128;
 
-   --  AGENTS.md rule 8: no wall-clock limit below 60 seconds; each measured
-   --  time is printed.
-   Time_Limit : constant Duration := 60.0;
+   --  AGENTS.md rule 8: a time limit is a limit on the processor time of
+   --  the test process (Test_Timing.Limit_Seconds); each measured time is
+   --  printed.
 
    type Checked_Case is new Test_Case with null record;
    type Checked_Case_Access is access all Checked_Case;
@@ -48,16 +48,20 @@ package body Compat_Checked_Forms is
    function Image (V : U64) return String is
      (Ada.Strings.Fixed.Trim (U64'Image (V), Ada.Strings.Both));
 
-   function Since (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
-
-   procedure Report (What : String; Seconds : Duration);
-   procedure Report (What : String; Seconds : Duration) is
+   procedure Report (What : String; Start : Test_Timing.Stopwatch);
+   procedure Report (What : String; Start : Test_Timing.Stopwatch) is
+      Processor : constant Duration := Test_Timing.Processor_Seconds (Start);
    begin
       Ada.Text_IO.Put_Line
         ("timing checked forms " & What & " seconds=" &
-         Ada.Strings.Fixed.Trim (Duration'Image (Seconds), Ada.Strings.Both));
-      Assert (Seconds < Time_Limit, What & " stays under one minute");
+         Ada.Strings.Fixed.Trim
+           (Duration'Image (Test_Timing.Wall_Seconds (Start)),
+            Ada.Strings.Both)
+         & " processor seconds=" &
+         Ada.Strings.Fixed.Trim (Duration'Image (Processor),
+                                 Ada.Strings.Both));
+      Assert (Processor < Test_Timing.Limit_Seconds,
+              What & " stays under the processor time limit");
    end Report;
 
    function Decode (S : String) return Byte_Array is
@@ -107,7 +111,7 @@ package body Compat_Checked_Forms is
    --  Criterion 1: sizes out of range are undefined, raise nothing, and the
    --  generator stays where a copy (same seed, no call) is.
    procedure Check_Out_Of_Range (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seed : constant Byte_Array (0 .. 39) := [others => 7];
       Sizes : constant array (Positive range <>) of Natural :=
         [0, 1, 2, 3, 20, 65, 66, 100, 128, 1000];
@@ -148,14 +152,14 @@ package body Compat_Checked_Forms is
          Irand64 (H, B);
          Assert (A = B, Kind'Image (K) & " 65 state unchanged");
       end loop;
-      Report ("out of range sizes" & Tried'Image, Since (Start));
+      Report ("out of range sizes" & Tried'Image, Start);
    end Check_Out_Of_Range;
 
    --  Criterion 2: every size in range, for the seeds of the rows of
    --  random.tsv, gives the value of the current procedure for the same
    --  seed, and the generator ends in the same state.
    procedure Check_Fixture_Sizes (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Cases : constant Case_Vectors.Vector := Load ("random");
       Compared, Matched_Rows : Natural := 0;
    begin
@@ -218,14 +222,14 @@ package body Compat_Checked_Forms is
       end loop;
       Assert (Compared > 0 and then Matched_Rows > 0, "fixture rows used");
       Report ("fixture rows compared" & Compared'Image & " matched" &
-                Matched_Rows'Image, Since (Start));
+                Matched_Rows'Image, Start);
    end Check_Fixture_Sizes;
 
    --  Criterion 2 for the procedures with no random.tsv rows (Maurer,
    --  Proven, Shawe_Taylor) and all other procedures: each size in range
    --  for several seeds equals the current procedure.
    procedure Check_All_Sizes (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       G, H : Generator;
       V : Int.Optional_U64;
       P, A, B : U64;
@@ -253,7 +257,7 @@ package body Compat_Checked_Forms is
             end loop;
          end loop;
       end loop;
-      Report ("all sizes compared" & Compared'Image, Since (Start));
+      Report ("all sizes compared" & Compared'Image, Start);
    end Check_All_Sizes;
 
    function Signed_Input (Text : String; V : out Modular.I128) return Boolean;
@@ -277,7 +281,7 @@ package body Compat_Checked_Forms is
 
    --  Criterion 3: N = 0 is undefined for every A.
    procedure Check_Primroot_Zero (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       R : Modular.Optional_Boolean;
    begin
       Assert (T.Name.all'Length > 0, "named test");
@@ -289,12 +293,12 @@ package body Compat_Checked_Forms is
       Assert (not R.Defined, "undefined at N = 0, smallest A");
       R := Modular.Is_Primitive_Root_Checked (Modular.I128'Last, 0);
       Assert (not R.Defined, "undefined at N = 0, largest A");
-      Report ("primitive root N = 0", Since (Start));
+      Report ("primitive root N = 0", Start);
    end Check_Primroot_Zero;
 
    --  Criterion 4: every row of arith.tsv for is_primitive_root with N > 0.
    procedure Check_Primroot_Rows (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("arith"), "is_primitive_root");
       Compared, Zero_Rows, Skipped : Natural := 0;
@@ -333,7 +337,7 @@ package body Compat_Checked_Forms is
       Ada.Text_IO.Put_Line
         ("checked forms primitive root rows compared" & Compared'Image &
          " zero modulus" & Zero_Rows'Image & " skipped" & Skipped'Image);
-      Report ("primitive root rows", Since (Start));
+      Report ("primitive root rows", Start);
    end Check_Primroot_Rows;
 
    --  Independent proof: for N in 1 .. 300 and A in 0 .. N - 1, the checked
@@ -341,7 +345,7 @@ package body Compat_Checked_Forms is
    --  multiplicative order of A modulo N (found by repeated multiplication)
    --  equals the number of integers in 1 .. N coprime to N (the totient).
    procedure Check_Primroot_Order (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Cases : Natural := 0;
    begin
       Assert (T.Name.all'Length > 0, "named test");
@@ -379,7 +383,7 @@ package body Compat_Checked_Forms is
             end loop;
          end;
       end loop;
-      Report ("primitive root order proof" & Cases'Image, Since (Start));
+      Report ("primitive root order proof" & Cases'Image, Start);
    end Check_Primroot_Order;
 
    overriding function Name (T : Checked_Case) return AUnit.Message_String is

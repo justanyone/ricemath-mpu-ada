@@ -1,4 +1,4 @@
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Characters.Handling;
 with AUnit.Simple_Test_Cases;
 with Math_Prime_Util.Big.Arith;
@@ -54,7 +54,7 @@ package body Prop_Big_Rational is
    overriding procedure Run_Test (T : in out Property_Case) is
       Law : constant Law_Kind := T.Law;
       Seed : U64 := Default_Seed;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Num, Den, G, Order : BI.Big_Integer;
       F : R.Fraction;
       Good : Boolean;

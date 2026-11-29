@@ -1,4 +1,4 @@
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Characters.Handling;
 with AUnit.Simple_Test_Cases;
 with Math_Prime_Util.Big.Arith;
@@ -53,7 +53,7 @@ package body Prop_Big_Counts is
    overriding procedure Run_Test (T : in out Property_Case) is
       Law : constant Law_Kind := T.Law;
       Seed : U64 := Default_Seed;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Limit : constant BI.Big_Integer := To_Big (Count.Nth_Prime_Limit);
       Cases : constant Positive :=
         (if Law in Chain_Above_U64 | Bounds
