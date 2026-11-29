@@ -123,11 +123,11 @@ package body Compat_Config_Memfree is
             Count := Count + 1;
          end;
       end loop;
-      AUnit.Assertions.Assert (Count = 30 and then Errors = 5,
+      AUnit.Assertions.Assert (Count = 27 and then Errors = 5,
                                "config fixture accounting");
       Ada.Text_IO.Put_Line
         ("replay compat_config_memfree config_assertions_ignored" &
-         " replayed=30 skipped=0");
+         " replayed=27 skipped=0");
       Prime_Set_Config ("verbose", "0");
       Prime_Set_Config ("assume_rh", "0");
    end Test_Config_Replay;

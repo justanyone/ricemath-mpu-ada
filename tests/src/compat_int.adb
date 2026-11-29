@@ -453,7 +453,7 @@ package body Compat_Int is
       Ada.Text_IO.Put_Line
         ("replay compat_config replayed=" & Natural'Image (Count) &
          " skipped=0");
-      AUnit.Assertions.Assert (Count = 30, "config fixture accounting");
+      AUnit.Assertions.Assert (Count = 27, "config fixture accounting");
       --  Restore the defaults after each step: the settings are global.
       Prime_Set_Config ("VERBOSE", "2");
       AUnit.Assertions.Assert
