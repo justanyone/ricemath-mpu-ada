@@ -76,10 +76,12 @@ package Math_Prime_Util.Big.Modular with SPARK_Mode => Off is
           and then Factorialmod'Result.Value < abs M);
    --  factmod.c: binomialmod; PP.pm: binomialmod. C(N, K) modulo |M| for
    --  signed N and K, with the zero ranges of Arith.Binomial. A modulus of
-   --  two uses the carry rule. As the reference does, an N above U64'Last
-   --  with K in 100 .. N-2 raises Constraint_Error (a bigint binomial is
-   --  not attempted), and so does a negative N whose index leaves U64.
-   --  Undefined when M is zero.
+   --  two uses the carry rule. An N above U64'Last with K in 100 .. N-2
+   --  gives the exact value: PP.pm dies there only because Math::BigInt
+   --  bnok fails (docs/upstream-findings.md, entry 8), and no number above
+   --  the Ada big integer limit is formed. Constraint_Error is kept where
+   --  the index min (K, N - K) of such an N does not fit U64, and for a
+   --  negative N whose index leaves U64. Undefined when M is zero.
    function Binomialmod (N, K, M : BI.Big_Integer) return Optional_Big
      with Post => Binomialmod'Result.Defined = (M /= 0) and then
        (if Binomialmod'Result.Defined then
@@ -136,8 +138,14 @@ package Math_Prime_Util.Big.Modular with SPARK_Mode => Off is
    --  inverts A; a zero K needs A = 1 modulo |N| and gives one; a square
    --  root is the smaller of the root and its negative. Undefined when N is
    --  zero, A has no root or no inverse, or A is zero and K is not positive.
-   --  A modulus of one gives zero. A discrete logarithm in a subgroup of
-   --  more than 10_000_000 elements raises Constraint_Error.
+   --  A modulus of one gives zero. A prime power modulus gives the
+   --  smallest of its roots, as PP.pm does; a modulus with more than
+   --  Maximum_Roots roots gives one root computed directly, so Rootmod
+   --  does not raise Maximum_Roots_Exceeded for it (a composite K whose
+   --  first chosen root has no further root falls back to Allrootmod, as
+   --  PP.pm does, and that list can exceed the cap). A discrete logarithm
+   --  in a subgroup of more than 10_000_000 elements raises
+   --  Constraint_Error.
    function Rootmod (A, K, N : BI.Big_Integer) return Optional_Big
      with Post => (if N = 0 then not Rootmod'Result.Defined)
        and then (if Rootmod'Result.Defined then
