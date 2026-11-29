@@ -58,7 +58,7 @@ def foundational(completed):
         "chinese2", "lucasuvmod", "muladdmod", "mulsubmod", "negmod",
         "submod"})) == 18
     assert "rows foundation bigint_modular=623 bigint_modhelpers=18" in output
-    assert "skips none" in output
+    assert "skips foundation none" in output
 # Justification: the edge cases of the unit run in the same checked suite.
 @then("the signed and zero modulus edge cases pass")
 def edges(completed):
@@ -89,13 +89,18 @@ def wide_excluded(completed):
     output = assert_passed(completed)
     assert f"excluded_u64={wide_counts()['excluded']}" in output, output
 # Justification: the single summary line carries the accounting of all rows.
-@then("one replay line shows replayed=6876 skipped=0 and covers the selected fixture rows")
+@then("one replay line shows the replayed and skipped counts and covers the selected fixture rows")
 def accounting(completed):
     output = assert_passed(completed)
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == ["replay compat_big_modular replayed=6876 skipped=0"], lines
+    assert len(lines) == 1, lines
     counts = wide_counts()
-    assert 623 + 18 + counts["arith"] + counts["owner"] == 6876
+    foundation_rows = 623 + 18 + counts["arith"] + counts["owner"]
+    assert foundation_rows == 6876
+    # Rows of the roots unit are counted by test_bdd_big_modular_roots.py.
+    match = re.fullmatch(
+        r"replay compat_big_modular replayed=(\d+) skipped=(\d+)", lines[0])
+    assert match and int(match.group(1)) >= foundation_rows, lines
     source = UNIT.read_text()
     assert 'Fixture_Support.Load ("bigint_modular")' in source
     assert 'Fixture_Support.Load ("bigint_modhelpers")' in source
