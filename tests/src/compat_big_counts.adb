@@ -1,5 +1,6 @@
 with Ada.Assertions;
 with Ada.Calendar;
+with Ada.Exceptions;
 with Ada.Strings;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -114,6 +115,12 @@ package body Compat_Big_Counts is
             else
                Check_Row ("bigint_counts.tsv", C, Compute (C));
             end if;
+         exception
+            when E : Program_Error =>
+               raise Program_Error with
+                 "bigint_counts.tsv row" & Natural'Image (I) & ": "
+                 & To_String (Rows.Element (I).Func) & ": "
+                 & Ada.Exceptions.Exception_Message (E);
          end;
          Replayed := Replayed + 1;
       end loop;
