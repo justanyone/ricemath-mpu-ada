@@ -1,3 +1,4 @@
+with Ada.Real_Time;
 with Ada.Tags;
 with Ada.Text_IO;
 with Ada.Strings.Unbounded;
@@ -9,33 +10,46 @@ package body Compat_Top_Lucky is
    use AUnit.Simple_Test_Cases;
    use Fixture_Support;
    use Ada.Strings.Unbounded;
+   use type Ada.Real_Time.Time;
    type Fixture_Case is new Test_Case with null record;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String;
    overriding procedure Run_Test (T : in out Fixture_Case) is
       use Math_Prime_Util;
       use Math_Prime_Util.Families;
-      Count, Skipped : Natural := 0;
+      Count : Natural := 0;
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("native_top_lucky") loop
-         --  Native_Top_Ramanujan: native_top_lucky.tsv:3,5,7 exhaust
-         --  native LMO storage; 9,11 need bigint nth indices (5 skips).
-         if C.Line_Number in 3 | 5 | 7 | 9 | 11 then
-            Skipped := Skipped + 1;
-         else
+         declare
+            Name : constant String := To_String (C.Func);
+            Arg : constant U64 := U64'Value (To_String (C.Args (1)));
+            Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
+            Elapsed : Duration;
+         begin
             AUnit.Assertions.Assert
-              ((if C.Func = "is_lucky" then not C.Error and then
-                Is_Lucky (U64'Value (To_String (C.Args (1)))) =
-                  (C.Result = "1")
-                else C.Error and then not Nth_Twin_Prime
-                  (U64'Value (To_String (C.Args (1)))).Defined),
+              ((if Name = "is_lucky" then not C.Error and then
+                Is_Lucky (Arg) = (C.Result = "1")
+                elsif Name = "is_ramanujan_prime" then not C.Error and then
+                Is_Ramanujan_Prime (Arg) = (C.Result = "1")
+                elsif Name = "nth_ramanujan_prime" then C.Error and then
+                not Nth_Ramanujan_Prime (Arg).Defined
+                else C.Error and then not Nth_Twin_Prime (Arg).Defined),
                "top lucky row" & Positive'Image (C.Line_Number));
+            Elapsed := Ada.Real_Time.To_Duration
+              (Ada.Real_Time.Clock - Start);
+            --  The design budget of a Ramanujan row is a few seconds;
+            --  the test only asserts the gate-safe limit of 60 seconds.
+            Ada.Text_IO.Put_Line
+              ("top lucky row" & Positive'Image (C.Line_Number) & " " &
+               Name & " seconds=" & Duration'Image (Elapsed));
+            AUnit.Assertions.Assert
+              (Elapsed < 60.0,
+               "top lucky row time" & Positive'Image (C.Line_Number));
             Count := Count + 1;
-         end if;
+         end;
       end loop;
-      Ada.Text_IO.Put_Line ("replay compat_top_lucky replayed=5 skipped=5");
-      AUnit.Assertions.Assert (Count = 5 and then Count + Skipped = 10,
-                              "top lucky fixture accounting");
+      AUnit.Assertions.Assert (Count = 10, "top lucky fixture accounting");
+      Ada.Text_IO.Put_Line ("replay compat_top_lucky replayed=10 skipped=0");
    end Run_Test;
    overriding function Name (T : Fixture_Case) return AUnit.Message_String is
      (AUnit.Format (Ada.Tags.Expanded_Name (Fixture_Case'Class (T)'Tag)));

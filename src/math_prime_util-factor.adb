@@ -1,7 +1,6 @@
 with Ada.Containers;
 with Ada.Containers.Generic_Array_Sort;
 with Ada.Numerics.Long_Elementary_Functions;
-with Math_Prime_Util.Int;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
 
@@ -1170,6 +1169,28 @@ package body Math_Prime_Util.Factor is
       return R;
    end Prime_Signature;
 
+   function Prime_Signature_Value (N : U64) return Int.Optional_U64 is
+      Result : U128 := 1;
+   begin
+      if N < 4 then
+         return (Defined => True, Value => (if N = 1 then 0 else 2));
+      end if;
+      declare
+         S : constant U64_Vectors.Vector := Prime_Signature (N);
+         P : U64 := 2;
+      begin
+         for I in 1 .. Natural (S.Length) loop
+            for E in 1 .. S.Element (I) loop
+               Result := Result * U128 (P);
+               if Result > U128 (U64'Last) then
+                  return (Defined => False);
+               end if;
+            end loop;
+            P := Sieve.Next_Prime (P).Value;
+         end loop;
+      end;
+      return (Defined => True, Value => U64 (Result));
+   end Prime_Signature_Value;
    function Is_Square_Free (N : U64) return Boolean is
      (N /= 0 and then
         (for all Pair of Factor_Exp (N) => Pair.Exponent = 1));
