@@ -7,6 +7,7 @@ import subprocess
 import time
 import test_bdd_big_foundation as foundation
 from pytest_bdd import given, scenarios, then, when
+from bdd_steps import run_selected
 scenarios("features/bigint_prime_loops.feature")
 SPEC = foundation.ROOT / "src/math_prime_util-big-iter.ads"
 BODY = foundation.ROOT / "src/math_prime_util-big-iter.adb"
@@ -23,11 +24,7 @@ given("the checked Big foundation runner", target_fixture="runner")(foundation.r
 # Each test case name is run by itself; the printed time goes to the report.
 def run_case(runner, name):
     start = time.monotonic()
-    done = subprocess.run(
-        ["nice", "-n", "10", str(runner), name],
-        cwd=foundation.ROOT / "tests", capture_output=True, text=True,
-        timeout=119, check=False,
-    )
+    done = run_selected(runner, name)
     print(f"{name} seconds={time.monotonic() - start:.1f}")
     return done
 def passed(done, tests):

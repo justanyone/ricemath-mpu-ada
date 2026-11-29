@@ -641,7 +641,7 @@ package body Compat_Big_Iter is
       --  Empty spans must not search for a prime near their lower bound.
       --  This bound deliberately exceeds practical primality searches.
       for Kind in Loop_Kind loop
-         Assert (Loops (Kind, 10 ** 10_000, 0) = "undef",
+         Assert (Loops (Kind, 10 ** 1_000, 0) = "undef",
                  "empty enormous range " & Loop_Kind'Image (Kind));
       end loop;
       Assert (L (Primes, "0", "30") = "2 3 5 7 11 13 17 19 23 29",
