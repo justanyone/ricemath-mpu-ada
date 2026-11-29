@@ -72,7 +72,7 @@ package body Compat_Big_Counts is
       when Constraint_Error | Ada.Assertions.Assertion_Error =>
          return "ERROR";
    end Compute;
-   --  No fixture row is skipped: every one of the 227 rows is replayed and
+   --  No fixture row is skipped: every one of the 251 rows is replayed and
    --  compared with its oracle, and the whole replay is timed. Each
    --  prime_count_approx row from 10**99 up (100 digits) is timed alone: the
    --  design budget is 10 seconds a call (a comment and a printed measure);
