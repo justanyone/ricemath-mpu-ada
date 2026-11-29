@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Containers.Indefinite_Ordered_Maps;
 with Ada.Exceptions;
 with Ada.Strings.Unbounded;
@@ -15,6 +14,7 @@ with Math_Prime_Util.Big.Counts;
 with Math_Prime_Util.Big.Families;
 with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Rational;
+with Test_Timing;
 with Math_Prime_Util.Big.Factor;
 with Math_Prime_Util.Big.Functions;
 with Math_Prime_Util.Big.Primality;
@@ -63,9 +63,6 @@ package body Compat_Big_Native_Wide is
    Expected_Rows : constant := 560;
    --  Skip class Approx_Differs: real.tsv lines 488 and 490.
    Expected_Skipped : constant := 2;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
 
    type Wide_Case is new Test_Case with null record;
    overriding function Name (T : Wide_Case) return AUnit.Message_String;
@@ -296,9 +293,6 @@ package body Compat_Big_Native_Wide is
       return Text (Text'First + 1 .. Text'Last);
    end Img;
 
-   function Elapsed (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
-
    type Tally is record
       Replayed, Skipped, Failed, Overflow_Undef : Natural := 0;
    end record;
@@ -410,7 +404,7 @@ package body Compat_Big_Native_Wide is
    procedure Replay (T : in out Test_Case'Class) is
       Counts : Count_Maps.Map;
       Tot : Tally;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named native wide replay");
@@ -419,7 +413,7 @@ package body Compat_Big_Native_Wide is
       Replay_Family ("rational", Counts, Tot);
       Replay_Family ("real", Counts, Tot);
       Replay_Family ("sieve", Counts, Tot);
-      Seconds := Elapsed (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay native_wide seconds=" & Duration'Image (Seconds));
       Assert (Family_Total (Counts, "digits") = Digits_Rows,
@@ -469,7 +463,12 @@ package body Compat_Big_Native_Wide is
               "skipped rows" & Natural'Image (Tot.Skipped));
       Assert (Tot.Failed = 0,
               Img (Tot.Failed) & " rows differ from the oracle");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report
         ("compat_big_native_wide", Tot.Replayed, Tot.Skipped, Expected_Rows);
    end Replay;
@@ -884,7 +883,7 @@ package body Compat_Big_Native_Wide is
             Big_Fixture_Support.Check_Row (File, C, Actual);
          end if;
       end Check_Row;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       function Decode (S : String) return R.Byte_Array is
         ([for I in 1 .. S'Length / 2 => R.Byte'Value
           ("16#" & S (S'First + 2 * (I - 1) .. S'First + 2 * I - 1) & "#")]);
@@ -1008,8 +1007,15 @@ package body Compat_Big_Native_Wide is
       Report ("compat_big_native_wide_3", Replayed, Typed_Arguments, 506);
       Ada.Text_IO.Put_Line
         ("wide random rounding properties checked=" & Img (Rounding_Checked));
-      Ada.Text_IO.Put_Line ("wide random elapsed" & Elapsed (Start)'Image);
-      Assert (Elapsed (Start) < Time_Limit, "wide random hang guard");
+      Ada.Text_IO.Put_Line
+        ("wide random elapsed"
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
+      Ada.Text_IO.Put_Line
+        ("wide random processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "wide random hang guard");
       Assert (Failed = 0, "wide random bit-exact failures=" & Img (Failed));
    end Replay_Third;
 

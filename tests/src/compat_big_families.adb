@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Containers;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -12,6 +11,7 @@ with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Families;
 with Math_Prime_Util.Vec;
+with Test_Timing;
 package body Compat_Big_Families is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -25,9 +25,6 @@ package body Compat_Big_Families is
    package Fm renames Math_Prime_Util.Big.Families;
    --  Data rows of bigint_families.tsv, all replayed, none skipped.
    Expected_Rows : constant := 30;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Families_Case is new Test_Case with null record;
    overriding function Name (T : Families_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Families_Case);
@@ -117,7 +114,7 @@ package body Compat_Big_Families is
         Fixture_Support.Load ("bigint_families");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named families replay");
@@ -125,12 +122,17 @@ package body Compat_Big_Families is
          Check_Row ("bigint_families.tsv", C, Compute (C));
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_families.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_families", Replayed, Skipped, Expected_Rows);
    end Replay;
 

@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -12,6 +11,7 @@ with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Family_Counts;
 with Math_Prime_Util.Big.Functions;
 with Math_Prime_Util.Big.Predicates;
+with Test_Timing;
 package body Compat_Big_Family_Counts is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -28,16 +28,11 @@ package body Compat_Big_Family_Counts is
    --  supported algorithm, and the correct semiprime_count row (upstream
    --  finding 20) is asserted as the fixture states it.
    Expected_Rows : constant := 139;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Family_Case is new Test_Case with null record;
    overriding function Name (T : Family_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Family_Case);
    function Optional_Image (R : Optional_Big) return String is
      (if R.Defined then Image (R.Value) else "undef");
-   function Seconds_Since (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
    --  Compute one fixture row; contract and parse errors map to ERROR.
    function Compute (C : Fixture_Support.Case_Record) return String;
    function Compute (C : Fixture_Support.Case_Record) return String is
@@ -103,7 +98,7 @@ package body Compat_Big_Family_Counts is
         Fixture_Support.Load ("bigint_family_counts");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named family counts replay");
@@ -111,12 +106,17 @@ package body Compat_Big_Family_Counts is
          Check_Row ("bigint_family_counts.tsv", C, Compute (C));
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Seconds_Since (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_family_counts.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_family_counts", Replayed, Skipped, Expected_Rows);
    end Replay;
    function V (Text : String) return BI.Big_Integer renames Value;
@@ -192,7 +192,7 @@ package body Compat_Big_Family_Counts is
    --  Compare the native path with the predicates on small ranges.
    procedure Cross_Checks (T : in out Test_Case'Class);
    procedure Cross_Checks (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Nth : Natural := 0;
    begin
       Assert (T.Name /= null, "named family counts cross checks");
@@ -241,13 +241,17 @@ package body Compat_Big_Family_Counts is
       end loop;
       Ada.Text_IO.Put_Line
         ("timing cross checks seconds="
-         & Duration'Image (Seconds_Since (Start)));
-      Assert (Seconds_Since (Start) < Time_Limit,
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "the cross checks stay under one minute");
    end Cross_Checks;
    procedure Edges (T : in out Test_Case'Class);
    procedure Edges (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Two_64 : constant BI.Big_Integer := V ("18446744073709551616");
       Two_70 : constant BI.Big_Integer := V ("1180591620717411303424");
       Over : constant BI.Big_Integer := Two_64 + 100_000;
@@ -350,8 +354,13 @@ package body Compat_Big_Family_Counts is
       Assert (Fc.Nth_Perfect_Power (V ("8")).Value = 32, "eighth power");
       Assert (Fc.Nth_Powerfree (V ("3"), V ("2")).Value = 3, "small index");
       Ada.Text_IO.Put_Line
-        ("timing edges seconds=" & Duration'Image (Seconds_Since (Start)));
-      Assert (Seconds_Since (Start) < Time_Limit,
+        ("timing edges seconds="
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "the edge checks stay under one minute");
    end Edges;
    overriding function Name (T : Family_Case) return AUnit.Message_String

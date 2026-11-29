@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Containers;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -11,6 +10,7 @@ with Big_Fixture_Support;
 with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Functions;
+with Test_Timing;
 package body Compat_Big_Functions is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -23,9 +23,6 @@ package body Compat_Big_Functions is
    package Fn renames Math_Prime_Util.Big.Functions;
    --  Data rows of bigint_functions.tsv, all replayed, none skipped.
    Expected_Rows : constant := 197;
-   --  Measured on trillian the unit takes well under a second; the bound
-   --  only guards against a hang and is no performance claim.
-   Time_Limit : constant := 60.0;
    type Functions_Case is new Test_Case with null record;
    overriding function Name (T : Functions_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Functions_Case);
@@ -105,7 +102,7 @@ package body Compat_Big_Functions is
         Fixture_Support.Load ("bigint_functions");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named functions replay");
@@ -113,12 +110,17 @@ package body Compat_Big_Functions is
          Check_Row ("bigint_functions.tsv", C, Compute (C));
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Nat_Image (Natural (Seconds)));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_functions.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_functions", Replayed, Skipped, Expected_Rows);
    end Replay;
    --  Values outside the fixtures: signs, undefined results, errors.

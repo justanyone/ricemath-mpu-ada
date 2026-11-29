@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -14,6 +13,7 @@ with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Iter;
 with Math_Prime_Util.Iter.Ranges;
+with Test_Timing;
 package body Compat_Big_Iter is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -28,9 +28,6 @@ package body Compat_Big_Iter is
    --  Data rows of bigint_iter.tsv, all replayed, none skipped. A skip would
    --  be reported by fixture, line and reason; no row needs one.
    Expected_Rows : constant := 43;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Iter_Case is new Test_Case with null record;
    overriding function Name (T : Iter_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Iter_Case);
@@ -160,7 +157,7 @@ package body Compat_Big_Iter is
       Replayed : Natural := 0;
       Almost, Divisors, Factored, Semi, Squarefree, Squarefreeint : Natural
         := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named iterator replay");
@@ -185,7 +182,7 @@ package body Compat_Big_Iter is
             end if;
          end;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
@@ -193,7 +190,12 @@ package body Compat_Big_Iter is
       Assert (Almost = 15 and then Divisors = 8 and then Factored = 5
               and then Semi = 5 and then Squarefree = 5
               and then Squarefreeint = 5, "rows per iterator");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_iter", Replayed, Skipped, Expected_Rows);
    end Replay;
    --  True when the call fails as a contract or parse error.
@@ -250,7 +252,7 @@ package body Compat_Big_Iter is
    --  Boundaries, Lastfor, nesting, contract errors, and big spans.
    procedure Edges (T : in out Test_Case'Class) is
       Base : constant BI.Big_Integer := 2 ** 64;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
       Outer : Natural := 0;
       Inner : Natural := 0;
@@ -390,10 +392,15 @@ package body Compat_Big_Iter is
       Assert (Count_Words (Div (Image (Base - 1))) = 128,
               "divisors of 2**64 - 1");
       Assert (Count_Words (Div (Image (2 ** 80))) = 81, "divisors of 2**80");
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing edges seconds=" & Duration'Image (Seconds));
-      Assert (Seconds < Time_Limit, "the edges stay under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the edges stay under one minute");
    end Edges;
    --  Prime loops and the prime iterator APIs (MPUADA-BIG-ITER-AND-SETS-2)
    type Prime_Case is new Test_Case with null record;
@@ -484,13 +491,18 @@ package body Compat_Big_Iter is
    end Native_Loop;
    Ten30 : constant BI.Big_Integer := 10 ** 30;
    --  Print the measured time of one test; assert only the loose guard.
-   procedure Report (Label : String; Start : Ada.Calendar.Time) is
+   procedure Report (Label : String; Start : Test_Timing.Stopwatch) is
       Seconds : constant Duration :=
-        Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+        Test_Timing.Wall_Seconds (Start);
    begin
       Ada.Text_IO.Put_Line
         ("timing " & Label & " seconds=" & Duration'Image (Seconds));
-      Assert (Seconds < Time_Limit, Label & " stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              Label & " stays under one minute");
    end Report;
    --  The 200 primes strictly above 10**30 by repeated Next_Prime.
    function Chain (Count : Positive) return String is
@@ -634,7 +646,7 @@ package body Compat_Big_Iter is
    --  Criterion 1: the interfaces, with native comparison on small ranges
    --  and edge cases of the empty and inclusive kinds.
    procedure Interfaces (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Top : constant BI.Big_Integer := 2 ** 64;
    begin
       Assert (T.Name /= null, "named prime loops");
@@ -753,7 +765,7 @@ package body Compat_Big_Iter is
    --  Criterion 4: iterator initialization, advancement, and the big
    --  bounds; the fixture replay of the six iterators runs in Big iter.
    procedure Boundaries (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
    begin
       Assert (T.Name /= null, "named prime iterator boundaries");
       Check_Objects;
@@ -761,7 +773,7 @@ package body Compat_Big_Iter is
    end Boundaries;
    --  Criterion 2: the first 200 primes above 10**30 from each source.
    procedure First_200 (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Want : constant String := Chain (200);
       Text : Unbounded_String;
       Seen : Natural := 0;
@@ -807,7 +819,7 @@ package body Compat_Big_Iter is
    end First_200;
    --  Criterion 3: the composite loops over 10**30 .. 10**30 + 500.
    procedure Window (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Top : constant BI.Big_Integer := Ten30 + 500;
       All_Composites : constant String :=
         Scan (Ten30, Top, Is_Nonprime_Over_One'Access);

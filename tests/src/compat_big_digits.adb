@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Containers;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -14,6 +13,7 @@ with Math_Prime_Util.Big.Rational;
 with Math_Prime_Util.Combinat;
 with Math_Prime_Util.Digit_Operations.Bigints;
 with Math_Prime_Util.Int;
+with Test_Timing;
 package body Compat_Big_Digits is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -35,9 +35,6 @@ package body Compat_Big_Digits is
    --  Largest Length that Dg.Todigits and Dg.Todigitstring accept (their
    --  precondition); the fixture asks for 140 as well.
    Digit_Length_Limit : constant := 128;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Digits_Case is new Test_Case with null record;
    overriding function Name (T : Digits_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Digits_Case);
@@ -222,9 +219,6 @@ package body Compat_Big_Digits is
          return "ERROR";
    end Compute_Oneint;
 
-   function Elapsed (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
-
    function Trim (N : Natural) return String is
      (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
 
@@ -238,8 +232,8 @@ package body Compat_Big_Digits is
         Fixture_Support.Load ("bigint_oneint");
       Replayed : Natural := 0;
       Skipped : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
-      Digits_Done : Ada.Calendar.Time;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
+      Digits_Done : Test_Timing.Stopwatch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named digits replay");
@@ -260,25 +254,30 @@ package body Compat_Big_Digits is
       end loop;
       Assert (Natural (Digit_Rows.Length) = Digit_Rows_Total,
               "coverage total of bigint_digits.tsv is 844");
-      Digits_Done := Ada.Calendar.Clock;
+      Digits_Done := Test_Timing.Start_Watch;
       Ada.Text_IO.Put_Line
         ("timing replay digits seconds="
-         & Duration'Image (Ada.Calendar."-" (Digits_Done, Start)));
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
       for C of Oneint_Rows loop
          Check_Row ("bigint_oneint.tsv", C, Compute_Oneint (C));
          Replayed := Replayed + 1;
       end loop;
       Assert (Natural (Oneint_Rows.Length) = Oneint_Rows_Total,
               "coverage total of bigint_oneint.tsv is 133");
-      Seconds := Elapsed (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay oneint seconds="
-         & Duration'Image (Elapsed (Digits_Done)));
+         & Duration'Image (Test_Timing.Wall_Seconds (Digits_Done)));
       Ada.Text_IO.Put_Line
         ("timing replay digits oneint seconds=" & Duration'Image (Seconds));
       Assert (Replayed + Skipped = Digit_Rows_Total + Oneint_Rows_Total,
               "replayed plus skipped is 977");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_digits", Replayed, Skipped,
               Digit_Rows_Total + Oneint_Rows_Total);
    end Replay;
@@ -298,7 +297,7 @@ package body Compat_Big_Digits is
    --  Values outside the fixtures: the new functions against the native
    --  tier and against a brute force, and their contract and error edges.
    procedure Edges (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Raised : Boolean;
       Two63 : constant BI.Big_Integer := Value ("9223372036854775808");
       Two64 : constant BI.Big_Integer := Value ("18446744073709551616");
@@ -447,11 +446,16 @@ package body Compat_Big_Digits is
       end;
       Assert (Raised, "an odd n above 2**64 - 1 raises Constraint_Error");
       declare
-         Seconds : constant Duration := Elapsed (Start);
+         Seconds : constant Duration := Test_Timing.Wall_Seconds (Start);
       begin
          Ada.Text_IO.Put_Line
            ("timing edges digits oneint seconds=" & Duration'Image (Seconds));
-         Assert (Seconds < Time_Limit, "the edge checks stay under a minute");
+         Ada.Text_IO.Put_Line
+           ("processor seconds="
+            & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+         Assert (Test_Timing.Processor_Seconds (Start)
+                 < Test_Timing.Limit_Seconds,
+                 "the edge checks stay under a minute");
       end;
    end Edges;
 

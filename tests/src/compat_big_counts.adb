@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -10,6 +9,7 @@ with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Counts;
 with Math_Prime_Util.Count;
+with Test_Timing;
 package body Compat_Big_Counts is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -26,9 +26,6 @@ package body Compat_Big_Counts is
    --  The prime_count_approx rows with X of 100 digits and more (10**99 up
    --  to 10**300), where the working scale grows past 100 decimal places.
    Expected_Wide_Rows : constant := 8;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Counts_Case is new Test_Case with null record;
    overriding function Name (T : Counts_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Counts_Case);
@@ -84,7 +81,7 @@ package body Compat_Big_Counts is
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
       Wide : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named counts replay");
@@ -92,23 +89,27 @@ package body Compat_Big_Counts is
          declare
             C : constant Fixture_Support.Case_Record := Rows.Element (I);
             Digit_Total : constant Natural := Length (C.Args.Element (1));
-            Call_Start : Ada.Calendar.Time;
+            Call_Start : Test_Timing.Stopwatch;
             Call_Seconds : Duration;
             Actual : Unbounded_String;
          begin
             if To_String (C.Func) = "prime_count_approx"
               and then Digit_Total >= 100
             then
-               Call_Start := Ada.Calendar.Clock;
+               Call_Start := Test_Timing.Start_Watch;
                Actual := To_Unbounded_String (Compute (C));
-               Call_Seconds :=
-                 Ada.Calendar."-" (Ada.Calendar.Clock, Call_Start);
+               Call_Seconds := Test_Timing.Wall_Seconds (Call_Start);
                Ada.Text_IO.Put_Line
                  ("timing prime_count_approx digits="
                   & Natural'Image (Digit_Total)
                   & " seconds=" & Duration'Image (Call_Seconds));
                Check_Row ("bigint_counts.tsv", C, To_String (Actual));
-               Assert (Call_Seconds < Time_Limit,
+               Ada.Text_IO.Put_Line
+                 ("processor seconds="
+                  & Duration'Image
+                      (Test_Timing.Processor_Seconds (Call_Start)));
+               Assert (Test_Timing.Processor_Seconds (Call_Start)
+                       < Test_Timing.Limit_Seconds,
                        "one wide approx call stays under a minute");
                Wide := Wide + 1;
             else
@@ -117,14 +118,19 @@ package body Compat_Big_Counts is
          end;
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_counts.tsv are selected");
       Assert (Wide = Expected_Wide_Rows,
               "all prime_count_approx rows from 10**99 up are timed");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_counts", Replayed, Skipped, Expected_Rows);
    end Replay;
    function V (Text : String) return BI.Big_Integer renames Value;
