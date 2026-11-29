@@ -1,4 +1,8 @@
 package body Math_Prime_Util.Big.Arith is
+   use type U64;
+   function Bit_Length (N : BI.Big_Integer) return Natural;
+   function Product (Lo, Hi : U64) return BI.Big_Integer;
+   function Choose (Top : BI.Big_Integer; Count : U64) return BI.Big_Integer;
    --  util.h: gcd_ui; standard bigint GCD with the zero case preserved.
    function Gcd (A, B : BI.Big_Integer) return BI.Big_Integer is
      (if A = 0 then abs B elsif B = 0 then abs A
@@ -108,4 +112,172 @@ package body Math_Prime_Util.Big.Arith is
    end Kronecker;
    function Jacobi (A, B : BI.Big_Integer) return Integer is
      (Kronecker (A, B));
+   --  PP.pm: bit length helper for the Newton start values; zero gives zero.
+   function Bit_Length (N : BI.Big_Integer) return Natural is
+      Word : constant BI.Big_Integer := BI.To_Big_Integer (2) ** 64;
+      T : BI.Big_Integer := N;
+      L : Natural := 0;
+   begin
+      while T >= Word loop
+         T := T / Word;
+         L := L + 64;
+      end loop;
+      while T > 0 loop
+         T := T / 2;
+         L := L + 1;
+      end loop;
+      return L;
+   end Bit_Length;
+   --  PP.pm: sqrtint; Newton iteration from a power of two above the root.
+   function Sqrtint (N : BI.Big_Integer) return BI.Big_Integer is
+      X, Y : BI.Big_Integer;
+   begin
+      if N < 2 then
+         return N;
+      end if;
+      X := BI.To_Big_Integer (2) ** ((Bit_Length (N) + 1) / 2);
+      loop
+         Y := (X + N / X) / 2;
+         exit when Y >= X;
+         X := Y;
+      end loop;
+      return X;
+   end Sqrtint;
+   --  PP.pm: is_square; the floor root squares back to N.
+   function Is_Square (N : BI.Big_Integer) return Boolean is
+     (N >= 0 and then Sqrtint (N) ** 2 = N);
+   --  PP.pm: rootint; Newton iteration on the integer K-th root.
+   function Rootint (N, K : BI.Big_Integer) return BI.Big_Integer is
+      Bits : constant Natural := Bit_Length (N);
+   begin
+      if K = 1 or else N = 0 then
+         return N;
+      elsif K >= BI.To_Big_Integer (Bits) then
+         return BI.To_Big_Integer (1);
+      elsif K = 2 then
+         return Sqrtint (N);
+      end if;
+      declare
+         E : constant Natural := Natural (To_U64 (K));
+         Big_E : constant BI.Big_Integer := BI.To_Big_Integer (E);
+         X : BI.Big_Integer :=
+           BI.To_Big_Integer (2) ** ((Bits + E - 1) / E);
+         Y : BI.Big_Integer;
+      begin
+         loop
+            Y := ((Big_E - 1) * X + N / X ** (E - 1)) / Big_E;
+            exit when Y >= X;
+            X := Y;
+         end loop;
+         return X;
+      end;
+   end Rootint;
+   --  PP.pm: _logint; squaring the base halves the recursion depth.
+   function Logint (N, B : BI.Big_Integer) return Natural is
+   begin
+      if N < B then
+         return 0;
+      end if;
+      declare
+         E : constant Natural := 2 * Logint (N, B * B);
+      begin
+         return (if N / B ** E >= B then E + 1 else E);
+      end;
+   end Logint;
+   --  PP.pm: is_power with no exponent; test each exponent from the top.
+   function Is_Power_Exp (N : BI.Big_Integer) return Natural is
+      A : constant BI.Big_Integer := abs N;
+   begin
+      if A <= 3 then
+         return 0;
+      end if;
+      for E in reverse 2 .. Bit_Length (A) - 1 loop
+         if (N > 0 or else E mod 2 = 1)
+           and then Rootint (A, BI.To_Big_Integer (E)) ** E = A
+         then
+            return E;
+         end if;
+      end loop;
+      return 0;
+   end Is_Power_Exp;
+   --  PP.pm: is_power with an exponent; the root is checked by powering.
+   function Is_Power (N : BI.Big_Integer; K : BI.Big_Integer) return Boolean is
+      A : constant BI.Big_Integer := abs N;
+   begin
+      if K = 0 then
+         return Is_Power_Exp (N) > 0;
+      elsif K = 1 then
+         return True;
+      elsif N < 0 and then K mod 2 = 0 then
+         return False;
+      end if;
+      declare
+         R : constant BI.Big_Integer := Rootint (A, K);
+      begin
+         return (if R <= 1 then R = A else R ** Natural (To_U64 (K)) = A);
+      end;
+   end Is_Power;
+   --  PP.pm: valuation; divide out K while it divides |N|.
+   function Valuation (N, K : BI.Big_Integer) return Optional_Big is
+      T : BI.Big_Integer := abs N;
+      Count : Natural := 0;
+   begin
+      if N = 0 then
+         return Undefined;
+      end if;
+      while T mod K = 0 loop
+         T := T / K;
+         Count := Count + 1;
+      end loop;
+      return (True, BI.To_Big_Integer (Count));
+   end Valuation;
+   --  util.c: factorial; balanced product tree of the integers Lo .. Hi.
+   function Product (Lo, Hi : U64) return BI.Big_Integer is
+      Mid : constant U64 := Lo + (Hi - Lo) / 2;
+   begin
+      if Lo = Hi then
+         return To_Big (Lo);
+      end if;
+      return Product (Lo, Mid) * Product (Mid + 1, Hi);
+   end Product;
+   function Factorial (N : BI.Big_Integer) return BI.Big_Integer is
+     (if N < 2 then BI.To_Big_Integer (1) else Product (2, To_U64 (N)));
+   --  C(Top, Count) as a product of exact integer quotients.
+   function Choose (Top : BI.Big_Integer; Count : U64) return BI.Big_Integer
+   is
+      R : BI.Big_Integer := BI.To_Big_Integer (1);
+      Step : BI.Big_Integer := Top - To_Big (Count);
+   begin
+      for I in 1 .. Count loop
+         Step := Step + 1;
+         R := R * Step / To_Big (I);
+      end loop;
+      return R;
+   end Choose;
+   --  util.c: binomial; PP.pm sign and range rules, exact running product.
+   function Binomial (N, K : BI.Big_Integer) return BI.Big_Integer is
+      Index : constant BI.Big_Integer :=
+        (if N < 0 and then K < 0 then N - K else K);
+   begin
+      if (N >= 0 and then (K < 0 or else K > N))
+        or else (N < 0 and then K < 0 and then K > N)
+      then
+         return BI.To_Big_Integer (0);
+      elsif N >= 0 and then K = N then
+         return BI.To_Big_Integer (1);
+      elsif N >= 0 and then K = N - 1 then
+         return N;
+      elsif not Fits_U64 (Index) then
+         raise Constraint_Error with "binomial: index exceeds native range";
+      elsif N < 0 then
+         declare
+            C : constant BI.Big_Integer :=
+              Choose (To_Big (To_U64 (Index)) - N - 1, To_U64 (Index));
+         begin
+            return (if To_U64 (Index) mod 2 = 1 then -C else C);
+         end;
+      end if;
+      return Choose (N, (if N - Index < Index and then Fits_U64 (N - Index)
+                         then To_U64 (N - Index) else To_U64 (Index)));
+   end Binomial;
 end Math_Prime_Util.Big.Arith;

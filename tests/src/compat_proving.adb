@@ -1,6 +1,9 @@
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
+with Fixture_Support;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Proving; use Math_Prime_Util.Proving;
 
@@ -28,6 +31,184 @@ package body Compat_Proving is
       Assert (Verify_Prime_Status (Text) = Expected, Label & " status");
       Assert (Verify_Prime (Text) = (Expected = Proven), Label & " Boolean");
    end Check;
+
+   --  proving_factor_bounds.tsv: U64 BLS3 and Pocklington certificates and
+   --  MPU's verify_prime verdict. The columns encode space as ~ and LF as |.
+   function Decode (Text : String) return String;
+   function Decode (Text : String) return String is
+      Result : String := Text;
+   begin
+      for C of Result loop
+         if C = '~' then
+            C := ' ';
+         elsif C = '|' then
+            C := LF;
+         end if;
+      end loop;
+      return Result;
+   end Decode;
+
+   --  Check every fixture row with the given verdict; Count rows must exist.
+   procedure Replay
+     (Verdict : Character; Expected : Verify_Status; Count : Natural;
+      Label : String);
+   procedure Replay
+     (Verdict : Character; Expected : Verify_Status; Count : Natural;
+      Label : String)
+   is
+      use Ada.Strings.Unbounded;
+      Rows : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.For_Function
+          (Fixture_Support.Load ("proving_factor_bounds"), "verify_prime");
+      Seen : Natural := 0;
+   begin
+      for Row of Rows loop
+         if To_String (Row.Result) = [1 => Verdict] then
+            Check (Decode (To_String (Row.Args (1))), Expected,
+                   Label & Row.Line_Number'Image);
+            Seen := Seen + 1;
+         end if;
+      end loop;
+      Assert (Seen = Count, Label & " row count" & Seen'Image);
+   end Replay;
+
+   --  The first fixture certificate of one kind that MPU accepts.
+   function First_Proven (Kind : String) return String;
+   function First_Proven (Kind : String) return String is
+      use Ada.Strings.Unbounded;
+      Rows : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.For_Function
+          (Fixture_Support.Load ("proving_factor_bounds"), "verify_prime");
+   begin
+      for Row of Rows loop
+         if To_String (Row.Result) = "1"
+           and then Ada.Strings.Fixed.Index
+             (Decode (To_String (Row.Args (1))), "Type " & Kind & LF) > 0
+         then
+            return Decode (To_String (Row.Args (1)));
+         end if;
+      end loop;
+      raise Constraint_Error with "no fixture certificate of kind " & Kind;
+   end First_Proven;
+
+   --  Position of the first character of the value after the Which-th
+   --  Marker, and of the last character of that line.
+   procedure Value_Span
+     (Text, Marker : String; Which : Positive; First, Last : out Positive);
+   procedure Value_Span
+     (Text, Marker : String; Which : Positive; First, Last : out Positive)
+   is
+      From : Positive := Text'First;
+      Found : Natural := 0;
+   begin
+      for K in 1 .. Which loop
+         Found := Ada.Strings.Fixed.Index (Text, Marker, From);
+         Assert (Found > 0, "marker " & Marker);
+         From := Found + 1;
+      end loop;
+      First := Found + Marker'Length;
+      Last := Ada.Strings.Fixed.Index (Text, [1 => LF], First) - 1;
+   end Value_Span;
+
+   --  Replace the value after the Which-th Marker.
+   function Set_Value
+     (Text, Marker : String; Which : Positive; Value : String) return String;
+   function Set_Value
+     (Text, Marker : String; Which : Positive; Value : String) return String
+   is
+      First, Last : Positive;
+   begin
+      Value_Span (Text, Marker, Which, First, Last);
+      return Text (Text'First .. First - 1) & Value
+        & Text (Last + 1 .. Text'Last);
+   end Set_Value;
+
+   --  Change the last digit of the value after the Which-th Marker: to
+   --  the next digit, or to a letter.
+   function Change_Digit
+     (Text, Marker : String; Which : Positive; Letter : Boolean)
+      return String;
+   function Change_Digit
+     (Text, Marker : String; Which : Positive; Letter : Boolean)
+      return String
+   is
+      First, Last : Positive;
+      Old : Character;
+   begin
+      Value_Span (Text, Marker, Which, First, Last);
+      Old := Text (Last);
+      return Text (Text'First .. Last - 1)
+        & (if Letter then 'x'
+           elsif Old = '9' then '8'
+           else Character'Val (Character'Pos (Old) + 1))
+        & Text (Last + 1 .. Text'Last);
+   end Change_Digit;
+
+   procedure Fixture_Proofs (Unused_T : in out Proving_Case);
+   procedure Fixture_Proofs (Unused_T : in out Proving_Case) is
+   begin
+      Replay ('1', Proven, 39, "accepted fixture");
+   end Fixture_Proofs;
+
+   procedure Failed_Proofs (Unused_T : in out Proving_Case);
+   procedure Failed_Proofs (Unused_T : in out Proving_Case) is
+   begin
+      Replay ('0', Not_Proven, 38, "refused fixture");
+   end Failed_Proofs;
+
+   --  Changed digits and other edits of one valid certificate per kind.
+   procedure Changed_For (Kind : String);
+   procedure Changed_For (Kind : String) is
+      Good : constant String := First_Proven (Kind);
+      Tag : constant String := Kind & " ";
+      Large : constant String := "18446744073709551616";
+   begin
+      Check (Good, Proven, Tag & "unchanged");
+      --  A failed proof: Q no longer divides N - 1, or N differs.
+      Check (Change_Digit (Good, LF & "Q ", 1, False),
+             Not_Proven, Tag & "Q digit");
+      Check (Change_Digit (Good, LF & "N ", 2, False),
+             Not_Proven, Tag & "proof N digit");
+      Check (Set_Value (Good, LF & "N ", 2, "-5"),
+             Not_Proven, Tag & "negative proof N");
+      Check (Set_Value (Good, LF & "Q ", 1, "-5"),
+             Not_Proven, Tag & "negative Q");
+      Check (Set_Value (Good, LF & "Q ", 1, "0"),
+             Not_Proven, Tag & "zero Q");
+      --  A parse failure: a letter inside a number.
+      Check (Change_Digit (Good, LF & "Q ", 1, True),
+             Malformed, Tag & "Q letter");
+      Check (Change_Digit (Good, LF & "A ", 1, True),
+             Malformed, Tag & "A letter");
+      Check (Change_Digit (Good, LF & "N ", 2, True),
+             Malformed, Tag & "proof N letter");
+      Check (Change_Digit (Good, LF & "N ", 1, True),
+             Malformed, Tag & "candidate letter");
+      Check (Set_Value (Good, LF & "A ", 1, "--5"),
+             Malformed, Tag & "double sign");
+      Check (Set_Value (Good, LF & "A ", 1, "5 5"),
+             Malformed, Tag & "two numbers");
+      --  Integers above U64 are outside the native proofs.
+      Check (Set_Value (Good, LF & "Q ", 1, Large),
+             Unsupported, Tag & "Q above U64");
+      Check (Set_Value (Good, LF & "A ", 1, "-" & Large),
+             Unsupported, Tag & "A above U64");
+      --  Block layout: each of N, Q and A exactly once, nothing else.
+      Check (Good & "A 3" & LF, Malformed, Tag & "repeated A");
+      Check (Good & "extra" & LF, Malformed, Tag & "extra line");
+      Check (Good & "----" & LF, Malformed, Tag & "BLS5 terminator");
+      Check (Good & "Q[1] 5" & LF, Malformed, Tag & "indexed Q");
+      Check (Good (Good'First ..
+                   Ada.Strings.Fixed.Index (Good, LF & "A ")),
+             Malformed, Tag & "missing A");
+   end Changed_For;
+
+   procedure Changed_Digits (Unused_T : in out Proving_Case);
+   procedure Changed_Digits (Unused_T : in out Proving_Case) is
+   begin
+      Changed_For ("BLS3");
+      Changed_For ("Pocklington");
+   end Changed_Digits;
 
    procedure Outcomes (Unused_T : in out Proving_Case);
    procedure Outcomes (Unused_T : in out Proving_Case) is
@@ -137,6 +318,12 @@ package body Compat_Proving is
    begin
       Result.Add_Test (Caller.Create ("proving outcomes", Outcomes'Access));
       Result.Add_Test (Caller.Create ("proving generated", Generated'Access));
+      Result.Add_Test
+        (Caller.Create ("proving fixture proofs", Fixture_Proofs'Access));
+      Result.Add_Test
+        (Caller.Create ("proving failed proofs", Failed_Proofs'Access));
+      Result.Add_Test
+        (Caller.Create ("proving changed digits", Changed_Digits'Access));
       return Result;
    end Suite;
 end Compat_Proving;

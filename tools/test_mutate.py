@@ -202,6 +202,15 @@ class ExecutionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no package test suites"):
             mutate.resolve_unit(self.root, "Math_Prime_Util.Orphan")
 
+    def test_intmont_uses_primality_suites(self):
+        # Intmont.Powmod is only called by Primality, never by the Int suites.
+        unit = self.body.with_name("math_prime_util-intmont.adb")
+        unit.touch()
+        for prefix in ("compat", "prop"):
+            (self.root / f"tests/src/{prefix}_primality.adb").touch()
+        self.assertEqual(mutate.resolve_unit(self.root, "Math_Prime_Util.Intmont"),
+                         (unit, ["Compat_Primality", "Prop_Primality"]))
+
     def test_process_group_cleanup_on_timeout_and_interruption(self):
         for error in (subprocess.TimeoutExpired("mock", 120), KeyboardInterrupt()):
             with patch.object(mutate.subprocess, "Popen") as popen, \

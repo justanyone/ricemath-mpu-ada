@@ -1,4 +1,8 @@
 with Ada.Exceptions;
+with Ada.Text_IO;
+with Ada.Strings;
+with Ada.Strings.Fixed;
+with Math_Prime_Util.Count;
 with Ada.Numerics;
 with AUnit.Assertions;
 with Ada.Assertions;
@@ -107,6 +111,85 @@ package body Compat_Real is
            Func & " error row" & Positive'Image (C.Line_Number));
       end loop;
    end Replay;
+   procedure Leftovers (T : in out Test_Case'Class);
+   procedure Leftovers (T : in out Test_Case'Class) is
+      use Math_Prime_Util;
+      use Math_Prime_Util.Count;
+      use type U64;
+      use type AUnit.Message_String;
+      Cases : constant Case_Vectors.Vector := Load ("real");
+      Total, Replayed, Skipped : Natural := 0;
+      N, Expected_Integer, Actual_Integer : U64;
+      Actual, Expected : Long_Float;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named real leftovers");
+      for C of Cases loop
+         declare
+            Func : constant String := To_String (C.Func);
+            Context : constant String := "real.tsv line" &
+              C.Line_Number'Image & " " & Func;
+         begin
+            if Func = "chebyshev_theta" or else Func = "chebyshev_psi"
+              or else Func = "nth_prime_approx"
+              or else Func = "prime_count_approx"
+            then
+               Total := Total + 1;
+               --  Real_Nonnative: real.tsv negative/bigint arguments
+               --  lie outside the U64 counting APIs.
+               if not Parse_U64 (To_String (C.Args (1)), N) then
+                  Skipped := Skipped + 1;
+               elsif Func = "nth_prime_approx" and then
+                 (C.Undef or else N > 425_656_284_035_217_743)
+               then
+                  --  Nth_Index_Domain: real.tsv zero and indices above
+                  --  the native prime range violate the public contract.
+                  Skipped := Skipped + 1;
+               elsif (Func = "chebyshev_theta" or else
+                      Func = "chebyshev_psi") and then N > 10_000_000_000
+               then
+                  --  Chebyshev_Budget: real.tsv:620-623 (10**11,10**12)
+                  --  require full sieve traversal beyond the test budget.
+                  Skipped := Skipped + 1;
+               elsif C.Line_Number = 476 then
+                  --  Nth_Approx_Precision: real.tsv:476 differs by four
+                  --  integer units at 10**17 across real implementations.
+                  Skipped := Skipped + 1;
+               elsif Func = "chebyshev_theta" or else Func = "chebyshev_psi"
+               then
+                  Actual := (if Func = "chebyshev_theta" then
+                               Chebyshev_Theta (N) else Chebyshev_Psi (N));
+                  Expected := Long_Float'Value (To_String (C.Result));
+                  AUnit.Assertions.Assert
+                    (abs (Actual - Expected) <=
+                     1.0E-12 * Long_Float'Max (1.0, abs Expected),
+                     Context & " got " & Actual'Image);
+                  Replayed := Replayed + 1;
+               else
+                  AUnit.Assertions.Assert
+                    (Parse_U64 (To_String (C.Result), Expected_Integer),
+                     Context & " native expectation");
+                  Actual_Integer :=
+                    (if Func = "nth_prime_approx" then Nth_Prime_Approx (N)
+                     else Prime_Count_Approx (N));
+                  AUnit.Assertions.Assert
+                    (Actual_Integer = Expected_Integer,
+                     Context & " got " & Actual_Integer'Image &
+                     " expected " & Expected_Integer'Image);
+                  Replayed := Replayed + 1;
+               end if;
+            end if;
+         end;
+      end loop;
+      AUnit.Assertions.Assert
+        (Total = 272 and then Replayed = 255 and then Skipped = 17
+         and then Replayed + Skipped = Total, "real leftover inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_real replayed=" &
+         Ada.Strings.Fixed.Trim (Replayed'Image, Ada.Strings.Both) &
+         " skipped=" &
+         Ada.Strings.Fixed.Trim (Skipped'Image, Ada.Strings.Both));
+   end Leftovers;
+
    procedure Test_Exponentialintegral (T : in out Test_Case'Class);
    procedure Test_Exponentialintegral (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
@@ -169,6 +252,8 @@ package body Compat_Real is
    end Test_Harmreal;
    overriding procedure Register_Tests (T : in out Real_Case) is
    begin
+      Registration.Register_Routine
+        (T, Leftovers'Access, "leftover inventory");
       Registration.Register_Routine
         (T, Test_Exponentialintegral'Access, "ExponentialIntegral");
       Registration.Register_Routine

@@ -7,6 +7,8 @@ with AUnit.Assertions;
 with AUnit.Test_Cases;
 with Fixture_Support;
 with Math_Prime_Util.Arith;
+with Math_Prime_Util.Arith.Totients;
+with Math_Prime_Util.Combinat;
 
 package body Compat_Arith is
    use AUnit.Test_Cases;
@@ -387,6 +389,93 @@ package body Compat_Arith is
       end loop;
    end Properties;
 
+   procedure Leftovers (T : in out Test_Case'Class) is
+      use Math_Prime_Util.Arith.Totients;
+      Cases : constant Case_Vectors.Vector := Load ("arith");
+      Total, Replayed, Skipped : Natural := 0;
+      Inverse_Rows, Tau_Rows, Class_Rows : Natural := 0;
+      Tau_Wide, Class_Wider, Class_Signed : Natural := 0;
+      N, Expected : U64;
+      Signed_N, Tau_Expected : I128;
+   begin
+      Assert (T.Name /= null, "named arithmetic leftovers");
+      for C of Cases loop
+         declare
+            Func : constant String := To_String (C.Func);
+            Context : constant String := "arith.tsv line" &
+              C.Line_Number'Image & " " & Func;
+         begin
+            if Func = "inverse_totient_count"
+              or else Func = "ramanujan_tau_bigint"
+              or else Func = "hclassno"
+            then
+               Total := Total + 1;
+               Assert (not C.Error and then not C.Undef, Context);
+               if Func = "inverse_totient_count" then
+                  Assert (Parse_U64 (To_String (C.Args (1)), N), Context);
+                  Assert (Parse_U64 (To_String (C.Result), Expected), Context);
+                  Assert (Inverse_Totient_Count (N) = Expected, Context);
+                  Inverse_Rows := Inverse_Rows + 1;
+               elsif Func = "ramanujan_tau_bigint" then
+                  Signed_N := I128'Value (To_String (C.Args (1)));
+                  Tau_Expected := I128'Value (To_String (C.Result));
+                  --  Tau_Above_U64: arith.tsv bigint-result class. The
+                  --  native tau API returns only signed 64-bit results.
+                  if Tau_Expected < -I128 (U64'Last)
+                    or else Tau_Expected > I128 (U64'Last)
+                  then
+                     Tau_Wide := Tau_Wide + 1;
+                     Skipped := Skipped + 1;
+                  else
+                     declare
+                        R : constant Optional_I128 :=
+                          Ramanujan_Tau (Signed_N);
+                     begin
+                        Assert (R.Defined and then R.Value = Tau_Expected,
+                                Context);
+                     end;
+                     Tau_Rows := Tau_Rows + 1;
+                  end if;
+               else
+                  Signed_N := I128'Value (To_String (C.Args (1)));
+                  if Signed_N <= 0 then
+                     --  Hclassno_Signed: arith.tsv:13723-13724 needs
+                     --  signed/zero semantics owned by the wider task.
+                     Class_Signed := Class_Signed + 1;
+                     Skipped := Skipped + 1;
+                  elsif Signed_N > 10 then
+                     --  Hclassno_Wider: arith.tsv positive N > 10 is
+                     --  owned by NATIVE-RANGES-WIDER-AND-HCLASSNO-SIGNED.
+                     Class_Wider := Class_Wider + 1;
+                     Skipped := Skipped + 1;
+                  else
+                     Assert (Parse_U64 (To_String (C.Result), Expected),
+                             Context);
+                     declare
+                        R : constant Optional_U64 :=
+                          Math_Prime_Util.Combinat.Hclassno (U64 (Signed_N));
+                     begin
+                        Assert (R.Defined and then R.Value = Expected,
+                                Context);
+                     end;
+                     Class_Rows := Class_Rows + 1;
+                  end if;
+               end if;
+            end if;
+         end;
+      end loop;
+      Replayed := Inverse_Rows + Tau_Rows + Class_Rows;
+      Assert (Inverse_Rows = 113 and then Tau_Rows = 66
+              and then Class_Rows = 10, "arithmetic replay classes");
+      Assert (Tau_Wide = 4 and then Class_Wider = 62
+              and then Class_Signed = 2, "arithmetic named skip classes");
+      Assert (Total = 257 and then Replayed + Skipped = Total,
+              "arithmetic leftover inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_arith replayed=" & Image (U64 (Replayed)) &
+         " skipped=" & Image (U64 (Skipped)));
+   end Leftovers;
+
    overriding function Name (T : Arith_Case) return AUnit.Message_String is
    begin
       return AUnit.Format ("Compat_Arith");
@@ -406,6 +495,7 @@ package body Compat_Arith is
       Register_Routine (T, Test_List'Access, "inverse_sigma0");
       Register_Routine
         (T, Test_Count'Access, "inverse_sigma0_count");
+      Register_Routine (T, Leftovers'Access, "leftover inventory");
       Register_Routine (T, Fixtures'Access, "arith fixtures");
       Register_Routine (T, Boundaries'Access, "arith boundaries");
       Register_Routine (T, Properties'Access, "arith seeded properties");

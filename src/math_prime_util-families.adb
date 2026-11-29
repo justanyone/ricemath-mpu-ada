@@ -1734,24 +1734,36 @@ package body Math_Prime_Util.Families is
       Stop := Ram_Upper_Value (Last) + 1;
       S := Count.Prime_Count (Start - 1) -
         Count.Prime_Count ((Start - 1) / 2);
+      --  n_range_ramanujan_primes: merge prime rises and doubled-prime
+      --  falls in bounded segments, retaining only the requested results.
       declare
-         Half : constant Vector :=
-           Prime_Sieve.Primes ((Start + 1) / 2, (Stop + 1) / 2);
-         Qi : Natural := 0;
+         Low : U64 := Start;
+         High : U64;
       begin
-         --  Noe's count falls at twice a prime and rises at a prime.
-         --  The last rise to each index is its Ramanujan prime.
-         for P of Prime_Sieve.Primes (Start, Stop) loop
-            while Qi < Natural (Half.Length) and then
-              Half.Element (Qi) * 2 < P
-            loop
-               S := S - 1;
-               Qi := Qi + 1;
-            end loop;
-            S := S + 1;
-            if S >= Lo and then S <= Last then
-               Result.Replace_Element (Natural (S - Lo), P);
-            end if;
+         loop
+            High := Low + U64'Min (Stop - Low, 32_767);
+            declare
+               Half : constant Vector :=
+                 Prime_Sieve.Primes ((Low + 1) / 2, High / 2);
+               Qi : Natural := 0;
+            begin
+               for P of Prime_Sieve.Primes (Low, High) loop
+                  while Qi < Natural (Half.Length) and then
+                    Half.Element (Qi) * 2 < P
+                  loop
+                     S := S - 1;
+                     Qi := Qi + 1;
+                  end loop;
+                  S := S + 1;
+                  if S >= Lo and then S <= Last then
+                     Result.Replace_Element (Natural (S - Lo), P);
+                  end if;
+               end loop;
+               --  Carry falls after the last prime into the next segment.
+               S := S - U64 (Natural (Half.Length) - Qi);
+            end;
+            exit when High = Stop;
+            Low := High + 1;
          end loop;
       end;
       return Result;

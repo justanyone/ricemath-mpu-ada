@@ -13,6 +13,8 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    end record;
    subtype Optional_U64 is Math_Prime_Util.Int.Optional_U64;
    use type Optional_U64;
+   use type Math_Prime_Util.Int.I128;
+   use type Math_Prime_Util.Int.Optional_I128;
 
    --  util.c: factorial. Exact nonnegative result; undefined on
    --  native overflow. Inputs are unsigned integers.
@@ -172,6 +174,14 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  needed to write N with + and *. Table method of Martin N. Fuller
    --  with a shared protected cache. N is capped by memory: one byte
    --  per integer up to N.
+   --  Bounds. C: n in 1 .. UV_MAX - 1 (n = UV_MAX croaks; n = 0 only
+   --  frees the cache), limited in practice by the table of n + 32_768
+   --  bytes, so a 2 GB budget would allow about 2 * 10**9 (the Ada
+   --  growth step briefly holds the old and new table, about 1 * 10**9).
+   --  Ada: 1 .. 50_000_000. Reason: the table fill is superlinear
+   --  (the C loops of expand_ic are ported unchanged); 50_000_000 took
+   --  4.7 s on the checked worker, so any larger N misses the 5 second
+   --  test budget long before memory matters. The limit stays.
    Integer_Complexity_Limit : constant U64 := 50_000_000;
    function Integer_Complexity (N : U64) return U64
      with Pre => N >= 1 and then N <= Integer_Complexity_Limit,
@@ -204,13 +214,41 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  ternary quadratic solutions on the square-free part of N (weak
    --  BSD, proven below 10**6); the MPU pre-filters are only shortcuts.
    --  N = 0 gives False.
+   --  Bounds. C: n in 0 .. UV_MAX; the pre-filters of congruent_numbers.c
+   --  decide many large n at once, and only the rest reach the Tunnell
+   --  count, which does about n**1.5 / 8 square tests. Ada: 0 .. 2**32-1
+   --  (Tunnell only, no pre-filters). Reason: the count is the whole cost:
+   --  805_306_367 took 3.1 s and 1_000_000_007 took 3.8 s, while
+   --  4_294_967_291 took 18 s, so inputs above about 1.3 * 10**9 miss the
+   --  5 second budget in the worst case; 2**32-1 stays the contract
+   --  because U64 arithmetic in the count is exact there. Not raised.
    function Is_Congruent_Number (N : U64) return Boolean
      with Pre => N <= 2 ** 32 - 1;
 
    --  util.c: hclassno. 12 * H(N), the Hurwitz class number times 12.
    --  Undefined for N = 0 (MPU returns UV_MAX) and on overflow.
+   --  Bounds. C: n in 0 .. IV_MAX (larger n gives UV_MAX, as does zero
+   --  and 12 * H(n) above UV_MAX); the loop runs about sqrt (n / 3) steps
+   --  and each step counts divisors of a number near n / 4. Ada Hclassno:
+   --  0 .. 2**36 (2**36 took 3.0 s and 2**37 took 4.3 s on the checked
+   --  worker, too close to 5 s to promise); Hclassno_Wide below takes the
+   --  whole C domain.
    function Hclassno (N : U64) return Optional_U64
      with Pre => N <= 2 ** 36,
           Post => (if N mod 4 in 1 | 2 then Hclassno'Result = (True, 0));
+   --  util.c: hclassno on the signed domain. 12 * H(N) as an exact signed
+   --  value: -1 at zero (the MPU UV_MAX read as IV, H(0) = -1/12), zero
+   --  for every negative N and for N congruent to 1 or 2 mod 4 (no class
+   --  number), else 12 * H(N). No Optional_U64 carries the -1. Defined for
+   --  the whole domain; the result never overflows (12 * H(N) < 2**64 for
+   --  N < 2**63). Time grows like N**0.5 * divisor work: N up to 2**36
+   --  fits 5 s, N near 2**63 needs far longer, as in C.
+   function Hclassno_Wide (N : Math_Prime_Util.Int.I128)
+     return Math_Prime_Util.Int.Optional_I128
+     with Pre => N >= -(2 ** 63) and then N <= 2 ** 63 - 1,
+          Post => (if N < 0 then Hclassno_Wide'Result = (True, 0)
+                   elsif N = 0 then Hclassno_Wide'Result = (True, -1)
+                   elsif N mod 4 in 1 | 2 then Hclassno_Wide'Result = (True, 0)
+                   else Hclassno_Wide'Result.Defined);
 
 end Math_Prime_Util.Combinat;
