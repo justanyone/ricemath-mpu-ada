@@ -126,7 +126,8 @@ Every number below is the output of the named command, run on the final tree of 
 
 | What | Value | Command |
 | --- | ---: | --- |
-| Tests run and passed | 546 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Tests run and passed | full gate red; no green total claimed | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Wide random replay | 464 checked, 42 Typed_Arguments skips; 354 mismatches | `./bin/test_runner "Big native wide : 464 wide random rows"` (run from `tests/`) |
 | Fixture files | 45 (44 arithmetic/random + 1 configuration) | `ls tests/fixtures/*.tsv \| wc -l` |
 | Fixture rows | 286980 (286958 arithmetic/random + 22 configuration) | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
 | STATUS inventory functions done | 427 of 428 (416 MPU exports) | `python3 -I tools/status.py --output obj/STATUS.md`; count function ticks in the build copy |

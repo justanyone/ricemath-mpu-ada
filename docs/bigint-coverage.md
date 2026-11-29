@@ -23,8 +23,9 @@ including upstream-error and unsupported-range rows. See
 [upstream findings](upstream-findings.md) for mathematically corrected cases.
 The random native exclusions are replayed by `Compat_Big_Native_Wide.Replay_Third`:
 464 selected checks and 42 `Typed_Arguments` skips. The branch currently
-fails the bit-exact comparison (first failure: random.tsv:73, urandomb 65,
-actual 12167250717629140245 versus expected 32489370119990489433).
+has 354 bit-exact mismatches in the 464 checks (1.38 seconds measured).
+First failure: random.tsv:73, urandomb 65,
+actual 12167250717629140245 versus expected 32489370119990489433.
 Big.Random is outside this task's edit scope; this record does not claim
 that those selected checks pass. Seed text is decoded as bytes;
 long seeds are not wide integer arguments. In `random_prime`, the 28 invalid

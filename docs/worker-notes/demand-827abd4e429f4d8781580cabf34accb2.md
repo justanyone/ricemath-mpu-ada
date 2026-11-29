@@ -13,3 +13,6 @@ Both BDD metadata scenario bodies pass when run directly; pytest-bdd is unavaila
 Correction: the metadata check exposed 45 files and 286980 rows on this checkout, not the packet's 44/286958. README now distinguishes the 44-file arithmetic/random corpus from the additional 22 configuration rows; the previous note claiming both bodies passed was premature.
 Both metadata scenario bodies now pass against the actual branch fixture counts. Development/release builds and standalone status/prove/cover wrapper checks pass; the gate's complete AUnit run is still running.
 The gate's full test process has not yet emitted its buffered verdict; waiting for replay summaries and the final test counts, with no library or fixture changes.
+Focused third replay completed in 1.380514 seconds: replayed=464 skipped=42, with 354 bit-exact mismatches and one final failed assertion. Documented the measured failure; Big.Random and Big.Proving remain untouched.
+Full gate ended red (test runner exit 1). Inspecting its captured tool output for the terminating exception before finalizing README test counts; the focused wide replay itself completed all rows.
+The tool truncated the full gate output before its AUnit summary. Re-running the gate with live stdout filtered to replay verdicts and AUnit totals (no logfile reads) to recover trustworthy README numbers.
