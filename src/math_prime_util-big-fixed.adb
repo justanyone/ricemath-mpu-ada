@@ -125,7 +125,7 @@ package body Math_Prime_Util.Big.Fixed is
    end Ln;
    function Sqrt (F : Fixed) return Fixed is
      (Arith.Sqrtint (F * Unit));
-   function Li_Double_Text (R : BI.Big_Integer) return Fixed is
+   function Li (R : BI.Big_Integer) return Fixed is
       L : constant Fixed := Ln (From_Int (R));
       Term : Fixed := L;
       Sum : Fixed := L;
@@ -137,8 +137,10 @@ package body Math_Prime_Util.Big.Fixed is
          exit when Term = 0;
          Sum := Sum + Term / N;
       end loop;
-      return Round_Sig (Euler_Value + Ln (L) + Sum, 15);
-   end Li_Double_Text;
+      return Euler_Value + Ln (L) + Sum;
+   end Li;
+   function Li_Double_Text (R : BI.Big_Integer) return Fixed is
+     (Round_Sig (Li (R), 15));
    function Min_Acc (X, Y : Number) return Natural is
      (if X.Acc = 0 then Y.Acc
       elsif Y.Acc = 0 then X.Acc

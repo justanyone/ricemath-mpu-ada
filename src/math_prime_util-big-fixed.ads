@@ -1,4 +1,5 @@
---  Private decimal fixed-point arithmetic for Math_Prime_Util.Big.Counts.
+--  Private decimal fixed-point arithmetic for the Big units that follow the
+--  Math::BigFloat code of PP.pm (Big.Counts and Big.Family_Bounds).
 --  Scale: a Fixed value V stands for the real number V / 10**100, so every
 --  Fixed carries exactly 100 decimal places (Scale_Digits). Mul and Div
 --  truncate toward zero at that scale; the error of one operation is below
@@ -42,6 +43,10 @@ private package Math_Prime_Util.Big.Fixed with SPARK_Mode => Off is
    --  pi and Euler's constant at the scale.
    function Pi return Fixed;
    function Euler return Fixed;
+   --  li (R) for an integer R >= 2 at the scale: the convergent series
+   --  Euler + ln ln R + the sum of (ln R)**N / (N * N!) for N >= 1.
+   function Li (R : BI.Big_Integer) return Fixed
+     with Pre => R >= 2;
    --  li (R) for an integer R >= 2, rounded to 15 significant digits: the
    --  text PP.pm gets from a Perl double.
    function Li_Double_Text (R : BI.Big_Integer) return Fixed
