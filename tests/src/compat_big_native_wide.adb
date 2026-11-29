@@ -15,6 +15,16 @@ with Math_Prime_Util.Big.Counts;
 with Math_Prime_Util.Big.Families;
 with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Rational;
+with Math_Prime_Util.Big.Factor;
+with Math_Prime_Util.Big.Functions;
+with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Big.Modular;
+with Math_Prime_Util.Big.Family_Counts;
+with Math_Prime_Util.Big.Family_Bounds;
+with Math_Prime_Util.Big.Sequences;
+with Math_Prime_Util.Big.Iter;
+with Math_Prime_Util.Factor;
+with Math_Prime_Util.Int;
 package body Compat_Big_Native_Wide is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -29,6 +39,14 @@ package body Compat_Big_Native_Wide is
    package Fm renames Math_Prime_Util.Big.Families;
    package Pd renames Math_Prime_Util.Big.Predicates;
    package Ra renames Math_Prime_Util.Big.Rational;
+   package Fa renames Math_Prime_Util.Big.Factor;
+   package Fn renames Math_Prime_Util.Big.Functions;
+   package Pr renames Math_Prime_Util.Big.Primality;
+   package Md renames Math_Prime_Util.Big.Modular;
+   package Fc renames Math_Prime_Util.Big.Family_Counts;
+   package Fb renames Math_Prime_Util.Big.Family_Bounds;
+   package Sq renames Math_Prime_Util.Big.Sequences;
+   package It renames Math_Prime_Util.Big.Iter;
    package Count_Maps is new Ada.Containers.Indefinite_Ordered_Maps
      (Key_Type => String, Element_Type => Natural);
 
@@ -222,6 +240,17 @@ package body Compat_Big_Native_Wide is
       elsif F = "is_fundamental" then
          return Flag (Pd.Is_Fundamental (Big_Arg (C, 1)));
       elsif F = "is_polygonal" then
+         declare
+            K : constant BI.Big_Integer := Big_Arg (C, 2);
+            Root : BI.Big_Integer;
+            Found : constant Boolean := Cn.Is_Polygonal (A, K, Root);
+         begin
+            Assert (Found = Cn.Is_Polygonal (A, K), "root Boolean");
+            if Found then
+               Assert (((K - 2) * Root * Root - (K - 4) * Root) / 2 = A,
+                       "wide polygonal root reconstructs N");
+            end if;
+         end;
          return Flag (Cn.Is_Polygonal (Big_Arg (C, 1), Big_Arg (C, 2)));
       elsif F = "is_congruent_number" then
          return Flag (Cb.Is_Congruent_Number (Big_Arg (C, 1)));
@@ -578,11 +607,296 @@ package body Compat_Big_Native_Wide is
               "10**100 squared is defined, to the 64th power not");
    end Powint_Rules;
 
+   --  Replay the complete callback stream, including empty ranges.
+   function Iter_Image (C : Fixture_Support.Case_Record) return String is
+      F : constant String := To_String (C.Func);
+      A : constant BI.Big_Integer := Big_Arg (C, 1);
+      Text : Unbounded_String;
+      procedure Add (Piece : String) is
+      begin
+         if Length (Text) > 0 then
+            Append (Text, " ");
+         end if;
+         Append (Text, Piece);
+      end Add;
+      procedure Plain (V : BI.Big_Integer; Context : in out It.Loop_Context)
+      is
+      begin
+         if V < 0 then
+            It.Lastfor (Context);
+            raise Program_Error with "negative callback";
+         end if;
+         Add (Image (V));
+      end Plain;
+      procedure Factored
+        (V : BI.Big_Integer; Factors : Int_Vector;
+         Context : in out It.Loop_Context)
+      is
+         Piece : Unbounded_String := To_Unbounded_String (Image (V) & ":");
+      begin
+         Assert (Fa.Product (Factors) = V, "factors multiply back");
+         for I in Factors.First_Index .. Factors.Last_Index loop
+            if I > Factors.First_Index then
+               Append (Piece, "*");
+            end if;
+            Append (Piece, Image (Factors.Element (I)));
+         end loop;
+         if V < 0 then
+            It.Lastfor (Context);
+            raise Program_Error with "negative factored callback";
+         end if;
+         Add (To_String (Piece));
+      end Factored;
+   begin
+      if F = "forprimes" then
+         It.Forprimes (A, Big_Arg (C, 2), Plain'Access);
+      elsif F = "forcomposites" then
+         It.Forcomposites (A, Big_Arg (C, 2), Plain'Access);
+      elsif F = "foroddcomposites" then
+         It.Foroddcomposites (A, Big_Arg (C, 2), Plain'Access);
+      elsif F = "forsemiprimes" then
+         It.Forsemiprimes (A, Big_Arg (C, 2), Plain'Access);
+      elsif F = "foralmostprimes" then
+         It.Foralmostprimes (A, Big_Arg (C, 2), Big_Arg (C, 3), Plain'Access);
+      elsif F = "forfactored" then
+         It.Forfactored (A, Big_Arg (C, 2), Factored'Access);
+      elsif F = "forsquarefree" then
+         It.Forsquarefree (A, Big_Arg (C, 2), Factored'Access);
+      elsif F = "forsquarefreeint" then
+         It.Forsquarefreeint (A, Big_Arg (C, 2), Plain'Access);
+      elsif F = "fordivisors" then
+         It.Fordivisors (A, Plain'Access);
+      elsif F = "pio_rewind_top" or else F = "pio_rewind_uvmax" then
+         declare
+            Object : It.Prime_Object := It.Prime_Iterator_Object;
+         begin
+            It.Rewind (Object, A);
+            Add (Image (It.Value (Object)));
+            if F = "pio_rewind_top" then
+               It.Next (Object);
+            else
+               It.Prev (Object);
+            end if;
+            Add (Image (It.Value (Object)));
+         end;
+      else
+         declare
+            Words : constant Fixture_Support.String_Vectors.Vector :=
+              Result_Words (C);
+            Cursor : It.Prime_Cursor := It.Prime_Iterator (A);
+            Object : It.Prime_Object := It.Prime_Iterator_Object (A);
+            V : BI.Big_Integer;
+         begin
+            for I in 1 .. Natural (Words.Length) loop
+               It.Next (Cursor, V);
+               if F = "prime_iterator_object" then
+                  --  Perl addresses encode one stable object, not values.
+                  Assert (Words.Element (I) = Words.Element (1),
+                          "the oracle returns the same object every time");
+                  Assert (It.Value (Object) = V, "object advances as cursor");
+                  It.Next (Object);
+                  Add (To_String (Words.Element (1)));
+               elsif F = "prime_iterator_object_iterate" then
+                  declare
+                     Actual : BI.Big_Integer;
+                  begin
+                     It.Iterate (Object, Actual);
+                     Assert (Actual = V, "iterate agrees with cursor");
+                     Add (Image (Actual));
+                  end;
+               elsif F = "prime_iterator" then
+                  Add (Image (V));
+               else
+                  raise Program_Error with "unknown iterator " & F;
+               end if;
+            end loop;
+         end;
+      end if;
+      return To_String (Text);
+   end Iter_Image;
+
+   function Compute_Second (C : Fixture_Support.Case_Record) return String is
+      F : constant String := To_String (C.Func);
+      A : constant BI.Big_Integer := Big_Arg (C, 1);
+   begin
+      if F = "factor" then
+         return Image (Fa.Factor (A));
+      elsif F = "trial_factor" then
+         return Image (Fa.Trial_Factor (A, Arg_Or (C, 2, 0)));
+      elsif F = "pminus1_factor" then
+         return Image (Fa.Pminus1_Factor
+           (A, Arg_Or (C, 2, 1_000_000), Arg_Or (C, 3, 0)));
+      elsif F = "prime_omega" then
+         return Img (Fa.Prime_Omega (A));
+      elsif F = "prime_bigomega" then
+         return Img (Fa.Prime_Bigomega (A));
+      elsif F = "prime_signature_scalar" then
+         return Image (Fn.Prime_Signature_Value (A));
+      elsif F = "powerfree_part" then
+         return Image (Fn.Powerfree_Part (A, Arg_Or (C, 2, 2)));
+      elsif F = "squarefree_kernel" then
+         return Image (Fn.Squarefree_Kernel (A));
+      elsif F = "is_square_free" then
+         return Flag (Fa.Is_Square_Free (A));
+      elsif F = "is_almost_prime" then
+         return Flag (Pd.Is_Almost_Prime (A, Big_Arg (C, 2)));
+      elsif F = "is_carmichael" then
+         return Flag (Md.Is_Carmichael (A));
+      elsif F = "is_quasi_carmichael" then
+         return Img (Md.Is_Quasi_Carmichael (A));
+      elsif F = "is_safe_prime" then
+         return Flag (Pr.Is_Safe_Prime (A));
+      elsif F = "next_perfect_power" then
+         return Image (Fm.Next_Perfect_Power (A));
+      elsif F = "prev_perfect_power" then
+         return Image (Fm.Prev_Perfect_Power (A));
+      elsif F = "is_powerful" then
+         return Flag (Pd.Is_Powerful (A, Arg_Or (C, 2, 2)));
+      elsif F = "powerful_count" then
+         return Image (Fc.Powerful_Count (A, Arg_Or (C, 2, 2)));
+      elsif F = "powersum" then
+         return Image (Sq.Powersum (A, Big_Arg (C, 2)));
+      elsif F = "inverse_li" then
+         return Image (Fb.Inverse_Li (A));
+      elsif F = "is_semiprime" then
+         return Flag (Pd.Is_Semiprime (A));
+      elsif F = "is_cyclic" then
+         return Flag (Pd.Is_Cyclic (A));
+      elsif F = "is_perfect_number" then
+         return Flag (Pd.Is_Perfect_Number (A));
+      elsif F = "is_practical" then
+         return Flag (Pd.Is_Practical (A));
+      elsif F = "is_perfect_power" then
+         return Flag (Pd.Is_Perfect_Power (A));
+      elsif F = "minimal_goldbach_pair" then
+         declare
+            R : constant Optional_Big := Fm.Minimal_Goldbach_Pair (A);
+         begin
+            return (if R.Defined then Image (R.Value) else "undef");
+         end;
+      elsif F = "prime_signature" then
+         declare
+            Text : Unbounded_String;
+         begin
+            for Exponent of Fn.Prime_Signature (A) loop
+               if Length (Text) > 0 then
+                  Append (Text, " ");
+               end if;
+               Append (Text, Image (Exponent));
+            end loop;
+            return To_String (Text);
+         end;
+      elsif F = "factor_exp" then
+         declare
+            Text : Unbounded_String;
+         begin
+            for Item of Fa.Factor_Exp (A) loop
+               if Length (Text) > 0 then
+                  Append (Text, " ");
+               end if;
+               Append (Text, Image (Item.Prime) & "^" & Img (Item.Exponent));
+            end loop;
+            return To_String (Text);
+         end;
+      end if;
+      return Iter_Image (C);
+   exception
+      when Constraint_Error | Ada.Assertions.Assertion_Error =>
+         return "ERROR";
+   end Compute_Second;
+
+   --  Test each argument separately so a malformed later argument does not
+   --  hide an earlier wide argument. Rewinds cross the result boundary.
+   function Selected_Second
+     (Family : String; C : Fixture_Support.Case_Record) return Boolean
+   is
+      F : constant String := To_String (C.Func);
+   begin
+      if Family = "iter" and then C.Line_Number in 561 .. 562 then
+         return True;
+      end if;
+      if (Family = "combinat" and then F /= "powersum")
+        or else (Family = "real" and then F /= "inverse_li")
+      then
+         return False;
+      end if;
+      for Arg of C.Args loop
+         declare
+            V : constant BI.Big_Integer := Value (To_String (Arg));
+         begin
+            if abs V > Max_U64 then
+               return True;
+            end if;
+         end;
+      end loop;
+      return False;
+   exception
+      when Constraint_Error =>
+         return False;
+   end Selected_Second;
+
+   procedure Replay_Second (T : in out Test_Case'Class) is
+      Replayed : Natural := 0;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      procedure Family (Name : String; Expected : Natural) is
+         Count : Natural := 0;
+      begin
+         for C of Fixture_Support.Load (Name) loop
+            if Selected_Second (Name, C) then
+               Check_Row (Name & ".tsv", C, Compute_Second (C));
+               Count := Count + 1;
+            end if;
+         end loop;
+         Assert (Count = Expected, Name & " wide rows=" & Img (Count));
+         Replayed := Replayed + Count;
+      end Family;
+   begin
+      Assert (T.Name /= null, "named second wide replay");
+      Family ("factor", 52);
+      Family ("families", 24);
+      Family ("iter", 25);
+      Family ("combinat", 13);
+      Family ("real", 3);
+      Ada.Text_IO.Put_Line
+        ("timing replay native_wide_2 seconds=" & Duration'Image
+           (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
+      Assert (Ada.Calendar."-" (Ada.Calendar.Clock, Start) < Time_Limit,
+              "second wide replay stays under one minute");
+      Report ("compat_big_native_wide_2", Replayed, 0, 117);
+   end Replay_Second;
+
+   procedure Signature_Values (T : in out Test_Case'Class) is
+      use type Math_Prime_Util.Int.U64;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+   begin
+      Assert (T.Name /= null, "named scalar signatures");
+      for N in Math_Prime_Util.Int.U64 range 0 .. 100_000 loop
+         declare
+            Native : constant Math_Prime_Util.Int.Optional_U64 :=
+              Math_Prime_Util.Factor.Prime_Signature_Value (N);
+         begin
+            Assert (Native.Defined, "small signature fits U64");
+            Assert (Fn.Prime_Signature_Value (To_Big (N))
+                    = To_Big (Native.Value), "scalar signature "
+                    & Image (To_Big (N)));
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("timing scalar signatures seconds=" & Duration'Image
+           (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
+      Assert (Ada.Calendar."-" (Ada.Calendar.Clock, Start) < Time_Limit,
+              "scalar signatures stay under one minute");
+   end Signature_Values;
+
    overriding function Name (T : Wide_Case) return AUnit.Message_String
    is (AUnit.Format ("Big native wide"));
 
    overriding procedure Register_Tests (T : in out Wide_Case) is
    begin
+      Registration.Register_Routine
+        (T, Replay_Second'Access, "117 factor families iterator wide rows");
+      Registration.Register_Routine
+        (T, Signature_Values'Access, "scalar signatures 0 through 100000");
       Registration.Register_Routine (T, Replay'Access, "560 wide rows");
       Registration.Register_Routine
         (T, Sieve_Errors'Access, "sieve_range errors");
