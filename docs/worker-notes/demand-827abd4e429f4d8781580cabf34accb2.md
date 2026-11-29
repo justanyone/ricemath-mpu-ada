@@ -9,3 +9,4 @@ Checked build passes. Wrote the 416-export inventory with explicit native-only g
 Focused replay fails at random.tsv:73 (urandomb 65): got 12167250717629140245, expected 32489370119990489433. Preserving the assertion and investigating seed semantics without editing protected Big.Random.
 Verified hex seeding against tools/fixtures/random.pl and the native replay. Changed the new replay to check all selected rows before asserting failures, so mismatches cannot prevent coverage accounting. Full gate is running.
 Added BDD scenarios for the exact replay, export inventory, and README package/fixture inventory, reusing the shared runner steps. The coverage record explicitly reports the current bit-exact failure rather than claiming green coverage.
+Both BDD metadata scenario bodies pass when run directly; pytest-bdd is unavailable, so pytest skips the bridge. Regenerated only obj/STATUS.md: 427 completed inventory names, including all 416 MPU exports.

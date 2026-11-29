@@ -129,7 +129,7 @@ Every number below is the output of the named command, run on the final tree of 
 | Tests run and passed | 546 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
 | Fixture files | 44 | `ls tests/fixtures/*.tsv \| wc -l` |
 | Fixture rows | 286958 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
-| STATUS.md functions done | 371 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
+| STATUS inventory functions done | 427 of 428 (416 MPU exports) | `python3 -I tools/status.py --output obj/STATUS.md`; count function ticks in the build copy |
 | SPARK proof | not measured | GNATprove is not installed; see [docs/verification.md](docs/verification.md) |
 | Statement and decision coverage | not measured | GNATcoverage is not installed; see [docs/verification.md](docs/verification.md) |
 
