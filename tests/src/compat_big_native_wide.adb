@@ -850,6 +850,9 @@ package body Compat_Big_Native_Wide is
       begin
          for C of Fixture_Support.Load (Name) loop
             if Selected_Second (Name, C) then
+               Ada.Text_IO.Put_Line
+                 ("wide_2 row " & Name & ":" & Img (C.Line_Number)
+                  & " " & To_String (C.Func));
                Check_Row (Name & ".tsv", C, Compute_Second (C));
                Count := Count + 1;
             end if;
