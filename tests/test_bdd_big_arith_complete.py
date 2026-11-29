@@ -5,7 +5,6 @@ and Pyright (pass its interpreter with --pythonpath).
 """
 
 import re
-import subprocess
 
 import test_bdd_big_foundation as foundation
 from pytest_bdd import given, scenarios, then, when
@@ -14,7 +13,7 @@ scenarios("features/big_arith_complete.feature")
 # Justification: register the existing foundation Given steps without duplicating them.
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
 
-# Justification: reuse the foundation runner with this family's name filter.
+# Justification: apply this suite's filter to the foundation runner executable.
 def run_complete(runner):
     return subprocess.run(
         ["nice", "-n", "10", str(runner), "Big complete"],
