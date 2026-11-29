@@ -7,3 +7,4 @@ The gate passed both library builds and the tests build and is running AUnit; co
 Caught a table mapping error in the documentation check; restored owners from the initial snapshot explicitly because the launcher advances HEAD, then reran the evidence checks.
 Documentation checks now pass: 374 lines, six sections, 45 fixture counts and source mappings, 24 bigint reconciliations, 26 skip classes and 25 dependency groups; gate still running AUnit.
 - 2026-11-29T12:10:17Z launcher: no commit for 60 s; 300 s elapsed. Files changed so far: docs/planning/milestone_MPUADA-MILESTONE-RUST-PARITY-NATIVE-WIDE-AND-BIG.md, docs/worker-notes/demand-3a886b7abdb046f9a72c6a73fa88c6a4.md.
+Evidence validation is complete and the combined documentation remains below 400 lines; waiting for the existing full AUnit run to finish, with no failure reported.
