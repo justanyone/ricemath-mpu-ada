@@ -3,6 +3,8 @@ Build tests/ first. Run with PYTHONDONTWRITEBYTECODE=1 and
 pytest -p no:cacheprovider to keep Python artifacts out of the source tree.
 """
 import re
+from functools import partial
+import test_bdd_big_counts as counts
 from pathlib import Path
 
 import pytest
@@ -69,13 +71,9 @@ def declared():
     assert "Pre => K >= 0" in spec
 
 
-# Justification: the single summary line carries the accounting of all rows.
-def accounting(completed):
-    output = assert_passed(completed)
-    lines = [x for x in output.splitlines()
-             if x.startswith("replay compat_big_native_wide ")]
-    assert lines == ["replay compat_big_native_wide replayed=558 skipped=2"], lines
-    assert 558 + 2 == 560
+# Justification: reuse the counts replay check with this suite's accounting.
+accounting = partial(counts.accounting, unit="compat_big_native_wide",
+                     replayed=558, skipped=2, tests=5)
 
 
 # Justification: the unit holds the row counts of the row text.

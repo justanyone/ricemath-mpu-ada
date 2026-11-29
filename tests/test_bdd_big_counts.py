@@ -73,11 +73,10 @@ def contracts(runner):
     assert "k below 3 fails" in source
 # Justification: the single summary line carries the accounting of all rows.
 @then("one replay line shows replayed=227 skipped=0 and they sum to 227")
-def accounting(completed):
-    output = assert_passed(completed)
-    lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == ["replay compat_big_counts replayed=227 skipped=0"], lines
-    assert 227 + 0 == 227
+def accounting(completed, unit="compat_big_counts", replayed=227, skipped=0, tests=2):
+    output = assert_passed(completed, tests=tests)
+    lines = [x for x in output.splitlines() if x.startswith(f"replay {unit} ")]
+    assert lines == [f"replay {unit} replayed={replayed} skipped={skipped}"], lines
 # Justification: the count of the unit must match the rows of the fixture.
 @then("the rows of bigint_counts.tsv equal the rows the unit expects")
 def selected_counts():
