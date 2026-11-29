@@ -3,7 +3,6 @@ with Ada.Containers.Vectors;
 with Ada.Numerics.Generic_Elementary_Functions;
 with Math_Prime_Util.Count.Lmo;
 with Math_Prime_Util.Sieve;
-with Ada.Containers;
 
 package body Math_Prime_Util.Count is
    use type U128;
