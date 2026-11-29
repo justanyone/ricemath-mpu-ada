@@ -28,5 +28,5 @@ release.ada_version = "Ada2022"
 validation.optimization = ["-O1"]
 validation.contracts = "Yes"
 validation.ada_version = "Ada2022"
-"*".compile_checks = "Warnings"
+"*".compile_checks = "Errors"
 "*".runtime_checks = "Overflow"

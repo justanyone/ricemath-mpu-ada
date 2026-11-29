@@ -65,8 +65,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       if L > N / 2 then
          L := N - L;
       end if;
-      if (N >= 73 and L >= 25) or (N >= 92 and L >= 19)
-        or (N >= 131 and L >= 15)
+      if (N >= 73 and then L >= 25) or else (N >= 92 and then L >= 19)
+        or else (N >= 131 and then L >= 15)
       then
          return (Defined => False);
       end if;
@@ -177,7 +177,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          end if;
          L := Split (A, (A + B) / 2);
          R := Split ((A + B) / 2, B);
-         if not L.Defined or not R.Defined then
+         if not L.Defined or else not R.Defined then
             return (Defined => False);
          end if;
          --  Cancel the shared denominator before the split's products.
@@ -185,7 +185,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          P := L.Den / G;
          Q := R.Den / G;
          if U128 (L.Num) > U128'Last / Q
-           or U128 (R.Num) > U128'Last / P
+           or else U128 (R.Num) > U128'Last / P
          then
             return (Defined => False);
          end if;
@@ -198,7 +198,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          H := Gcd_Wide (Num, G);
          Num := Num / H;
          Q := R.Den / H;
-         if P > U128'Last / Q or Num > U128 (I128'Last) then
+         if P > U128'Last / Q or else Num > U128 (I128'Last) then
             return (Defined => False);
          end if;
          Den := P * Q;
@@ -300,7 +300,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    begin
       if N = M then
          return 1;
-      elsif M = 0 or M > N then
+      elsif M = 0 or else M > N then
          return 0;
       end if;
       for J in U64 range 1 .. M loop
@@ -334,7 +334,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       Term : U64;
       Wide : U128;
    begin
-      if N <= 1 or K = 0 then
+      if N <= 1 or else K = 0 then
          return (True, N);
       elsif K >= 64 then
          return (Defined => False);
@@ -657,6 +657,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end record;
 
    --  Trial division; complete for N below 300_000 ** 2.
+   procedure Factorize (N : U64; F : out Factor_Table);
+
    procedure Factorize (N : U64; F : out Factor_Table)
      with SPARK_Mode => Off
    is
@@ -694,6 +696,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
      (Byte_Array, Byte_Access);
 
    --  intcomplexity.c: _calcg (A000792).
+   function Calc_G (N_In : U64) return U64;
+
    function Calc_G (N_In : U64) return U64
      with SPARK_Mode => Off
    is
@@ -830,6 +834,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    Big_Limbs : constant := 16;
    type Big is array (0 .. Big_Limbs - 1) of Interfaces.Unsigned_32;
 
+   procedure Big_Mul (X : in out Big; M : U64);
+
    procedure Big_Mul (X : in out Big; M : U64)
      with SPARK_Mode => Off
    is
@@ -842,6 +848,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          Carry := Cur / 2 ** 32;
       end loop;
    end Big_Mul;
+
+   procedure Big_Add (X : in out Big; Y : Big);
 
    procedure Big_Add (X : in out Big; Y : Big)
      with SPARK_Mode => Off
@@ -857,6 +865,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Big_Add;
 
    --  Divide in place; return the remainder.
+   procedure Big_Div (X : in out Big; D : U64; Rem_Out : out U64);
+
    procedure Big_Div (X : in out Big; D : U64; Rem_Out : out U64)
      with SPARK_Mode => Off
    is
@@ -870,6 +880,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end loop;
       Rem_Out := U64 (R);
    end Big_Div;
+
+   function Is_Prime_Small (N : U64) return Boolean;
 
    function Is_Prime_Small (N : U64) return Boolean
      with SPARK_Mode => Off
@@ -1094,6 +1106,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    ---------------------------------------------------------------------
 
    --  The square-free part of N (congruent_numbers.c: remove_square_part).
+   function Square_Free_Part (N : U64) return U64;
+
    function Square_Free_Part (N : U64) return U64
      with SPARK_Mode => Off
    is
@@ -1110,6 +1124,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Square_Free_Part;
 
    --  congruent_numbers.c: _is_congruent_number_tunnell.
+   function Tunnell (N : U64) return Boolean;
+
    function Tunnell (N : U64) return Boolean
      with SPARK_Mode => Off
    is
@@ -1178,6 +1194,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    ---------------------------------------------------------------------
 
    --  Number of divisors of B2 in S .. Lim (util.c: _count_class_div).
+   function Count_Class_Div (S, B2 : U64) return U64;
+
    function Count_Class_Div (S, B2 : U64) return U64
      with SPARK_Mode => Off
    is
@@ -1227,6 +1245,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Count_Class_Div;
 
    --  12 * H(N) for 1 <= N < 2**63 (util.c: hclassno), exact in U128.
+   function Hurwitz_Times_12 (N : U64) return U128;
+
    function Hurwitz_Times_12 (N : U64) return U128
      with SPARK_Mode => Off
    is
@@ -1293,4 +1313,20 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
                       (Hurwitz_Times_12 (U64 (N))));
    end Hclassno_Wide;
 
+   function Permtonum_Checked (P : Perm_Array) return Permtonum_Result is
+   begin
+      if P'Length > 20 then
+         return (Status => Too_Long, Value => 0);
+      end if;
+      declare
+         R : constant Optional_U64 := Permtonum (P);
+      begin
+         return (if R.Defined then (Status => Ok, Value => R.Value)
+                 else (Status => Invalid_Input, Value => 0));
+      end;
+   end Permtonum_Checked;
+   function Integer_Complexity_Checked (N : U64) return Optional_U64 is
+     (if N >= 1 and then N <= Integer_Complexity_Limit
+      then (Defined => True, Value => Integer_Complexity (N))
+      else (Defined => False));
 end Math_Prime_Util.Combinat;

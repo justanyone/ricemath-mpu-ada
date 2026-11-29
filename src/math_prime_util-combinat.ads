@@ -39,7 +39,7 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  native overflow. Inputs are unsigned integers.
    function Binomial (N, K : U64) return Optional_U64
      with Pre => True,
-          Post => (if N = 0 and K = 0 then
+          Post => (if N = 0 and then K = 0 then
                      Binomial'Result.Defined);
 
    --  util.c: catalan_number. Exact nonnegative result; undefined on
@@ -81,7 +81,7 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
      with Pre => True,
           Post => (if Harmfrac'Result.Defined then
                      Harmfrac'Result.Num >= 0
-                     and Harmfrac'Result.Den > 0);
+                     and then Harmfrac'Result.Den > 0);
 
    --  util.c: falling_factorial and falling_factorial_s. Signed product
    --  of M descending terms. Undefined when the magnitude exceeds U64.
@@ -118,7 +118,8 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  not happy or a sum overflows.
    function Is_Happy
      (N : U64; Base : U64 := 10; Exp : U64 := 2) return U64
-     with Pre => Base >= 2 and Base <= 2 ** 32 - 1 and Exp <= 2 ** 32 - 1,
+     with Pre => Base >= 2 and then Base <= 2 ** 32 - 1
+                 and then Exp <= 2 ** 32 - 1,
           Post => (if N = 1 then Is_Happy'Result = 1);
 
    --  util.c: polygonal_root. True when N is a K-gonal number.
@@ -169,6 +170,22 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
           Post => (if P'Length <= 1 and then P'Length = 0 then
                      Permtonum'Result = (True, 0));
 
+   type Permtonum_Status is (Ok, Invalid_Input, Too_Long);
+   type Permtonum_Result is record
+      Status : Permtonum_Status := Invalid_Input;
+      Value : U64 := 0;
+   end record;
+   --  util.c: permtonum. MPU undef case: the rank is undefined; this form
+   --  tells the causes apart. Too_Long: more than 20 entries (the rank
+   --  would not fit U64). Invalid_Input: 20 entries or fewer that are not
+   --  a permutation of 0 .. P'Length-1 (an entry out of range or
+   --  repeated). Value is the rank when Status is Ok, else zero.
+   function Permtonum_Checked (P : Perm_Array) return Permtonum_Result
+     with Pre => True,
+          Post => (if P'Length > 20 then
+                     Permtonum_Checked'Result = (Too_Long, 0)
+                   elsif Permtonum_Checked'Result.Status /= Ok then
+                     Permtonum_Checked'Result.Value = 0);
    --  intcomplexity.c: integer_complexity (A005245), the fewest ones
    --  needed to write N with + and *. Table method of Martin N. Fuller
    --  with a shared protected cache. N is capped by memory: one byte
@@ -185,6 +202,13 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    function Integer_Complexity (N : U64) return U64
      with Pre => N >= 1 and then N <= Integer_Complexity_Limit,
           Post => Integer_Complexity'Result >= 1;
+   --  intcomplexity.c: integer_complexity. MPU undef case: N = 0 (the C
+   --  function only frees its cache). N above Integer_Complexity_Limit
+   --  is also undefined (the Ada table bound), not a failed Pre.
+   function Integer_Complexity_Checked (N : U64) return Optional_U64
+     with Pre => True,
+          Post => Integer_Complexity_Checked'Result.Defined =
+                    (N >= 1 and then N <= Integer_Complexity_Limit);
 
    --  real.c: bernfrac. Bernoulli number B_N as a reduced fraction with
    --  B_1 = +1/2, by von Staudt-Clausen and the tangent numbers of

@@ -1,4 +1,5 @@
 with Math_Prime_Util.Errors;
+with Math_Prime_Util.Int.Wide;
 with Math_Prime_Util.Primality;
 
 package body Math_Prime_Util.Modular with SPARK_Mode => On is
@@ -1293,6 +1294,33 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       end loop;
       return (True, Result);
    end Pisano_Period;
+
+   function Pisano_Period_Wide (N : U64) return Optional_U128 is
+      F : Factors;
+      I : Positive := 1;
+      P : U64;
+      Period : U128;
+      Result : U128 := 1;
+   begin
+      if N = 0 then
+         return (Defined => False);
+      elsif N = 1 then
+         return (True, 1);
+      end if;
+      F := Factorize (N);
+      while I <= F.Count loop
+         P := F.Values (I);
+         Period := Prime_Period (P);
+         I := I + 1;
+         while I <= F.Count and then F.Values (I) = P loop
+            Period := Period * U128 (P);
+            I := I + 1;
+         end loop;
+         --  The lcm of the prime-power periods is at most 6*N: no overflow.
+         Result := Result / Int.Wide.Gcd (Result, Period) * Period;
+      end loop;
+      return (True, Result);
+   end Pisano_Period_Wide;
    function Kronecker (A, B : I128) return Symbol is
       X : U64 := U64 (abs A);
       Y : U64 := U64 (abs B);

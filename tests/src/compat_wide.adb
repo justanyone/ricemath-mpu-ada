@@ -7,6 +7,7 @@ with Fixture_Support; use Fixture_Support;
 with Math_Prime_Util.Factor.Wide;
 with Math_Prime_Util.Int.Wide;
 with Math_Prime_Util.Factor;
+with Math_Prime_Util.Modular;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Random; use Math_Prime_Util.Random;
 with Math_Prime_Util.Random_Primes; use Math_Prime_Util.Random_Primes;
@@ -78,6 +79,8 @@ package body Compat_Wide is
       end loop;
       Ada.Text_IO.Put_Line ("bigint_primality selected=" & Selected'Image &
         " replayed=" & Replayed'Image & " skipped=" & Skipped'Image);
+      Ada.Text_IO.Put_Line ("replay bigint_primality replayed=" &
+        Replayed'Image & " skipped=" & Skipped'Image);
       Assert (Selected = 384 and then Replayed = 198 and then Skipped = 186
         and then Replayed + Skipped = Selected, "wide replay accounting");
    end Replay;
@@ -465,6 +468,8 @@ package body Compat_Wide is
         " replayed=" & Replayed'Image & " skipped=" & Skipped'Image &
         " wide_rows=" & Wide_Rows'Image & " wide_replayed=" &
         Wide_Replayed'Image & " wide_skipped=" & Wide_Skipped'Image);
+      Ada.Text_IO.Put_Line ("replay factor replayed=" &
+        Wide_Replayed'Image & " skipped=" & Wide_Skipped'Image);
       Assert (Replayed + Skipped = Selected, "selected row accounting");
       Assert (Wide_Rows = 52 and then Wide_Replayed + Wide_Skipped = 52,
               "all 52 wide rows are accounted for");
@@ -478,6 +483,158 @@ package body Compat_Wide is
               and then R.Cofactor = 1, "result fields and 127 slots");
       Assert (Factor.Wide.Wide_Factor_Values'Length = 127, "slot type");
    end Wide_Scope;
+   --  True when K is a multiple of the Fibonacci period modulo N: the pair
+   --  (F (K), F (K+1)) is (0, 1). Fast doubling in U128, N above one.
+   function Returns_To_Start (K, N : U128) return Boolean;
+   function Returns_To_Start (K, N : U128) return Boolean is
+      X : U128 := 0;
+      Y : U128 := 1 mod N;
+      C, D, Twice : U128;
+      Mask : U128 := 2 ** 127;
+   begin
+      while Mask > 0 loop
+         Twice := Int.Wide.Submod (Int.Wide.Addmod (Y, Y, N), X, N);
+         C := Int.Wide.Mulmod (X, Twice, N);
+         D := Int.Wide.Addmod (Int.Wide.Mulmod (X, X, N),
+                               Int.Wide.Mulmod (Y, Y, N), N);
+         if (K and Mask) = 0 then
+            X := C;
+            Y := D;
+         else
+            X := D;
+            Y := Int.Wide.Addmod (C, D, N);
+         end if;
+         Mask := Mask / 2;
+      end loop;
+      return X = 0 and then Y = 1 mod N;
+   end Returns_To_Start;
+   --  Period is the Pisano period of N when it returns to (0, 1) and no
+   --  quotient by a distinct prime divisor does (the periods are exactly
+   --  the multiples of the least one).
+   function Is_Pisano_Period (N, Period : U128) return Boolean;
+   function Is_Pisano_Period (N, Period : U128) return Boolean is
+      R : constant Wide_Result := Factor.Wide.Factor (Period);
+      Ok : Boolean := R.Complete and then Returns_To_Start (Period, N);
+   begin
+      for I in 1 .. R.Count loop
+         if I = 1 or else R.Value (I) /= R.Value (I - 1) then
+            Ok := Ok and then
+              not Returns_To_Start (Period / R.Value (I), N);
+         end if;
+      end loop;
+      return Ok;
+   end Is_Pisano_Period;
+   procedure Wide_Pisano_Api (Unused_T : in out Wide_Case);
+   procedure Wide_Pisano_Api (Unused_T : in out Wide_Case) is
+      W : Modular.Optional_U128;
+      L : Int.Optional_U64;
+      F0, F1, Next, Period : U64;
+      N : U64;
+      Expect : U128;
+      Beyond : Natural := 0;
+   begin
+      W := Modular.Pisano_Period_Wide (0);
+      Assert (not W.Defined, "wide zero is undefined");
+      L := Modular.Pisano_Period (0);
+      Assert (L.Defined and then L.Value = 0, "legacy zero is zero");
+      W := Modular.Pisano_Period_Wide (1);
+      Assert (W.Defined and then W.Value = 1, "wide one");
+      for M in U64 range 2 .. 100 loop
+         F0 := 0;
+         F1 := 1;
+         Period := 0;
+         loop
+            Next := (F0 + F1) mod M;
+            F0 := F1;
+            F1 := Next;
+            Period := Period + 1;
+            exit when F0 = 0 and then F1 = 1;
+         end loop;
+         W := Modular.Pisano_Period_Wide (M);
+         L := Modular.Pisano_Period (M);
+         Assert (W.Defined and then W.Value = U128 (Period),
+                 "wide least period" & M'Image);
+         Assert (L.Defined and then L.Value = Period,
+                 "legacy least period" & M'Image);
+      end loop;
+      for C of For_Function (Load ("modular"), "pisano_period") loop
+         if Parse_U64 (To_String (C.Args (1)), N)
+           and then Parse_U128 (To_String (C.Result), Expect)
+         then
+            W := Modular.Pisano_Period_Wide (N);
+            L := Modular.Pisano_Period (N);
+            if N = 0 then
+               Assert (not W.Defined, "wide zero row");
+            else
+               Assert (W.Defined and then W.Value = Expect,
+                       "wide period, modular.tsv line" & C.Line_Number'Image);
+            end if;
+            if Expect > U128 (U64'Last) then
+               --  The legacy API cannot hold this period.
+               Assert (not L.Defined,
+                       "legacy overflow, modular.tsv line" &
+                       C.Line_Number'Image);
+               Beyond := Beyond + 1;
+            else
+               Assert (L.Defined and then U128 (L.Value) = Expect,
+                       "legacy period, modular.tsv line" &
+                       C.Line_Number'Image);
+            end if;
+         end if;
+      end loop;
+      Assert (Beyond > 0, "a fixture period exceeds U64");
+   end Wide_Pisano_Api;
+   procedure Wide_Pisano_Replay (Unused_T : in out Wide_Case);
+   procedure Wide_Pisano_Replay (Unused_T : in out Wide_Case) is
+      Rows, Selected, Replayed, Skipped, Beyond : Natural := 0;
+      N, Expect : U128;
+      W : Modular.Optional_U128;
+      L : Int.Optional_U64;
+   begin
+      for C of Load ("modular") loop
+         if C.Func = "pisano_period" then
+            Rows := Rows + 1;
+         end if;
+      end loop;
+      for C of For_Function (Load ("modular"), "pisano_period") loop
+         Selected := Selected + 1;
+         if C.Error or else C.Undef
+           or else not Parse_U128 (To_String (C.Args (1)), N)
+           or else not Parse_U128 (To_String (C.Result), Expect)
+         then
+            Ada.Text_IO.Put_Line ("--  SKIP modular.tsv line" &
+              C.Line_Number'Image & ": row is not an unsigned period");
+            Skipped := Skipped + 1;
+         elsif N <= U128 (U64'Last) then
+            W := Modular.Pisano_Period_Wide (U64 (N));
+            if N = 0 then
+               L := Modular.Pisano_Period (0);
+               Assert (not W.Defined and then L.Defined
+                       and then U128 (L.Value) = Expect,
+                       "zero row, line" & C.Line_Number'Image);
+            else
+               Assert (W.Defined and then W.Value = Expect,
+                       "pisano_period line" & C.Line_Number'Image);
+            end if;
+            Replayed := Replayed + 1;
+         else
+            --  Above the API range: verify the fixture period directly.
+            Assert (Is_Pisano_Period (N, Expect),
+                    "fixture period verified, line" & C.Line_Number'Image);
+            Assert (not Is_Pisano_Period (N, Expect * 2)
+                    and then not Is_Pisano_Period (N, Expect + 1),
+                    "verifier rejects other multiples, line" &
+                    C.Line_Number'Image);
+            Beyond := Beyond + 1;
+            Replayed := Replayed + 1;
+         end if;
+      end loop;
+      Ada.Text_IO.Put_Line ("replay pisano_period replayed=" &
+        Replayed'Image & " skipped=" & Skipped'Image);
+      Assert (Selected = Rows and then Replayed + Skipped = Rows,
+              "pisano_period row accounting");
+      Assert (Beyond = 2, "two moduli at or above 2**64");
+   end Wide_Pisano_Replay;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       R : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
@@ -507,6 +664,13 @@ package body Compat_Wide is
         (Caller.Create
            ("Compat_Wide : wide factor scope",
             Wide_Scope'Access));
+      R.Add_Test
+        (Caller.Create
+           ("Compat_Wide : wide pisano api", Wide_Pisano_Api'Access));
+      R.Add_Test
+        (Caller.Create
+           ("Compat_Wide : wide pisano fixture replay",
+            Wide_Pisano_Replay'Access));
       return R;
    end Suite;
 end Compat_Wide;

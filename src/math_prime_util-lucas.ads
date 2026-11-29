@@ -28,7 +28,7 @@ package Math_Prime_Util.Lucas with SPARK_Mode => On is
    function Lucasuv (P, Q : I64; K : U64) return Integer_Pair
      with Pre => True,
           Post => (if K = 0 then Lucasuv'Result.U.Value = 0
-                   and Lucasuv'Result.V.Value = 2);
+                   and then Lucasuv'Result.V.Value = 2);
    --  lucas_seq.c: lucasuv (U output). Undefined on native overflow.
    function Lucasu (P, Q : I64; K : U64) return Optional_Integer
      with Pre => True,
@@ -40,7 +40,7 @@ package Math_Prime_Util.Lucas with SPARK_Mode => On is
    --  lucas_seq.c: lucasuvmod. N must be positive; returns residues.
    function Lucasuvmod (P, Q : I64; K, N : U64) return Residue_Pair
      with Pre => N > 0,
-          Post => Lucasuvmod'Result.U < N and Lucasuvmod'Result.V < N;
+          Post => Lucasuvmod'Result.U < N and then Lucasuvmod'Result.V < N;
    --  lucas_seq.c: lucasumod. N must be positive; returns U modulo N.
    function Lucasumod (P, Q : I64; K, N : U64) return U64
      with Pre => N > 0, Post => Lucasumod'Result < N;
@@ -52,7 +52,8 @@ package Math_Prime_Util.Lucas with SPARK_Mode => On is
      (N : U64; P, Q : I64; K : U64) return Sequence_Result
      with Pre => N > 0,
           Post => Lucas_Sequence'Result.U < N
-       and Lucas_Sequence'Result.V < N and Lucas_Sequence'Result.Qk < N;
+       and then Lucas_Sequence'Result.V < N
+       and then Lucas_Sequence'Result.Qk < N;
    --  lucas_seq.c: fibonacci_number, _calc_fib. Signed index extension;
    --  undefined when the magnitude exceeds U64'Last.
    function Fibonacci (K : I64) return Optional_Integer

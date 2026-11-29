@@ -37,7 +37,7 @@ package body Prop_Families is
            (Lucky_Count_Lower (V) <= N and then N <= Lucky_Count_Upper (V),
             "count bounds seed 20261020");
          AUnit.Assertions.Assert
-           (Nth_Lucky_Lower (N).Value <= V and
+           (Nth_Lucky_Lower (N).Value <= V and then
             V <= Nth_Lucky_Upper (N).Value, "nth bounds seed 20261020");
          Left := Lucky_Numbers (0, N);
          Right := Lucky_Numbers (N + 1, 2 * N);

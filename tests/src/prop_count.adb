@@ -62,7 +62,8 @@ package body Prop_Count is
       AUnit.Assertions.Assert
         (Count.Sum_Primes (U64'Last, U64'Last).Value = 0, "above last prime");
       AUnit.Assertions.Assert
-        (Count.Sum_Primes (0).Value = 0 and Count.Sum_Primes (1).Value = 0,
+        (Count.Sum_Primes (0).Value = 0
+         and then Count.Sum_Primes (1).Value = 0,
          "empty prefixes");
    end Laws;
 
@@ -102,7 +103,7 @@ package body Prop_Count is
          null;
       end;
       AUnit.Assertions.Assert
-        (Values (1) = 454_396_537 and Values (2) = Values (1),
+        (Values (1) = 454_396_537 and then Values (2) = Values (1),
          "concurrent sums use independent scratch storage");
    end Concurrent_Calls;
 

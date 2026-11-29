@@ -72,57 +72,57 @@ package body Compat_Int is
                   AUnit.Assertions.Assert (Raised, "expected input error");
                end;
             else
-            O := (Defined => False);
-            if Func = "sqrtint" then
-               O := (True, Sqrtint (A (1)));
-            elsif Func = "is_square" then
-               O := (True, (if Is_Square (A (1)) then 1 else 0));
-            elsif Func = "rootint" then
-               O := (True, Rootint (A (1), A (2)));
-            elsif Func = "crootint" then
-               O := (True, Crootint (A (1), A (2)));
-            elsif Func = "is_power" then
-               O := (True, (if Is_Power (A (1), A (2)) then 1 else 0));
-            elsif Func = "powint" then
-               O := Powint (A (1), A (2));
-            elsif Func = "is_power_exp" then
-               O := (True, Is_Power_Exp (A (1)));
-            elsif Func = "logint" then
-               O := (True, Logint (A (1), A (2)));
-            elsif Func = "gcd" then
-               O := (True, Gcd (A (1), A (2)));
-            elsif Func = "lcm" then
-               O := Lcm (A (1), A (2));
-            elsif Func = "negmod" then
-               O := Negmod (A (1), A (2));
-            elsif Func = "invmod" then
-               O := Invmod (A (1), A (2));
-            elsif Func = "sqrmod" then
-               O := Sqrmod (A (1), A (2));
-            elsif Func = "addmod" then
-               O := Addmod (A (1), A (2), A (3));
-            elsif Func = "submod" then
-               O := Submod (A (1), A (2), A (3));
-            elsif Func = "mulmod" then
-               O := Mulmod (A (1), A (2), A (3));
-            elsif Func = "powmod" then
-               O := Powmod (A (1), A (2), A (3));
-            elsif Func = "muladdmod" then
-               O := Muladdmod (A (1), A (2), A (3), A (4));
-            elsif Func = "mulsubmod" then
-               O := Mulsubmod (A (1), A (2), A (3), A (4));
-            end if;
-            AUnit.Assertions.Assert
-              (O.Defined /= C.Undef, Func & " definedness, row" &
-               Positive'Image (C.Line_Number));
-            if O.Defined then
+               O := (Defined => False);
+               if Func = "sqrtint" then
+                  O := (True, Sqrtint (A (1)));
+               elsif Func = "is_square" then
+                  O := (True, (if Is_Square (A (1)) then 1 else 0));
+               elsif Func = "rootint" then
+                  O := (True, Rootint (A (1), A (2)));
+               elsif Func = "crootint" then
+                  O := (True, Crootint (A (1), A (2)));
+               elsif Func = "is_power" then
+                  O := (True, (if Is_Power (A (1), A (2)) then 1 else 0));
+               elsif Func = "powint" then
+                  O := Powint (A (1), A (2));
+               elsif Func = "is_power_exp" then
+                  O := (True, Is_Power_Exp (A (1)));
+               elsif Func = "logint" then
+                  O := (True, Logint (A (1), A (2)));
+               elsif Func = "gcd" then
+                  O := (True, Gcd (A (1), A (2)));
+               elsif Func = "lcm" then
+                  O := Lcm (A (1), A (2));
+               elsif Func = "negmod" then
+                  O := Negmod (A (1), A (2));
+               elsif Func = "invmod" then
+                  O := Invmod (A (1), A (2));
+               elsif Func = "sqrmod" then
+                  O := Sqrmod (A (1), A (2));
+               elsif Func = "addmod" then
+                  O := Addmod (A (1), A (2), A (3));
+               elsif Func = "submod" then
+                  O := Submod (A (1), A (2), A (3));
+               elsif Func = "mulmod" then
+                  O := Mulmod (A (1), A (2), A (3));
+               elsif Func = "powmod" then
+                  O := Powmod (A (1), A (2), A (3));
+               elsif Func = "muladdmod" then
+                  O := Muladdmod (A (1), A (2), A (3), A (4));
+               elsif Func = "mulsubmod" then
+                  O := Mulsubmod (A (1), A (2), A (3), A (4));
+               end if;
                AUnit.Assertions.Assert
-                 (Parse_U64 (To_String (C.Result), V), "invalid result");
-               AUnit.Assertions.Assert
-                 (O.Value = V, Func & " row" &
-                  Positive'Image (C.Line_Number) & " expected" &
-                  U64'Image (V) & " got" & U64'Image (O.Value));
-            end if;
+                 (O.Defined /= C.Undef, Func & " definedness, row" &
+                  Positive'Image (C.Line_Number));
+               if O.Defined then
+                  AUnit.Assertions.Assert
+                    (Parse_U64 (To_String (C.Result), V), "invalid result");
+                  AUnit.Assertions.Assert
+                    (O.Value = V, Func & " row" &
+                     Positive'Image (C.Line_Number) & " expected" &
+                     U64'Image (V) & " got" & U64'Image (O.Value));
+               end if;
             end if;
          end if;
       end loop;
@@ -395,7 +395,6 @@ package body Compat_Int is
    end Test_Prime_Get_Config;
 
    procedure Test_Prime_Set_Config (T : in out Test_Case'Class) is
-      pragma Unreferenced (T);
       use Math_Prime_Util.Config;
       Count : Natural := 0;
       Raised : Boolean;

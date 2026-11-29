@@ -4,5 +4,5 @@ private package Math_Prime_Util.Intmont with SPARK_Mode => On is
    --  mont_inverse, mont_geta, _powredc, mont_recover; no assembly.
    --  Compute A**K modulo odd N. Invalid N fails the precondition.
    function Powmod (A, K, N : U64) return U64
-     with Pre => N > 1 and N mod 2 = 1, Post => Powmod'Result < N;
+     with Pre => N > 1 and then N mod 2 = 1, Post => Powmod'Result < N;
 end Math_Prime_Util.Intmont;

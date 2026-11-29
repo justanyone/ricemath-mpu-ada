@@ -9,6 +9,12 @@ package Math_Prime_Util.Modular with SPARK_Mode => On is
    use type U64;
    use type U128;
    subtype I128 is Int.I128;
+   type Optional_U128 (Defined : Boolean := False) is record
+      case Defined is
+         when True => Value : U128;
+         when False => null;
+      end case;
+   end record;
    type Root_List is array (Positive range <>) of U64;
    type Cornacchia_Result (Defined : Boolean := False) is record
       case Defined is
@@ -99,6 +105,14 @@ package Math_Prime_Util.Modular with SPARK_Mode => On is
      with Pre => True,
           Post => (if N <= 1 then Pisano_Period'Result.Defined and then
                      Pisano_Period'Result.Value = N);
+
+   --  util.c: pisano_period, _pisano_prime_power. Fibonacci period mod N,
+   --  computed in U128 so periods above U64'Last are exact. The period is
+   --  at most 6*N, so every positive modulus is defined; zero is undefined.
+   function Pisano_Period_Wide (N : U64) return Optional_U128
+     with Pre => True,
+          Post => Pisano_Period_Wide'Result.Defined = (N > 0)
+            and then (if N = 1 then Pisano_Period_Wide'Result.Value = 1);
    subtype Symbol is Integer range -1 .. 1;
    type Congruence is record
       Residue : I128;
