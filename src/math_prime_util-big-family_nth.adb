@@ -606,6 +606,81 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       Sorting.Sort (Result);
       return Result;
    end Powerful_Walk;
+   --  Count a supported above-U64 range with the same nested-root
+   --  decomposition as Powerful_Walk, retaining no generated values.
+   function Powerful_Walk_Count
+     (Lo, Hi : Big; K : Natural) return Big
+   is
+      Lo_F : constant Real := To_Real (Lo);
+      Hi_F : constant Real := To_Real (Hi);
+      Table_Size : constant Natural := Nat (Ar.Rootint (Hi, Small (K + 1)));
+      Free : Mark_Array (1 .. Table_Size) := [others => True];
+      Total : Big := 0;
+      function Slack (E : Real) return Real is (1.0E-3 + E * 1.0E-12);
+      function Root_Of (M : Big; Mf : Real; R : Natural) return Big is
+         Est : constant Real := (Hi_F / Mf) ** (1.0 / Real (R));
+      begin
+         if abs (Est - Real'Rounding (Est)) < Slack (Est) then
+            return Ar.Rootint (Hi / M, Small (R));
+         end if;
+         return Small (Natural (Real'Floor (Est)));
+      end Root_Of;
+      function Possible (Mf : Real; R : Natural) return Boolean is
+         A_Hi : constant Real := (Hi_F / Mf) ** (1.0 / Real (R));
+         A_Lo : constant Real :=
+           (if Lo_F <= Mf then 0.0 else (Lo_F / Mf) ** (1.0 / Real (R)));
+      begin
+         return Real'Floor (A_Hi + Slack (A_Hi))
+           >= Real'Ceiling (A_Lo - Slack (A_Hi));
+      end Possible;
+      procedure Walk (M : Big; Mf : Real; R : Natural);
+      procedure Walk (M : Big; Mf : Real; R : Natural) is
+         Beg : Big := 1;
+         Ende : Big;
+      begin
+         if R <= K then
+            if not Possible (Mf, R) then
+               return;
+            end if;
+            Ende := Ar.Rootint (Hi / M, Small (R));
+            if Lo > M then
+               declare
+                  Lom : constant Big := (Lo + M - 1) / M;
+               begin
+                  if Lom < Two ** R then
+                     Beg := 2;
+                  else
+                     Beg := Ar.Rootint (Lom, Small (R));
+                     if Beg ** R /= Lom then
+                        Beg := Beg + 1;
+                     end if;
+                  end if;
+               end;
+            end if;
+            if Ende >= Beg then
+               Total := Total + Ende - Beg + 1;
+            end if;
+            return;
+         end if;
+         Ende := Root_Of (M, Mf, R);
+         for V in 1 .. Nat (Ende) loop
+            if Free (V)
+              and then (M = 1 or else Ar.Gcd (M, Small (V)) = 1)
+            then
+               Walk (M * Small (V) ** R, Mf * Real (V) ** R, R - 1);
+            end if;
+         end loop;
+      end Walk;
+   begin
+      for P in 2 .. Table_Size loop
+         exit when P > Table_Size / P;
+         for J in 1 .. Table_Size / (P * P) loop
+            Free (J * P * P) := False;
+         end loop;
+      end loop;
+      Walk (1, 1.0, 2 * K - 1);
+      return Total;
+   end Powerful_Walk_Count;
    function Powerful_Numbers
      (Low, High : BI.Big_Integer; K : BI.Big_Integer := 2)
       return Math_Prime_Util.Vec.Int_Vector
@@ -661,7 +736,13 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
          Kn : constant Natural := Nat (K);
          Native : Int.Optional_U64;
          function Count (X : Big) return Optional_Big is
-           (Defined_Value (Fc.Powerful_Count (K, 1, X)));
+           (if Fits_U64 (X) then
+               Defined_Value (Fc.Powerful_Count (K, 1, X))
+             elsif Powerful_Range_Supported (Two_64, X, K) then
+               Defined_Value
+                 (To_Big (Nf.Powerful_Count (U64'Last, U64 (Kn)))
+                  + Powerful_Walk_Count (Two_64, X, Kn))
+             else Undefined);
          function Search is new Least_Reaching (Count);
       begin
          if Fits_U64 (N) then
@@ -680,7 +761,7 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
             if not Result.Defined then
                Unsupported ("nth_powerful: roots above the limit");
             end if;
-            if not Powerful_Range_Supported (Result.Value, Result.Value, K) then
+            if not Powerful_Range_Supported (Two_64, Result.Value, K) then
                Unsupported ("nth_powerful: roots above the limit");
             end if;
             return Result;
