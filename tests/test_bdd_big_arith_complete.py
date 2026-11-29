@@ -43,15 +43,21 @@ for step in (
     then(step)(assert_complete)
 
 # Justification: the source check names every function of the completed API.
-@then("all 19 Big.Arith functions are present and contract errors are raised")
+@then("all 20 Big.Arith functions are present and contract errors are raised")
 def api(completed):
     assert_complete(completed)
     spec = (foundation.ROOT / "src/math_prime_util-big-arith.ads").read_text()
-    for name in ("Gcd", "Lcm", "Gcdext", "Addmod", "Mulmod", "Powmod",
+    for name in ("Big_Power", "Gcd", "Lcm", "Gcdext", "Addmod", "Mulmod", "Powmod",
                  "Invmod", "Divmod", "Jacobi", "Kronecker", "Is_Square",
                  "Sqrtint", "Rootint", "Logint", "Is_Power",
                  "Is_Power_Exp", "Valuation", "Factorial", "Binomial"):
         assert re.search(rf"^   function {name} \(", spec, re.M), name
+
+# Justification: the helper test is registered in the existing power edge routine.
+@then("Big_Power is checked against repeated multiplication from zero through exponent eight")
+def big_power_test(completed):
+    output = assert_complete(completed)
+    assert "OK Big complete : logarithm and power edges" in output, output
 
 # Justification: one aggregate line proves every row was visited and none skipped.
 @then("exactly 769 arithmetic rows are replayed without skips")
