@@ -49,6 +49,7 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
   `Math_Prime_Util.Int` (and each one needs a comment and a test).
 - Use strong types: `U64` / `U128` are modular types, indices and counts use constrained subtypes. Modular
   arithmetic overflow is intended only in the types declared modular; everything else must not overflow.
+- Do not use `**` on a `Big_Integer` base that can be negative; use `Math_Prime_Util.Big.Arith.Big_Power`.
 - Packages that do arithmetic on 64/128-bit values are written in the SPARK subset (`SPARK_Mode => On`) and
   proved with `gnatprove --level=2` with no unproved checks. Do not add `pragma Assume` without a comment and an
   owner-visible note in the PR text.
