@@ -793,7 +793,7 @@ package body Compat_Big_Native_Wide is
       elsif F = "factor_exp" then
          declare
             Text : Unbounded_String;
-            Factors : constant Prime_Power_Vector := Fa.Factor_Exp (A);
+            Factors : constant Fa.Prime_Power_Vector := Fa.Factor_Exp (A);
          begin
             for I in Factors.First_Index .. Factors.Last_Index loop
                if Length (Text) > 0 then
