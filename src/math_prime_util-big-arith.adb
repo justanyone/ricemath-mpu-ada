@@ -180,7 +180,9 @@ package body Math_Prime_Util.Big.Arith is
       if N < B then
          return 0;
       end if;
-      while Power <= N / B loop
+      Power := B;
+      while Power <= N loop
+         exit when Power > N / B;
          Power := Power * B;
          Estimate := Estimate + 1;
       end loop;
