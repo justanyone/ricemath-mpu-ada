@@ -1245,6 +1245,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    end Count_Class_Div;
 
    --  12 * H(N) for 1 <= N < 2**63 (util.c: hclassno), exact in U128.
+   function Hurwitz_Times_12 (N : U64) return U128;
+
    function Hurwitz_Times_12 (N : U64) return U128
      with SPARK_Mode => Off
    is
