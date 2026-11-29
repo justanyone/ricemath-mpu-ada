@@ -71,9 +71,9 @@ def inventory():
 @bdd.then("every Big child and all 44 fixture files are documented")
 def readme_inventory(inventory):
     readme, packages, files, rows = inventory
-    assert files == 44
-    assert rows == 286958
-    assert f"| Fixture files | {files} |" in readme
-    assert f"| Fixture rows | {rows} |" in readme
+    assert files == 45
+    assert rows == 286980
+    assert f"| Fixture files | {files} (44 arithmetic/random + 1 configuration) |" in readme
+    assert f"| Fixture rows | {rows} (286958 arithmetic/random + 22 configuration) |" in readme
     for package in packages:
         assert f"| `{package}` |" in readme

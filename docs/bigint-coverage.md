@@ -29,6 +29,8 @@ Big.Random is outside this task's edit scope; this record does not claim
 that those selected checks pass. Seed text is decoded as bytes;
 long seeds are not wide integer arguments. In `random_prime`, the 28 invalid
 second bounds are checked as ERROR; the 42 invalid first bounds are skipped.
+The checkout has 45 fixture files and 286980 rows: the packet's 44-file,
+286958-row arithmetic/random corpus plus 22 configuration rows in one file.
 No fixture is modified. The external big-number library is not required.
 
 Inventory totals (counted from the table with the script below):
