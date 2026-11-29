@@ -42,6 +42,7 @@ with Prop_Lucas;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;
+with Compat_None_Shapes;
 with Prop_Vec;
 with Prop_Modular;
 with Prop_Arith;
@@ -103,6 +104,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Proving.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
       Result.Add_Test (Compat_Wide.Suite);
+      Result.Add_Test (Compat_None_Shapes.Suite);
       return Result;
    end Suite;
 end All_Suites;

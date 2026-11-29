@@ -1,4 +1,5 @@
 with Interfaces;
+with Math_Prime_Util.Int;
 package Math_Prime_Util.Random with SPARK_Mode => On is
    use type U64;
    subtype Byte is Interfaces.Unsigned_8;
@@ -66,6 +67,13 @@ package Math_Prime_Util.Random with SPARK_Mode => On is
    procedure Urandomr (G : in out Generator; Low, High : U64; Value : out U64)
      with Pre => Is_Seeded (G) and then Low <= High,
           Post => Value in Low .. High;
+   --  Urandomr as a value. MPU undef case: Low > High gives undefined and
+   --  consumes no random bytes; an unseeded generator also gives
+   --  undefined without consuming bytes. The function changes G, so it
+   --  is outside SPARK.
+   function Urandomr_Checked (G : in out Generator; Low, High : U64)
+      return Math_Prime_Util.Int.Optional_U64
+     with SPARK_Mode => Off, Pre => True;
 private
    subtype State_Index is Natural range 0 .. 15;
    type State_Array is array (State_Index) of Word;

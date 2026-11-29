@@ -62,6 +62,22 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
        and then Math_Prime_Util.Int.Gcd (Num, Den) = 1,
           Post => (if Num = Den then Stern_Brocot_N'Result = 1);
 
+   --  rational.c: calkin_wilf_n. MPU undef case: the index does not fit
+   --  U64. Zero or non-reduced input (MPU croaks) also gives undefined.
+   function Calkin_Wilf_N_Checked (Num, Den : U64)
+      return Math_Prime_Util.Int.Optional_U64
+     with Pre => True,
+          Post => (if Num = Den and then Num > 0 then
+                     Calkin_Wilf_N_Checked'Result.Defined
+                     and then Calkin_Wilf_N_Checked'Result.Value = 1);
+   --  rational.c: stern_brocot_n. MPU undef case: the index does not fit
+   --  U64. Zero or non-reduced input (MPU croaks) also gives undefined.
+   function Stern_Brocot_N_Checked (Num, Den : U64)
+      return Math_Prime_Util.Int.Optional_U64
+     with Pre => True,
+          Post => (if Num = Den and then Num > 0 then
+                     Stern_Brocot_N_Checked'Result.Defined
+                     and then Stern_Brocot_N_Checked'Result.Value = 1);
    --  rational.c: nth_calkin_wilf. One-based breadth-first tree index.
    function Nth_Calkin_Wilf (N : U64) return Fraction
      with Pre => N > 0,

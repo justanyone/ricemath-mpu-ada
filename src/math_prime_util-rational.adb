@@ -445,4 +445,30 @@ package body Math_Prime_Util.Rational is
       end loop;
       return Result;
    end Farey;
+   function Calkin_Wilf_N_Checked (Num, Den : U64)
+      return Math_Prime_Util.Int.Optional_U64 is
+   begin
+      if Num = 0 or else Den = 0 or else Gcd (Num, Den) /= 1 then
+         return (Defined => False);
+      end if;
+      declare
+         N : constant U64 := Calkin_Wilf_N (Num, Den);
+      begin
+         return (if N = 0 then (Defined => False)
+                 else (Defined => True, Value => N));
+      end;
+   end Calkin_Wilf_N_Checked;
+   function Stern_Brocot_N_Checked (Num, Den : U64)
+      return Math_Prime_Util.Int.Optional_U64 is
+   begin
+      if Num = 0 or else Den = 0 or else Gcd (Num, Den) /= 1 then
+         return (Defined => False);
+      end if;
+      declare
+         N : constant U64 := Stern_Brocot_N (Num, Den);
+      begin
+         return (if N = 0 then (Defined => False)
+                 else (Defined => True, Value => N));
+      end;
+   end Stern_Brocot_N_Checked;
 end Math_Prime_Util.Rational;

@@ -622,4 +622,20 @@ package body Math_Prime_Util.Count is
       end loop;
       return Long_Float (Sum);
    end Chebyshev_Psi;
+   function Nth_Prime_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime (N))
+      else (Defined => False));
+   function Nth_Prime_Lower_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime_Lower (N))
+      else (Defined => False));
+   function Nth_Prime_Upper_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime_Upper (N))
+      else (Defined => False));
+   function Nth_Prime_Approx_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime_Approx (N))
+      else (Defined => False));
 end Math_Prime_Util.Count;

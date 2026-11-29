@@ -169,6 +169,22 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
           Post => (if P'Length <= 1 and then P'Length = 0 then
                      Permtonum'Result = (True, 0));
 
+   type Permtonum_Status is (Ok, Invalid_Input, Too_Long);
+   type Permtonum_Result is record
+      Status : Permtonum_Status := Invalid_Input;
+      Value : U64 := 0;
+   end record;
+   --  util.c: permtonum. MPU undef case: the rank is undefined; this form
+   --  tells the causes apart. Too_Long: more than 20 entries (the rank
+   --  would not fit U64). Invalid_Input: 20 entries or fewer that are not
+   --  a permutation of 0 .. P'Length-1 (an entry out of range or
+   --  repeated). Value is the rank when Status is Ok, else zero.
+   function Permtonum_Checked (P : Perm_Array) return Permtonum_Result
+     with Pre => True,
+          Post => (if P'Length > 20 then
+                     Permtonum_Checked'Result = (Too_Long, 0)
+                   elsif Permtonum_Checked'Result.Status /= Ok then
+                     Permtonum_Checked'Result.Value = 0);
    --  intcomplexity.c: integer_complexity (A005245), the fewest ones
    --  needed to write N with + and *. Table method of Martin N. Fuller
    --  with a shared protected cache. N is capped by memory: one byte
@@ -185,6 +201,13 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    function Integer_Complexity (N : U64) return U64
      with Pre => N >= 1 and then N <= Integer_Complexity_Limit,
           Post => Integer_Complexity'Result >= 1;
+   --  intcomplexity.c: integer_complexity. MPU undef case: N = 0 (the C
+   --  function only frees its cache). N above Integer_Complexity_Limit
+   --  is also undefined (the Ada table bound), not a failed Pre.
+   function Integer_Complexity_Checked (N : U64) return Optional_U64
+     with Pre => True,
+          Post => Integer_Complexity_Checked'Result.Defined =
+                    (N >= 1 and then N <= Integer_Complexity_Limit);
 
    --  real.c: bernfrac. Bernoulli number B_N as a reduced fraction with
    --  B_1 = +1/2, by von Staudt-Clausen and the tangent numbers of
