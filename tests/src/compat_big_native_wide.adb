@@ -25,7 +25,6 @@ with Math_Prime_Util.Big.Sequences;
 with Math_Prime_Util.Big.Iter;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
-with Math_Prime_Util.Vec;
 package body Compat_Big_Native_Wide is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -634,20 +633,16 @@ package body Compat_Big_Native_Wide is
         (V : BI.Big_Integer; Factors : Int_Vector;
          Context : in out It.Loop_Context)
       is
-         Piece : Unbounded_String := To_Unbounded_String (Image (V) & ":");
       begin
+         Plain (V, Context);
          Assert (Fa.Product (Factors) = V, "factors multiply back");
+         Append (Text, ":");
          for I in Factors.First_Index .. Factors.Last_Index loop
             if I > Factors.First_Index then
-               Append (Piece, "*");
+               Append (Text, "*");
             end if;
-            Append (Piece, Image (Factors.Element (I)));
+            Append (Text, Image (Factors.Element (I)));
          end loop;
-         if V < 0 then
-            It.Lastfor (Context);
-            raise Program_Error with "negative factored callback";
-         end if;
-         Add (To_String (Piece));
       end Factored;
    begin
       if F = "forprimes" then
@@ -728,19 +723,7 @@ package body Compat_Big_Native_Wide is
             return (if R.Defined then Image (R.Value) else "undef");
          end;
       elsif F = "prime_signature" then
-         declare
-            Text : Unbounded_String;
-            Exponents : constant Math_Prime_Util.Vec.Int_Vector :=
-              Fn.Prime_Signature (A);
-         begin
-            for I in Exponents.First_Index .. Exponents.Last_Index loop
-               if Length (Text) > 0 then
-                  Append (Text, " ");
-               end if;
-               Append (Text, Image (Exponents.Element (I)));
-            end loop;
-            return To_String (Text);
-         end;
+         return Image (Fn.Prime_Signature (A));
       elsif F = "factor_exp" then
          declare
             Text : Unbounded_String;
@@ -761,7 +744,8 @@ package body Compat_Big_Native_Wide is
          elsif F = "trial_factor" then
            Image (Fa.Trial_Factor (A, Arg_Or (C, 2, 0)))
          elsif F = "pminus1_factor" then
-           Image (Fa.Pminus1_Factor (A, Arg_Or (C, 2, 1_000_000), Arg_Or (C, 3, 0)))
+           Image (Fa.Pminus1_Factor
+             (A, Arg_Or (C, 2, 1_000_000), Arg_Or (C, 3, 0)))
          elsif F = "prime_omega" then Img (Fa.Prime_Omega (A))
          elsif F = "prime_bigomega" then Img (Fa.Prime_Bigomega (A))
          elsif F = "prime_signature_scalar" then
@@ -815,7 +799,6 @@ package body Compat_Big_Native_Wide is
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       procedure Family (Name : String; Expected : Natural) is
          Count : Natural := 0;
-         Family_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
          Skipped_Before : constant Natural := Skipped;
       begin
          for C of Fixture_Support.Load (Name) loop
@@ -836,13 +819,9 @@ package body Compat_Big_Native_Wide is
                Count := Count + 1;
             end if;
          end loop;
-         Ada.Text_IO.Put_Line
-           ("native_wide_2 " & Name & " replayed="
-            & Img (Count - (Skipped - Skipped_Before))
-            & " skipped=" & Img (Skipped - Skipped_Before)
-            & " seconds=" & Duration'Image
-              (Elapsed (Family_Start)));
-         Assert (Count = Expected, Name & " wide rows=" & Img (Count));
+         Report ("compat_big_native_wide_2/" & Name,
+                 Count - (Skipped - Skipped_Before),
+                 Skipped - Skipped_Before, Expected);
       end Family;
    begin
       Assert (T.Name /= null, "named second wide replay");
@@ -861,6 +840,9 @@ package body Compat_Big_Native_Wide is
 
    procedure Signature_Values (T : in out Test_Case'Class) is
       use type Math_Prime_Util.U64;
+      Boundaries : constant array (Positive range <>) of Math_Prime_Util.U64 :=
+        [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
+         2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1, Math_Prime_Util.U64'Last];
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       procedure Compare (N : Math_Prime_Util.U64) is
          Native : constant Math_Prime_Util.Int.Optional_U64 :=
@@ -875,25 +857,13 @@ package body Compat_Big_Native_Wide is
       for N in Math_Prime_Util.U64 range 0 .. 100_000 loop
          Compare (N);
       end loop;
-      --  Native word boundaries and a signature above the U128 range.
-      declare
-         type Boundary_Array is array (Positive range <>) of
-           Math_Prime_Util.U64;
-         Boundaries : constant Boundary_Array :=
-           [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
-            2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1,
-            Math_Prime_Util.U64'Last];
-         Two : constant BI.Big_Integer := BI.To_Big_Integer (2);
-         Three : constant BI.Big_Integer := BI.To_Big_Integer (3);
-      begin
-         for N of Boundaries loop
-            Compare (N);
-         end loop;
-         Assert (Fn.Prime_Signature_Value (Three ** 128) = Two ** 128,
-                 "128-bit exponent signature");
-         Assert (Fn.Prime_Signature_Value (Two ** 128 * Three ** 3)
-                 = Two ** 128 * Three ** 3, "wide mixed signature");
-      end;
+      for N of Boundaries loop
+         Compare (N);
+      end loop;
+      Assert (Fn.Prime_Signature_Value (Big (3) ** 128) = Big (2) ** 128,
+              "128-bit exponent signature");
+      Assert (Fn.Prime_Signature_Value (Big (2) ** 128 * Big (3) ** 3)
+              = Big (2) ** 128 * Big (3) ** 3, "wide mixed signature");
       Ada.Text_IO.Put_Line
         ("timing scalar signatures seconds=" & Duration'Image
            (Elapsed (Start)));

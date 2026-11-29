@@ -42,14 +42,7 @@ def run_case(runner):
     return run_selected(runner, "Big native wide")
 
 
-def assert_passed(completed, tests=5):
-    output = completed.stdout + completed.stderr
-    assert completed.returncode == 0, output
-    assert f"Total Tests Run:   {tests}" in output, output
-    assert f"Successful Tests:  {tests}" in output, output
-    assert "Failed Assertions: 0" in output, output
-    assert "Unexpected Errors: 0" in output, output
-    return output
+assert_passed = partial(counts.assert_passed, tests=5)
 
 
 # Justification: criterion 1 needs the three tests of the unit to pass.
