@@ -105,7 +105,7 @@ Every number below is the output of the named command, run on the final tree of 
 
 | What | Value | Command |
 | --- | ---: | --- |
-| Tests run and passed | 517 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Tests run and passed | 541 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
 | Fixture files | 43 | `ls tests/fixtures/*.tsv \| wc -l` |
 | Fixture rows | 286830 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
 | STATUS.md functions done | 371 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
