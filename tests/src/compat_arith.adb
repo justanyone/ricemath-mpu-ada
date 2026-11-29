@@ -1,4 +1,5 @@
 with Ada.Assertions;
+with Ada.Calendar;
 with Ada.Text_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -29,6 +30,32 @@ package body Compat_Arith is
    function Image (N : U64) return String is
      (Ada.Strings.Fixed.Trim (U64'Image (N), Ada.Strings.Both));
 
+   --  The fixture arguments of one row, space-joined, for messages.
+   function Args_Image (C : Case_Record) return String is
+      Result : Unbounded_String;
+   begin
+      for I in 1 .. Natural (C.Args.Length) loop
+         if I > 1 then
+            Append (Result, " ");
+         end if;
+         Append (Result, C.Args.Element (I));
+      end loop;
+      return To_String (Result);
+   end Args_Image;
+
+   --  Large rows (moebius.c mertens and the inverse_sigma0.c signature
+   --  paths) print their measured time. The design budget is a few
+   --  seconds per call; the assertion keeps the 60-second floor of the
+   --  test rule (AGENTS.md test practice 8).
+   procedure Report_Time (Label : String; Elapsed : Duration) is
+   begin
+      Ada.Text_IO.Put_Line
+        ("timing compat_arith " & Label & " seconds=" &
+         Ada.Strings.Fixed.Trim (Duration'Image (Elapsed), Ada.Strings.Both));
+      Assert (Elapsed < 60.0,
+              "time budget " & Label & Duration'Image (Elapsed));
+   end Report_Time;
+
    procedure Replay_Inverse (Func : String) is
       Rows : constant Case_Vectors.Vector :=
         For_Function (Load ("arith"), Func);
@@ -36,8 +63,10 @@ package body Compat_Arith is
       Assert (not Rows.Is_Empty, "missing " & Func);
       for C of Rows loop
          declare
+            use type Ada.Calendar.Time;
             K, Low, High : U64 := 0;
             Actual : Unbounded_String;
+            Started : Ada.Calendar.Time;
          begin
             Assert (Parse_U64 (To_String (C.Args (1)), K), "parse k");
             if Natural (C.Args.Length) = 2 then
@@ -49,6 +78,7 @@ package body Compat_Arith is
                Assert
                  (Parse_U64 (To_String (C.Args (3)), High), "parse high");
             end if;
+            Started := Ada.Calendar.Clock;
             if Func = "inverse_sigma0_count" then
                Actual := To_Unbounded_String
                  (Image
@@ -75,6 +105,10 @@ package body Compat_Arith is
                      end loop;
                   end if;
                end;
+            end if;
+            if High >= 100_000_000 then
+               Report_Time (Func & " " & Args_Image (C),
+                            Ada.Calendar.Clock - Started);
             end if;
             Assert
               (Actual = C.Result, Func & " line" & C.Line_Number'Image);
@@ -104,10 +138,15 @@ package body Compat_Arith is
       Actual : Unbounded_String;
       R : Optional_U64;
       Range_Count : Natural := 0;
+      Started : Ada.Calendar.Time;
+      Elapsed : Duration;
+      Timed : Boolean;
    begin
       AUnit.Assertions.Assert (not Cases.Is_Empty, Func & " has fixtures");
       for C of Cases loop
          Actual := Null_Unbounded_String;
+         Timed := False;
+         Elapsed := 0.0;
          begin
             A := I128'Value (To_String (C.Args (1)));
             B := (if Natural (C.Args.Length) = 2 then
@@ -125,8 +164,15 @@ package body Compat_Arith is
                if A < 0 or else B < 0 then
                   raise Constraint_Error;
                end if;
+               Started := Ada.Calendar.Clock;
                Value := (if Natural (C.Args.Length) = 2 then
                            Mertens (U64 (A), U64 (B)) else Mertens (U64 (A)));
+               declare
+                  use type Ada.Calendar.Time;
+               begin
+                  Elapsed := Ada.Calendar.Clock - Started;
+               end;
+               Timed := B >= 1_000_000_000;
                Actual := To_Unbounded_String (Image (Value));
             elsif B < A then
                Actual := To_Unbounded_String ("undef");
@@ -173,6 +219,9 @@ package body Compat_Arith is
             when Constraint_Error | Ada.Assertions.Assertion_Error =>
                Actual := To_Unbounded_String ("ERROR");
          end;
+         if Timed then
+            Report_Time (Func & " " & Args_Image (C), Elapsed);
+         end if;
          AUnit.Assertions.Assert
            (Actual = C.Result,
             Func & Positive'Image (C.Line_Number) & ": " &
