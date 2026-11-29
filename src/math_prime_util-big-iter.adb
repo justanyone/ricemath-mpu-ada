@@ -199,12 +199,16 @@ package body Math_Prime_Util.Big.Iter is
         (Value : BI.Big_Integer; Context : in out Loop_Context))
    is
       Context : Loop_Context := (Active => True, Stop => False);
-      P : Big := (if Low <= 2 then BI.To_Big_Integer (2)
-                  else Pr.Next_Prime (Low - 1));
+      P : Big;
    begin
+      if Low > High or else High < 2 then
+         return;
+      end if;
+      P := (if Low <= 2 then BI.To_Big_Integer (2)
+            else Pr.Next_Prime (Low - 1));
       while P <= High loop
          Process (P, Context);
-         exit when Context.Stop;
+         exit when Context.Stop or else P = High;
          P := Pr.Next_Prime (P);
       end loop;
    end Forprimes;
@@ -230,13 +234,18 @@ package body Math_Prime_Util.Big.Iter is
    is
       Context : Loop_Context := (Active => True, Stop => False);
       C : Big := First;
-      P : Big := Pr.Next_Prime (First - 1);
+      P : Big;
    begin
+      if First > High then
+         return;
+      end if;
+      P := Pr.Next_Prime (First - 1);
       while C <= High loop
          if C < P then
             Process (C, Context);
             exit when Context.Stop;
          else
+            exit when C = High;
             P := Pr.Next_Prime (P);
          end if;
          C := C + Step;
