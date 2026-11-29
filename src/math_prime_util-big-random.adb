@@ -1,6 +1,7 @@
 with Ada.Numerics.Long_Elementary_Functions;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Big.Proving;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Random_Primes;
@@ -593,4 +594,297 @@ package body Math_Prime_Util.Big.Random with SPARK_Mode => Off is
       end loop;
       return True;
    end Miller_Rabin_Random;
+   package Bp renames Math_Prime_Util.Big.Proving;
+   LF : constant Character := ASCII.LF;
+   function Small_Certified (N : Big) return Certified_Prime;
+   function Headed (Chain : Certified_Prime) return Certified_Prime;
+   function Looks_Prime (N : Big) return Boolean;
+   function Maurer_Chain (G : in out R.Generator; Bits : Natural)
+      return Certified_Prime;
+   function Seed_Number (Seed : in out Rp.Seed_Bytes; Count : Positive)
+      return Big;
+   function Shawe_Taylor_Chain
+     (Bits : Natural; Seed : in out Rp.Seed_Bytes; Counter : in out Natural)
+      return Certified_Prime;
+   --  The certificate head that RandomPrimes.pm writes and that its
+   --  _strip_proof_header removes from a factor's proof. The levels below
+   --  keep the proof body without this head, so no strip is needed.
+   function Proof_Head (N : Big) return String is
+     ("[MPU - Primality Certificate]" & LF & "Version 1.0" & LF & LF
+      & "Proof for:" & LF & "N " & Image (N) & LF & LF);
+   --  Prime and certificate of a native result: Big.Proving gives the
+   --  Type Small certificate, as is_provable_prime_with_cert does.
+   function Small_Certified (N : Big) return Certified_Prime is
+      Text : constant String := Bp.Prime_Certificate (N);
+   begin
+      return (Certificate_Length => Text'Length, Value => N,
+              Certificate => Text);
+   end Small_Certified;
+   --  Add the head to a chain and check it as RandomPrimes.pm and PP.pm do
+   --  (croak "failed certificate verification").
+   function Headed (Chain : Certified_Prime) return Certified_Prime is
+      Text : constant String := Proof_Head (Chain.Value) & Chain.Certificate;
+   begin
+      if not Bp.Verify_Prime (Text) then
+         raise Program_Error with "random prime failed certificate"
+           & " verification";
+      end if;
+      return (Certificate_Length => Text'Length, Value => Chain.Value,
+              Certificate => Text);
+   end Headed;
+   --  RandomPrimes.pm: the pre-test of a candidate when no big-number
+   --  library is used: no factor 3 .. 23 (gcd with 111546435) and a strong
+   --  probable prime to base 3. The test only drops composites and reads
+   --  no random byte.
+   function Looks_Prime (N : Big) return Boolean is
+      Base_Three : Int_Vector;
+   begin
+      Base_Three.Append (3);
+      return Ar.Gcd (N, 111_546_435) = 1
+        and then Pr.Is_Strong_Pseudoprime (N, Base_Three);
+   end Looks_Prime;
+   --  The proof body of a factor: empty for a factor below 2**64, which
+   --  the verifier proves itself (RandomPrimes.pm sets the text to "").
+   function Factor_Proof (Q : Certified_Prime) return String is
+     (if Q.Value <= U64_Max then "" else Q.Certificate);
+   function Proof_Line (Kind : String; N, Q, A : Big) return String is
+     ("Type " & Kind & LF & "N " & Image (N) & LF & "Q " & Image (Q) & LF
+      & "A " & Image (A) & LF);
+   --  BLS75 theorem 3 bases in the order of RandomPrimes.pm.
+   Bls3_Bases : constant Prime_List := [2, 3, 5, 7, 11, 13];
+   --  RandomPrimes.pm: random_maurer_prime_with_cert from 65 bits up, the
+   --  certificate without its head. Below 65 bits the level is the pure
+   --  Perl random_nbit_prime: the recursion reaches it only with 33 to 64
+   --  bits (at least half of 65 plus one), where it is the trivial method
+   --  of Nbit_Prime_Pp. The relative size F = 2**(S - 1) and its floor are
+   --  taken in binary64 where MPU uses a 40-digit Math::BigFloat; the two
+   --  differ only when F * Bits is within about 1e-13 of an integer.
+   function Maurer_Chain (G : in out R.Generator; Bits : Natural)
+      return Certified_Prime
+   is
+      M : constant := 20;
+      Size : Long_Float := 0.5;
+      Draw : Long_Float;
+   begin
+      if Bits <= 64 then
+         return (Certificate_Length => 0, Value => Nbit_Prime_Pp (G, Bits),
+                 Certificate => "");
+      end if;
+      if Bits > 2 * M then
+         loop
+            R.Drand (G, Draw);
+            Size := Ef."**" (2.0, Draw - 1.0);
+            exit when Long_Float (Bits) * Size < Long_Float (Bits - M);
+         end loop;
+      end if;
+      declare
+         Small_Bits : constant Natural :=
+           Natural (Long_Float'Floor (Size * Long_Float (Bits))) + 1;
+         Q : constant Certified_Prime := Maurer_Chain (G, Small_Bits);
+         Q_Text : constant String := Factor_Proof (Q);
+         I : constant Big := 2 ** (Bits - 2) / Q.Value;
+      begin
+         for Round in 1 .. 1_000_000 + Bits * 1_000 loop
+            declare
+               Half : constant Big := I + 1 + Urandomm (G, I);
+               Nm1 : constant Big := 2 * Half * Q.Value;
+               N : constant Big := Nm1 + 1;
+            begin
+               --  The theorem 3 conditions hold by construction; MPU checks
+               --  them again and draws a new R when they fail.
+               if Looks_Prime (N)
+                 and then Q.Value mod 2 = 1 and then Q.Value > 2
+                 and then 2 * Q.Value + 1 > Ar.Sqrtint (N)
+               then
+                  for A of Bls3_Bases loop
+                     if Ar.Powmod (From_Natural (A), Half, N).Value /= Nm1
+                       and then Ar.Powmod (From_Natural (A), Half * Q.Value,
+                                           N).Value = Nm1
+                     then
+                        if not Is_Prob_Prime (N) then
+                           raise Program_Error with "Maurer prime failed BPSW";
+                        end if;
+                        declare
+                           Text : constant String :=
+                             Proof_Line ("BLS3", N, Q.Value, From_Natural (A))
+                             & Q_Text;
+                        begin
+                           return (Certificate_Length => Text'Length,
+                                   Value => N, Certificate => Text);
+                        end;
+                     end if;
+                  end loop;
+               end if;
+            end;
+         end loop;
+      end;
+      raise Program_Error with "random_maurer_prime: could not find a prime";
+   end Maurer_Chain;
+   function Random_Maurer_Prime_With_Cert
+     (G : in out R.Generator; Bits : Natural) return Certified_Prime
+   is
+      Native : U64;
+      Native_Cert : Rp.Prime_Certificate;
+   begin
+      if Bits <= 64 then
+         Rp.Random_Maurer_Prime_With_Cert (G, Bits, Native, Native_Cert);
+         if not Rp.Verify_Certificate (Native_Cert) then
+            raise Program_Error with "small maurer prime not proven";
+         end if;
+         return Small_Certified (To_Big (Native));
+      end if;
+      return Headed (Maurer_Chain (G, Bits));
+   end Random_Maurer_Prime_With_Cert;
+   function Random_Maurer_Prime (G : in out R.Generator; Bits : Natural)
+      return Big
+   is
+      Native : U64;
+   begin
+      if Bits <= 64 then
+         Rp.Random_Maurer_Prime (G, Bits, Native);
+         return To_Big (Native);
+      end if;
+      return Random_Maurer_Prime_With_Cert (G, Bits).Value;
+   end Random_Maurer_Prime;
+   function Random_Proven_Prime_With_Cert
+     (G : in out R.Generator; Bits : Natural) return Certified_Prime
+   is
+      Native : U64;
+      Native_Cert : Rp.Prime_Certificate;
+   begin
+      if Bits <= 64 then
+         Rp.Random_Proven_Prime_With_Cert (G, Bits, Native, Native_Cert);
+         if not Rp.Verify_Certificate (Native_Cert) then
+            raise Program_Error with "small proven prime not proven";
+         end if;
+         return Small_Certified (To_Big (Native));
+      end if;
+      return Random_Maurer_Prime_With_Cert (G, Bits);
+   end Random_Proven_Prime_With_Cert;
+   function Random_Proven_Prime (G : in out R.Generator; Bits : Natural)
+      return Big
+   is
+      Native : U64;
+   begin
+      if Bits <= 64 then
+         Rp.Random_Proven_Prime (G, Bits, Native);
+         return To_Big (Native);
+      end if;
+      return Random_Maurer_Prime (G, Bits);
+   end Random_Proven_Prime;
+   --  The number of RandomPrimes.pm: Count SHA-256 digests of the seed,
+   --  the seed advanced after each, the last digest most significant (the
+   --  hex strings are prepended).
+   function Seed_Number (Seed : in out Rp.Seed_Bytes; Count : Positive)
+      return Big
+   is
+      Total : Big := 0;
+   begin
+      for Index in 0 .. Count - 1 loop
+         declare
+            Hash : constant Rp.Digest := Rp.Seed_Hash (Seed);
+            Part : Big := 0;
+         begin
+            for K in Hash'Range loop
+               Part := Part * 256 + From_Natural (Natural (Hash (K)));
+            end loop;
+            Total := Total + Part * 2 ** (256 * Index);
+         end;
+         Rp.Seed_Plus_One (Seed);
+      end loop;
+      return Total;
+   end Seed_Number;
+   --  RandomPrimes.pm: _ST_Random_prime (FIPS 186-4 C.6), the certificate
+   --  without its head. Up to 64 bits the native level of
+   --  Math_Prime_Util.Random_Primes continues the same seed and counter.
+   --  A candidate that fails the pre-test advances the seed as if the
+   --  Pocklington check had read its digests.
+   function Shawe_Taylor_Chain
+     (Bits : Natural; Seed : in out Rp.Seed_Bytes; Counter : in out Natural)
+      return Certified_Prime
+   is
+      Native : U64;
+   begin
+      if Bits <= 64 then
+         Rp.Shawe_Taylor_Seeded (Bits, Seed, Counter, Native);
+         return (Certificate_Length => 0, Value => To_Big (Native),
+                 Certificate => "");
+      end if;
+      declare
+         C0 : constant Certified_Prime :=
+           Shawe_Taylor_Chain ((Bits + 1) / 2 + 1, Seed, Counter);
+         C0_Text : constant String := Factor_Proof (C0);
+         Count : constant Positive := (Bits + 255) / 256;
+         Old_Counter : constant Natural := Counter;
+         Twice : constant Big := 2 * C0.Value;
+         Low : constant Big := 2 ** (Bits - 1);
+         T : Big := Cdiv (Low + Seed_Number (Seed, Count) mod Low, Twice);
+         C, A, Z : Big;
+      begin
+         loop
+            C := T * Twice + 1;
+            if C > 2 * Low then
+               T := Cdiv (Low, Twice);
+               C := T * Twice + 1;
+            end if;
+            Counter := Counter + 1;
+            if Looks_Prime (C) then
+               A := Seed_Number (Seed, Count) mod (C - 3) + 2;
+               Z := Ar.Powmod (A, 2 * T, C).Value;
+               if Ar.Gcd (Z - 1, C) = 1
+                 and then Ar.Powmod (Z, C0.Value, C).Value = 1
+               then
+                  if not Is_Prob_Prime (C) then
+                     raise Program_Error with "Shawe-Taylor prime not prime";
+                  end if;
+                  declare
+                     Text : constant String :=
+                       Proof_Line ("Pocklington", C, C0.Value, A) & C0_Text;
+                  begin
+                     return (Certificate_Length => Text'Length, Value => C,
+                             Certificate => Text);
+                  end;
+               end if;
+            else
+               for Index in 1 .. Count loop
+                  Rp.Seed_Plus_One (Seed);
+               end loop;
+            end if;
+            if Counter > Old_Counter + 10_000 + 16 * Bits then
+               raise Rp.Generation_Error with "Shawe-Taylor retry limit";
+            end if;
+            T := T + 1;
+         end loop;
+      end;
+   end Shawe_Taylor_Chain;
+   function Random_Shawe_Taylor_Prime_With_Cert
+     (G : in out R.Generator; Bits : Natural) return Certified_Prime
+   is
+      Native : U64;
+      Native_Cert : Rp.Prime_Certificate;
+      Seed : Rp.Seed_Bytes;
+      Counter : Natural := 0;
+   begin
+      if Bits <= 64 then
+         Rp.Random_Shawe_Taylor_Prime_With_Cert
+           (G, Bits, Native, Native_Cert);
+         if not Rp.Verify_Certificate (Native_Cert) then
+            raise Program_Error with "small Shawe-Taylor prime not proven";
+         end if;
+         return Small_Certified (To_Big (Native));
+      end if;
+      R.Random_Bytes (G, Seed);
+      return Headed (Shawe_Taylor_Chain (Bits, Seed, Counter));
+   end Random_Shawe_Taylor_Prime_With_Cert;
+   function Random_Shawe_Taylor_Prime
+     (G : in out R.Generator; Bits : Natural) return Big
+   is
+      Native : U64;
+   begin
+      if Bits <= 64 then
+         Rp.Random_Shawe_Taylor_Prime (G, Bits, Native);
+         return To_Big (Native);
+      end if;
+      return Random_Shawe_Taylor_Prime_With_Cert (G, Bits).Value;
+   end Random_Shawe_Taylor_Prime;
 end Math_Prime_Util.Big.Random;

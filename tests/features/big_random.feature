@@ -13,7 +13,7 @@ Feature: Big-integer seeded random primitives and prime generators
     When the Big random suite runs
     Then the compatibility unit accounts for all 25 rows of the random fixture
     And every skip states its fixture path, line number and reason
-    And the single replay line reports totals that add up to 25
+    And the count line of the random fixture reports totals that add up to 25
   Scenario: Ordinary random gate and guardrails
     When the Big random suite runs
     Then the unit passes within one minute and prints its measured time
