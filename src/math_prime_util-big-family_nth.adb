@@ -607,10 +607,10 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    --  Count a supported above-U64 range with the same nested-root
    --  decomposition as Powerful_Walk, retaining no generated values.
    function Powerful_Walk_Count
-     (Lo, Hi : Big; K : Natural) return Big;
+     (Lo, Hi : Big; K : Natural) return Big
+     with Pre => Lo >= 0 and then Hi >= Lo and then K >= 2;
    function Powerful_Walk_Count
      (Lo, Hi : Big; K : Natural) return Big
-     with Pre => Lo >= 0 and then Hi >= Lo and then K >= 2
    is
       Lo_F : constant Real := To_Real (Lo);
       Hi_F : constant Real := To_Real (Hi);
