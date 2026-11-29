@@ -218,7 +218,7 @@ package body Math_Prime_Util.Factor.Classes is
          end loop;
       end;
       if Primality.Is_Prime (M) /= 0 then
-         return False;
+         return M <= K;
       end if;
       F := Trial_Factor (M, (if K <= 290_000 then K else 4_999));
       M := F.Value (F.Count);

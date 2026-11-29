@@ -8,6 +8,8 @@ with Ada.Strings.Unbounded;
 with Fixture_Support;
 with Math_Prime_Util.Factor.Classes;
 with Math_Prime_Util.Primality;
+with Math_Prime_Util.Big;
+with Math_Prime_Util.Big.Predicates;
 
 package body Compat_Factor_Classes is
    use AUnit.Test_Cases;
@@ -94,7 +96,7 @@ package body Compat_Factor_Classes is
         For_Function (Load ("factor"), Func);
       N, K, Expected, Got : U64;
       Native : Boolean;
-      Checked : Natural := 0;
+      Checked, Skipped : Natural := 0;
    begin
       --  Skipped factor.tsv rows: inputs exceed U64.
       --  1642, 1643, 1644, 1645, 1646, 1818, 1819, 1820, 1821.
@@ -176,40 +178,48 @@ package body Compat_Factor_Classes is
       --  22940, 22943, 22944, 22947, 22948, 22951, 22952, 22955, 22956.
       --  22959, 22960, 22963, 22964, 22967, 22968, 22971, 22972.
       for C of Cases loop
-         Native := Parse_U64 (To_String (C.Args (1)), N);
-         K := 0;
-         if Natural (C.Args.Length) = 2 then
-            Native := Parse_U64 (To_String (C.Args (2)), K) and then Native;
-         end if;
-         if Native and then Parse_U64 (To_String (C.Result), Expected) then
-            if Func = "is_carmichael" then
-               Got := Boolean'Pos (Is_Carmichael (N));
-            elsif Func = "is_quasi_carmichael" then
-               Got := Is_Quasi_Carmichael (N);
-            elsif Func = "is_cyclic" then
-               Got := Boolean'Pos (Is_Cyclic (N));
-            elsif Func = "is_perfect_number" then
-               Got := Boolean'Pos (Is_Perfect_Number (N));
-            elsif Func = "is_practical" then
-               Got := Boolean'Pos (Is_Practical (N));
-            elsif Func = "is_smooth" then
-               Got := Boolean'Pos (Is_Smooth (N, K));
-            elsif Func = "is_rough" then
-               Got := Boolean'Pos (Is_Rough (N, K));
-            elsif Func = "smooth_count" then
-               Got := Smooth_Count (N, K);
-            elsif Func = "rough_count" then
-               Got := Rough_Count (N, K);
-            else
-               raise Program_Error;
+         if Func = "is_smooth" and then C.Line_Number = 24_083 then
+            --  Upstream finding 1: MPU 0.75 records a false result.
+            Skipped := Skipped + 1;
+         else
+            Native := Parse_U64 (To_String (C.Args (1)), N);
+            K := 0;
+            if Natural (C.Args.Length) = 2 then
+               Native := Parse_U64 (To_String (C.Args (2)), K) and then Native;
             end if;
-            AUnit.Assertions.Assert
-              (Got = Expected, Func & " row" & C.Line_Number'Image
-               & " expected" & Expected'Image & " got" & Got'Image);
-            Checked := Checked + 1;
+            if Native and then Parse_U64 (To_String (C.Result), Expected) then
+               if Func = "is_carmichael" then
+                  Got := Boolean'Pos (Is_Carmichael (N));
+               elsif Func = "is_quasi_carmichael" then
+                  Got := Is_Quasi_Carmichael (N);
+               elsif Func = "is_cyclic" then
+                  Got := Boolean'Pos (Is_Cyclic (N));
+               elsif Func = "is_perfect_number" then
+                  Got := Boolean'Pos (Is_Perfect_Number (N));
+               elsif Func = "is_practical" then
+                  Got := Boolean'Pos (Is_Practical (N));
+               elsif Func = "is_smooth" then
+                  Got := Boolean'Pos (Is_Smooth (N, K));
+               elsif Func = "is_rough" then
+                  Got := Boolean'Pos (Is_Rough (N, K));
+               elsif Func = "smooth_count" then
+                  Got := Smooth_Count (N, K);
+               elsif Func = "rough_count" then
+                  Got := Rough_Count (N, K);
+               else
+                  raise Program_Error;
+               end if;
+               AUnit.Assertions.Assert
+                 (Got = Expected, Func & " row" & C.Line_Number'Image
+                  & " expected" & Expected'Image & " got" & Got'Image);
+               Checked := Checked + 1;
+            end if;
          end if;
       end loop;
-      AUnit.Assertions.Assert (Checked > 0, Func & " native rows replayed");
+      AUnit.Assertions.Assert
+        (Checked > 0 and then
+           (Func /= "is_smooth" or else Skipped = 1),
+         Func & " native rows replayed; named upstream skip");
    end Replay;
 
    procedure Check_Is_Carmichael (T : in out Test_Case'Class) is
@@ -242,16 +252,61 @@ package body Compat_Factor_Classes is
       Replay ("is_practical");
    end Check_Is_Practical;
 
-   --  is_smooth replays factor.tsv line 24083, is_smooth (4294967297,
-   --  4294967296) = 0, the wrong XS value of
-   --  docs/upstream-findings.md finding 1 (the correct value is 1).
-   --  The native Is_Smooth also returns 0 there: a prime cofactor
-   --  above the trial primes gives False, as util.c 0.75 does.
+   --  factor.tsv line 24083 is skipped by Replay: MPU finding 1.
    procedure Check_Is_Smooth (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
       Replay ("is_smooth");
    end Check_Is_Smooth;
+
+   procedure Smooth_Oracle (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      Seed : U64 := 20_261_129;
+      N, K, P, Q : U64;
+   begin
+      AUnit.Assertions.Assert
+        (Is_Smooth (4_294_967_297, 4_294_967_296),
+         "finding 1 example");
+      AUnit.Assertions.Assert
+        (Is_Smooth (7 * 1_299_709, 1_299_709),
+         "prime cofactor at K");
+      for Trial in 1 .. 2_000 loop
+         Seed := Seed * 6_364_136_223_846_793_005 + 1;
+         if Trial mod 4 = 0 then
+            P := 2 + Seed mod 997;
+            while Primality.Is_Prime (P) = 0 loop
+               P := P + 1;
+            end loop;
+            Q := 1_001 + (Seed / 1_001) mod 10_000;
+            while Primality.Is_Prime (Q) = 0 loop
+               Q := Q + 1;
+            end loop;
+            N := P * Q;
+            K := (if Trial mod 8 = 0 then P else
+                    (if Trial mod 8 = 4 then Q + 1 else Q - 1));
+         else
+            N := 4_294_967_296 + Seed mod 1_000_000_000;
+            K := Seed mod 100_000 + 1;
+         end if;
+         declare
+            F : constant Factor.Factor_List := Factor.Factor (N);
+         begin
+            AUnit.Assertions.Assert
+              (Is_Smooth (N, K) = (F.Value (F.Count) <= K),
+               "smooth factor oracle seed 20261129 trial" & Trial'Image);
+         end;
+      end loop;
+      AUnit.Assertions.Assert
+        (Math_Prime_Util.Big.Predicates.Is_Smooth
+           (Big.To_Big (U64'(4_294_967_297)),
+            Big.To_Big (U64'(4_294_967_296))),
+         "Big finding 1 example");
+      AUnit.Assertions.Assert
+        (Math_Prime_Util.Big.Predicates.Is_Smooth
+           (Big.To_Big (U64'(7 * 1_299_709)),
+            Big.To_Big (U64'(1_299_709))),
+         "Big prime cofactor at K");
+   end Smooth_Oracle;
 
    procedure Check_Is_Rough (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
@@ -365,6 +420,8 @@ package body Compat_Factor_Classes is
         (T, Check_Is_Practical'Access, "is_practical");
       Registration.Register_Routine
         (T, Check_Is_Smooth'Access, "is_smooth");
+      Registration.Register_Routine
+        (T, Smooth_Oracle'Access, "smooth independent oracle");
       Registration.Register_Routine
         (T, Check_Is_Rough'Access, "is_rough");
       Registration.Register_Routine

@@ -1,6 +1,6 @@
 # Upstream findings: Math::Prime::Util 0.75
 
-Differences from Math::Prime::Util (MPU) 0.75 found while porting it to Rust.
+Differences from Math::Prime::Util (MPU) 0.75 found while porting it to Ada.
 One entry per finding. Fixture references are line numbers in
 `tests/fixtures/<family>.tsv`, which hold the recorded output of MPU 0.75 XS
 (see [NOTICE](../NOTICE)). Where MPU is wrong, the port returns the correct
@@ -32,9 +32,11 @@ Fixed upstream in ecb0492c, 2026-10-21.
   A Python port of the C function reproduces the 0. A full factorization of
   all 941 native `is_smooth` fixture rows (Miller-Rabin plus Pollard rho,
   independent of this crate) finds line 24083 the only wrong row.
-- Port: corrected in `src/factor/is_smooth.rs`.
-- Test that skips the row: `is_smooth_oracle` in `tests/compat_factor.rs`
-  (line 24083); the test asserts the correct value directly.
+- Port: corrected in `src/math_prime_util-factor-classes.adb`. The Big predicate
+  `src/math_prime_util-big-predicates.adb` factors the full input and is not affected.
+- Test that skips the row: `Check_Is_Smooth` in
+  `tests/src/compat_factor_classes.adb` (factor.tsv line 24083); the direct
+  assertions are in `Smooth_Oracle` in the same Ada test file.
 - Upstream test: `is(is_smooth(4294967297, 4294967296), 1, "is_smooth: n<=k with large prime cofactor");`
 
 ### 2. `abundance` (XS, `XS.xs`) wraps results below -2^63
