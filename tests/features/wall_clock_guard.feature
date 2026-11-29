@@ -11,6 +11,9 @@ Feature: Test timing uses a hang guard
       | 0.0     | rejected |
       | 60.0    | accepted |
       | 120.0   | accepted |
+      | 5.0E1   | rejected |
+      | 6.0E1   | accepted |
+      | 59_999E-3 | rejected |
 
   Scenario: Range boundaries print measured seconds
     Given the compiled powers test runner
