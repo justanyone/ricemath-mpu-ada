@@ -32,7 +32,8 @@ Fixed upstream in ecb0492c, 2026-10-21.
   A Python port of the C function reproduces the 0. A full factorization of
   all 941 native `is_smooth` fixture rows (Miller-Rabin plus Pollard rho,
   independent of this crate) finds line 24083 the only wrong row.
-- Port: corrected in `src/math_prime_util-factor-classes.adb`.
+- Port: corrected in `src/math_prime_util-factor-classes.adb`. The Big predicate
+  `src/math_prime_util-big-predicates.adb` factors the full input and is not affected.
 - Test that skips the row: `Check_Is_Smooth` in
   `tests/src/compat_factor_classes.adb` (factor.tsv line 24083); the direct
   assertions are in `Smooth_Oracle` in the same Ada test file.
