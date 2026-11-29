@@ -70,7 +70,7 @@ def check_rational_replay(completed):
 def check_totals(completed):
     output = output_of(completed)
     expected = {
-        "families": (520, 0, 520),
+        "families": (525, 0, 525),
         "combinat": (1006, 2, 1008),
         "arith": (74, 0, 74),
         "rational": (918, 7, 925),
@@ -81,7 +81,7 @@ def check_totals(completed):
             f"skipped={skipped} total={total}"
         ) in output
     lines = [l for l in output.splitlines() if l.startswith("replay compat_ranges ")]
-    assert lines == ["replay compat_ranges replayed=2518 skipped=9"], lines
+    assert lines == ["replay compat_ranges replayed=2523 skipped=9"], lines
     for line in output.splitlines():
         if line.startswith("skip "):
             assert re.match(r"skip tests/fixtures/\w+\.tsv:\d+ \w+ \S", line), line

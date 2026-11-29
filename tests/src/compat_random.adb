@@ -172,7 +172,7 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                --  Native_Arguments (140): random.tsv:73..76,91..92,
                --  99..100,103,105 and these same offsets in each of
                --  the other 13 seed blocks (stride 232, through 3121).
-               --  Native_Arguments: signed/>64-bit inputs need bigint.
+               --  Replayed by Compat_Big_Native_Wide.Replay_Third.
                Skipped := Skipped + 1;
             end if;
          end;
@@ -381,7 +381,7 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
               "random_unrestricted_semiprime"
             then
                --  Typed_Arguments: Perl undef, negative and nonnumeric bounds
-               --  have no U64 representation; test Ada contracts separately.
+               --  counted by Compat_Big_Native_Wide.Replay_Third.
                Fits := Parse_U64 (Arg (2), A);
                if F in "random_prime" | "random_prime_seq" then
                   if Natural (C.Args.Length) = 3 then
@@ -391,12 +391,13 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                      A := 2;
                   end if;
                elsif F = "random_ndigit_prime" then
-                  --  Bigint_Digits: 20..30 digits use the Perl bigint path.
+                  --  Bigint_Digits: Compat_Big_Native_Wide.Replay_Third.
+                  --  Named rounding cases there check prime properties.
                   Fits := Fits and then A <= 19;
                else
-                  --  Bigint_Bits: 65..128-bit primes and semiprimes belong
-                  --  to PLAN phase 9. random_strong_prime starts at 128 bits
-                  --  and has no native entry point, so its rows are deferred.
+                  --  Bigint_Bits: primes and semiprimes are replayed by
+                  --  Compat_Big_Native_Wide.Replay_Third, together with
+                  --  the random_strong_prime rows starting at 128 bits.
                   Fits := Fits and then A <= 64;
                end if;
                if Fits then

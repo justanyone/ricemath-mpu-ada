@@ -35,7 +35,7 @@ def check_results(completed, outcome):
         if outcome == "every applicable family fixture row is accounted for":
             # Ada independently totals every applicable row and checks equality.
             assert (
-                "fixture tests/fixtures/families.tsv replayed=520 skipped=0 total=520"
+                "fixture tests/fixtures/families.tsv replayed=525 skipped=0 total=525"
                 in output
             )
         elif outcome == "the raised boundaries pass their five second checks":

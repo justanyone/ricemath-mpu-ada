@@ -1,7 +1,11 @@
 """BDD scenarios for mocked mutation execution and byte-exact restoration."""
 
 from pytest_bdd import scenarios, when
-from test_bdd_mutation_finder import mutation_checks, checks_pass, run_checks
+from mutation_steps import run_checks
+
+# Public entry point discovered dynamically by pytest.
+__all__ = ["pytest_plugins"]
+pytest_plugins = ("mutation_steps",)
 
 scenarios("features/mutation_execution.feature")
 

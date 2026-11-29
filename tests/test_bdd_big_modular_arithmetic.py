@@ -20,9 +20,9 @@ OPERATIONS = (
 )
 # Justification: register the existing foundation Given step without duplicating it.
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
-def run_case(runner):
+def run_case(runner, name="Big mod helpers"):
     return subprocess.run(
-        ["nice", "-n", "10", str(runner), "Big mod helpers"],
+        ["nice", "-n", "10", str(runner), name],
         cwd=foundation.ROOT / "tests", capture_output=True, text=True,
         timeout=119, check=False,
     )
