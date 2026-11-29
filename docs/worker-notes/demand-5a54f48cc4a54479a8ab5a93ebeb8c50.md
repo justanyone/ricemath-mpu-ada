@@ -12,3 +12,4 @@ The checked test build passed in 104.54 seconds; the full AUnit suite is now run
 The full checked AUnit run is still active; the gate captures runner output until completion. Waiting for its verdict without reading logfiles.
 The full AUnit runner remains active with no returned verdict. All preceding gate stages passed; next action remains reproducing the specific failed check.
 Waiting on the existing full-suite process; there is still no test verdict to diagnose. No fixture or source changes have been made.
+Final result: XDG_RUNTIME_DIR="$PWD/obj" PYTHONDONTWRITEBYTECODE=1 nice -n 10 sh tools/gate.sh exited 0 with == gate: green, including the full checked AUnit runner and all subsequent checks. The reported failure did not reproduce on the launcher-merged head; no source, fixture, workflow, plan, or tracked STATUS.md changes were needed.
