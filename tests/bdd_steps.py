@@ -6,13 +6,18 @@ Build the tests crate with Alire before running these scenarios.
 import subprocess
 from pathlib import Path
 
+import pytest
 from pytest_bdd import given, then
 
 
 def built_runner(name):
-    """Return an existing named tests/bin main without invoking a build."""
+    """Return an existing named tests/bin main without invoking a build.
+
+    Skip the scenario when the main is not built: a plain checkout has no Ada build.
+    """
     runner = Path(__file__).resolve().parent / "bin" / name
-    assert runner.is_file(), f"Build the tests crate with Alire first: {runner}"
+    if not runner.is_file():
+        pytest.skip(f"Build the tests crate with Alire first: {runner}")
     return runner
 
 
