@@ -22,3 +22,4 @@ The full gate passed (exit 0). The command transport shortened the runner output
 Recorded the successful gate command and all 13 steps in the note. The independent replay is collecting complete counters in memory; the opening paragraph now states both the observed 45-file inventory and the limits of unique per-file/recursive-tree evidence.
 Added the bigint_sets sorted/unique-input oracle class (52 skips) from the captured gate prefix. Interim documentation checks still pass; the reduced-output runner repeat is pending.
 The independent runner remains active. Its complete in-memory capture will be summarized before crossing the command transport, preserving counters that were lost from the first gate response.
+Prepared the final accounting approach: whole-file totals where existing counters justify them, explicitly labeled subsets elsewhere, and no arithmetic across overlapping native suites. The reduced-output replay is still running.
