@@ -192,4 +192,134 @@ package body Math_Prime_Util.Big.Iter is
          exit when Context.Stop;
       end loop;
    end Fordivisors;
+   --  PP.pm: forprimes. Walk with Next_Prime; no sieve, no cutoff.
+   procedure Forprimes
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+   is
+      Context : Loop_Context := (Active => True, Stop => False);
+      P : Big;
+   begin
+      if Low > High or else High < 2 then
+         return;
+      end if;
+      P := (if Low <= 2 then BI.To_Big_Integer (2)
+            else Pr.Next_Prime (Low - 1));
+      while P <= High loop
+         Process (P, Context);
+         exit when Context.Stop or else P = High;
+         P := Pr.Next_Prime (P);
+      end loop;
+   end Forprimes;
+   procedure Forprimes
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Forprimes (2, High, Process);
+   end Forprimes;
+   --  PP.pm: forcomposites, _forcomp_sub. The composites are the gaps
+   --  between the primes met on the way up: one Next_Prime call for each
+   --  prime of the range. Step is one for all composites, two for the odd
+   --  composites (First is odd then, and so is every prime above two).
+   procedure Gaps
+     (First, High, Step : Big;
+      Process : not null access procedure
+        (Value : Big; Context : in out Loop_Context));
+   procedure Gaps
+     (First, High, Step : Big;
+      Process : not null access procedure
+        (Value : Big; Context : in out Loop_Context))
+   is
+      Context : Loop_Context := (Active => True, Stop => False);
+      C : Big := First;
+      P : Big;
+   begin
+      if First > High then
+         return;
+      end if;
+      P := Pr.Next_Prime (First - 1);
+      while C <= High loop
+         if C < P then
+            Process (C, Context);
+            exit when Context.Stop;
+         else
+            exit when C = High;
+            P := Pr.Next_Prime (P);
+         end if;
+         C := C + Step;
+      end loop;
+   end Gaps;
+   procedure Forcomposites
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Gaps ((if Low > 4 then Low else 4), High, 1, Process);
+   end Forcomposites;
+   procedure Forcomposites
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Gaps (4, High, 1, Process);
+   end Forcomposites;
+   procedure Foroddcomposites
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+   is
+      First : Big := (if Low > 9 then Low else 9);
+   begin
+      if First mod 2 = 0 then
+         First := First + 1;
+      end if;
+      Gaps (First, High, 2, Process);
+   end Foroddcomposites;
+   procedure Foroddcomposites
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Gaps (9, High, 2, Process);
+   end Foroddcomposites;
+   --  PrimeIterator.pm: the smallest prime of Start or more.
+   function First_Prime (Start : Big) return Big is
+     (if Start <= 2 then BI.To_Big_Integer (2) else Pr.Next_Prime (Start - 1));
+   function Prime_Iterator (Start : BI.Big_Integer := 2) return Prime_Cursor is
+     (Pending => First_Prime (Start));
+   procedure Next (Cursor : in out Prime_Cursor; Value : out BI.Big_Integer) is
+   begin
+      Value := Cursor.Pending;
+      Cursor.Pending := Pr.Next_Prime (Cursor.Pending);
+   end Next;
+   function Prime_Iterator_Object
+     (Start : BI.Big_Integer := 2) return Prime_Object is
+     (Current => First_Prime (Start));
+   function Value (Cursor : Prime_Object) return BI.Big_Integer is
+     (Cursor.Current);
+   function Peek (Cursor : Prime_Object) return BI.Big_Integer is
+     (Pr.Next_Prime (Cursor.Current));
+   procedure Next (Cursor : in out Prime_Object) is
+   begin
+      Cursor.Current := Peek (Cursor);
+   end Next;
+   procedure Prev (Cursor : in out Prime_Object) is
+   begin
+      if Cursor.Current > 2 then
+         Cursor.Current := Pr.Prev_Prime (Cursor.Current).Value;
+      end if;
+   end Prev;
+   procedure Rewind (Cursor : in out Prime_Object; Start : BI.Big_Integer := 2)
+   is
+   begin
+      Cursor.Current := First_Prime (Start);
+   end Rewind;
+   procedure Iterate
+     (Cursor : in out Prime_Object; Result : out BI.Big_Integer) is
+   begin
+      Result := Cursor.Current;
+      Next (Cursor);
+   end Iterate;
 end Math_Prime_Util.Big.Iter;
