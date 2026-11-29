@@ -22,7 +22,7 @@ bdd.when("the wide random replay runs", target_fixture="result")(replay)
 def replay_counts(result):
     assert "replay compat_big_native_wide_3 replayed=447 skipped=59" in result.stdout
 
-bdd.then("the wide random replay accounts for every selected row")(replay_counts)
+bdd.then("the wide random replay reports replayed=447 skipped=59")(replay_counts)
 
 
 # Justification: require property checks for every named upstream rounding exception.

@@ -865,6 +865,8 @@ package body Compat_Big_Native_Wide is
                      Assert (V mod 2 = 0 and then
                              Pr.Is_Prob_Prime (V / 2) /= 0,
                              "rounding row has exactly two prime factors");
+                     Assert (Fa.Prime_Bigomega (V) = 2,
+                             "factorization has exactly two prime factors");
                   end if;
                end;
                Rounding_Checked := Rounding_Checked + 1;

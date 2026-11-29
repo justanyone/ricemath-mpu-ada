@@ -543,7 +543,8 @@ semiprime rows whose first factor is 2, it reports inequality when the exact
 product is 2**78; an empty partition can then be chosen.
 `Big.Random.Random_Prime_Core` uses exact integer equality, as intended.
 `Compat_Big_Native_Wide.Replay_Third` names the 17 affected fixture rows in
-`Rounded_Part_Product`, skips only their bit-exact comparisons, and checks
+`Rounded_Part_Product` (random.tsv lines 163 + 232*S, S = 0..13,
+and 229, 461, 1389), skips only their bit-exact comparisons, and checks
 25 digits plus probable primality, or 81 bits plus exactly two prime factors.
 The other selected rows retain exact equality checks.
 
