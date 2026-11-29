@@ -134,15 +134,10 @@ package body Math_Prime_Util.Config is
                   raise Math_Prime_Util.Errors.Configuration_Error with
                     "Cannot disable secure once set";
                end if;
-            when Key_Irand =>
-               --  Deprecated in MPU (a warning only). It named the random
-               --  source, so secure locks it.
-               if Settings.Secure then
-                  raise Math_Prime_Util.Errors.Configuration_Error with
-                    "irand is locked once secure is set";
-               end if;
-            when Key_Use_Primeinc =>
-               null;  --  Deprecated in MPU: a warning only.
+            when Key_Irand | Key_Use_Primeinc =>
+               --  Deprecated in MPU: prime_set_config only warns, before
+               --  and after secure. No effect and no error here.
+               null;
             when Key_Unknown =>
                raise Math_Prime_Util.Errors.Configuration_Error with
                  "Unknown or invalid configuration setting";

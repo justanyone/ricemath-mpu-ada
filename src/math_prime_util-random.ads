@@ -11,6 +11,10 @@ package Math_Prime_Util.Random with SPARK_Mode => On is
    --  Whether a seed has been supplied. A new generator cannot emit bytes.
    function Is_Seeded (G : Generator) return Boolean;
    --  Seed bytes; short seeds use insecure PCG. Use >=16 unpredictable bytes.
+   --  Secure: MPU refuses a manual seed once its secure setting is set.
+   --  Generators here are caller-owned, and this package stays SPARK and
+   --  does not read the global setting, so a seed is accepted after
+   --  secure (see Math_Prime_Util.Config.Prime_Set_Config).
    procedure Csrand (G : out Generator; Seed : Byte_Array)
      with Post => Is_Seeded (G);
    --  Seed from the operating system. Entropy failure raises Entropy_Error.
@@ -24,6 +28,7 @@ package Math_Prime_Util.Random with SPARK_Mode => On is
      with Pre => Is_Seeded (G), Post => Value <= 16#FFFF_FFFF#;
    --  XS.xs srand / csprng.c csprng_srand: seed with a native integer.
    --  Returns Seed in Value; this deterministic seed is not secure entropy.
+   --  Accepted after secure, as for Csrand with a seed.
    procedure Srand (G : out Generator; Seed : U64; Value : out U64)
      with Post => Is_Seeded (G) and then Value = Seed;
    --  XS.xs srand: seed from OS entropy and return the native seed.
