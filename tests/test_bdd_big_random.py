@@ -90,7 +90,7 @@ def accounted(completed):
     assert len(rows) == 25, rows
     source = UNIT.read_text()
     assert "Expected_Rows : constant := 25;" in source
-    assert 'Report ("compat_big_random", Replayed, Skipped, Expected_Rows)' in source
+    assert "count bigint_random.tsv replayed=24 skipped=1" in output, output
     assert "for C of Rows loop" in source
     assert output.count("replay compat_big_random ") == 1, output
 # Justification: each named skip carries its path, line number and reason.
@@ -108,14 +108,15 @@ def skips(completed):
         assert rows[number][3] == ["ERROR"], rows[number]
     source = UNIT.read_text()
     assert "Skip bigint_random.tsv:23 (MPU075_PP_SAFE_INTERNAL)" in source
-# Justification: the single summary line carries N replayed and M skipped, and N + M is 25.
-@then("the single replay line reports totals that add up to 25")
+# Justification: the count line of bigint_random.tsv carries N replayed and M skipped, and N + M is 25.
+@then("the count line of the random fixture reports totals that add up to 25")
 def accounting(completed):
     output = assert_passed(completed)
-    lines = [x for x in output.splitlines() if x.startswith("replay ")]
+    lines = [x for x in output.splitlines()
+             if x.startswith("count bigint_random.tsv ")]
     assert len(lines) == 1, lines
     match = re.fullmatch(
-        r"replay compat_big_random replayed=(\d+) skipped=(\d+)", lines[0])
+        r"count bigint_random.tsv replayed=(\d+) skipped=(\d+)", lines[0])
     assert match, lines
     assert int(match.group(1)) + int(match.group(2)) == 25, lines
 # Justification: criterion 4 bounds the unit run to one minute and prints the time.

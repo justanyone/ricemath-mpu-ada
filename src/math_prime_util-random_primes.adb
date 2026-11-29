@@ -360,8 +360,6 @@ package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
       Random_Nbit_Prime (G, Bits, Value);
    end Random_Proven_Prime;
 
-   subtype Digest is Byte_Array (0 .. 31);
-   subtype Seed_Bytes is Byte_Array (0 .. 63);
    --  SHA-256 for fixed 512-bit seeds in RandomPrimes.pm.
    --  Two compression blocks: seed, then the SHA padding and 512-bit length.
    function Hash (Seed : Seed_Bytes) return Digest;
@@ -526,6 +524,18 @@ package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
          end loop;
       end if;
    end Shawe_Taylor;
+
+   function Seed_Hash (Seed : Seed_Bytes) return Digest is (Hash (Seed));
+   procedure Seed_Plus_One (Seed : in out Seed_Bytes) is
+   begin
+      Increment (Seed);
+   end Seed_Plus_One;
+   procedure Shawe_Taylor_Seeded
+     (Bits : Natural; Seed : in out Seed_Bytes;
+      Counter : in out Natural; Value : out U64) is
+   begin
+      Shawe_Taylor (Bits, Seed, Counter, Value);
+   end Shawe_Taylor_Seeded;
 
    function Verify_Certificate (Certificate : Prime_Certificate) return Boolean
    is (Prime (Certificate.N));
