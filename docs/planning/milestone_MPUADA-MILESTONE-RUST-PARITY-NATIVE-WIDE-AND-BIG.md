@@ -7,91 +7,91 @@ Audit date: 2026-11-29. Audited base: `bb6e35b093c996cb63ae9dc2aec1b631d51e16d0`
 The packet marks all 25 direct dependencies done. The following command output records matching first-parent integrations on the audited base, including numbered continuation rows where present. A merge subject is repository evidence of integration; the packet supplies no recursive child tree, so it cannot establish that an unavailable child list is exhaustive.
 
 ```text
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BENCHMARKS-AND-MUTATION-TOOL(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BENCHMARKS-AND-MUTATION-TOOL(-[0-9]+)?\)'
 0b670dc084d63b3093bf740bcdd7dea005b94202 Merge task/mpuada-benchmarks-and-mutation-tool-3-20261128-xo (MPUADA-BENCHMARKS-AND-MUTATION-TOOL-3) into dev-mpuada-001
 b0d8a5141366b7224118e5b44575fb242c7e7913 Merge task/mpuada-benchmarks-and-mutation-tool-1-20261128-x (MPUADA-BENCHMARKS-AND-MUTATION-TOOL-1) into dev-mpuada-001
 c5ce749278b384cac202ebeacd45adc501744a44 Merge task/mpuada-benchmarks-and-mutation-tool-2-20261128-x (MPUADA-BENCHMARKS-AND-MUTATION-TOOL-2) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-COMBINAT-RATIONAL-DIGITS-AND-ONEINT(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-COMBINAT-RATIONAL-DIGITS-AND-ONEINT(-[0-9]+)?\)'
 b03a2fd9ac5939cddcefb35b7a6d53ad91bc3efb Merge task/mpuada-big-combinat-rational-digits-and-oneint-3-20261129-xo (MPUADA-BIG-COMBINAT-RATIONAL-DIGITS-AND-ONEINT-3) into dev-mpuada-001
 6dc76a6662013eada42fd0d99fde545301b78d28 Merge task/mpuada-big-combinat-rational-digits-and-oneint-1-20261129-xo (MPUADA-BIG-COMBINAT-RATIONAL-DIGITS-AND-ONEINT-1) into dev-mpuada-001
 7205532ca9a4b2b97dc13ad893dba5bc36a17b63 Merge task/mpuada-big-combinat-rational-digits-and-oneint-2-20261129-xo (MPUADA-BIG-COMBINAT-RATIONAL-DIGITS-AND-ONEINT-2) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-COUNTS-FAMILY-COUNTS-AND-NTH(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-COUNTS-FAMILY-COUNTS-AND-NTH(-[0-9]+)?\)'
 ef40b5db5462e169eadcd8400ca6376d490ca1f2 Merge task/mpuada-big-counts-family-counts-and-nth-3-20261129-xo (MPUADA-BIG-COUNTS-FAMILY-COUNTS-AND-NTH-3) into dev-mpuada-001
 05cb95be26bf5487e015278ea3e57b003d871df9 Merge task/fx1-mpuada-big-counts-family-counts-and-nth-2-20261129-xo (MPUADA-BIG-COUNTS-FAMILY-COUNTS-AND-NTH-2) into dev-mpuada-001
 36c96f1fea4c646d3b7e47e4e2ed009e44307e53 Merge task/mpuada-big-counts-family-counts-and-nth-1-20261129-xo (MPUADA-BIG-COUNTS-FAMILY-COUNTS-AND-NTH-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-FACTOR-DIVISORS-FUNCTIONS-PREDICATES(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-FACTOR-DIVISORS-FUNCTIONS-PREDICATES(-[0-9]+)?\)'
 b90f3bd284bd443a96e07cfe1ddff40037b92790 Merge task/mpuada-big-factor-divisors-functions-predicates-3-20261129-xo (MPUADA-BIG-FACTOR-DIVISORS-FUNCTIONS-PREDICATES-3) into dev-mpuada-001
 e4b49c853d6ba66ea435402f7b62a9c21186551b Merge task/mpuada-big-factor-divisors-functions-predicates-2-20261129-xo (MPUADA-BIG-FACTOR-DIVISORS-FUNCTIONS-PREDICATES-2) into dev-mpuada-001
 b3ae08b2995f9d96edc32e8e3edef0297dea45b3 Merge task/mpuada-big-factor-divisors-functions-predicates-1-20261129-xo (MPUADA-BIG-FACTOR-DIVISORS-FUNCTIONS-PREDICATES-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-FAMILIES-GOLDBACH-AND-SEQUENCES(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-FAMILIES-GOLDBACH-AND-SEQUENCES(-[0-9]+)?\)'
 60f49332f8036e1a32a0267499c426ab6d462ce3 Merge task/mpuada-big-families-goldbach-and-sequences-3-20261129-xo (MPUADA-BIG-FAMILIES-GOLDBACH-AND-SEQUENCES-3) into dev-mpuada-001
 7aa28648db552f4056881a346d7629991af0ae3c Merge task/mpuada-big-families-goldbach-and-sequences-2-20261129-xo (MPUADA-BIG-FAMILIES-GOLDBACH-AND-SEQUENCES-2) into dev-mpuada-001
 7c2b47f8dec89bc162ad7ec3ce78baf362039914 Merge task/mpuada-big-families-goldbach-and-sequences-1-20261129-xo (MPUADA-BIG-FAMILIES-GOLDBACH-AND-SEQUENCES-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-FAMILY-BOUNDS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-FAMILY-BOUNDS(-[0-9]+)?\)'
 0b543066c0c3ee233f429faa25a1bec12381ad2d Merge task/mpuada-big-family-bounds-3-20261129-xo (MPUADA-BIG-FAMILY-BOUNDS-3) into dev-mpuada-001
 ea2c805325f214bdeeb974a8de75c6a2960222c0 Merge task/mpuada-big-family-bounds-2-20261129-xo (MPUADA-BIG-FAMILY-BOUNDS-2) into dev-mpuada-001
 7ed02434fbf0ce29f5fece4e63af3c07a0c8f968 Merge task/mpuada-big-family-bounds-1-20261129-xo (MPUADA-BIG-FAMILY-BOUNDS-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-FOUNDATION-AND-ARITH(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-FOUNDATION-AND-ARITH(-[0-9]+)?\)'
 4762f0e17a83cda219b9132fd3fe198da989c463 Merge task/mpuada-big-foundation-and-arith-3-20261128-xo (MPUADA-BIG-FOUNDATION-AND-ARITH-3) into dev-mpuada-001
 1dc60d99c4e059504321bd039c0ce0d2d516bf98 Merge task/mpuada-big-foundation-and-arith-2-20261128-x (MPUADA-BIG-FOUNDATION-AND-ARITH-2) into dev-mpuada-001
 1251e9075867c7f9a5992e7dbe5b62ef464d14ee Merge task/mpuada-big-foundation-and-arith-1-20261128-x (MPUADA-BIG-FOUNDATION-AND-ARITH-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-ITER-AND-SETS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-ITER-AND-SETS(-[0-9]+)?\)'
 737d630cda8f5dbc38e574d6cbea3eb9b6241aa0 Merge task/mpuada-big-iter-and-sets-3-20261129-xo (MPUADA-BIG-ITER-AND-SETS-3) into dev-mpuada-001
 fb14368762719ca330b164f11a645775d777bdf7 Merge task/mpuada-big-iter-and-sets-2-20261129-xo (MPUADA-BIG-ITER-AND-SETS-2) into dev-mpuada-001
 f2d28f14c12a84a8c97e798e0a6d0bcfce6f99f8 Merge task/mpuada-big-iter-and-sets-1-20261129-xo (MPUADA-BIG-ITER-AND-SETS-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-MODULAR-AND-MODHELPERS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-MODULAR-AND-MODHELPERS(-[0-9]+)?\)'
 4ca8484c0d4b0844cdb0b92595d2222043bc198b Merge task/mpuada-big-modular-and-modhelpers-3-20261129-xo (MPUADA-BIG-MODULAR-AND-MODHELPERS-3) into dev-mpuada-001
 a01de3317297a51984a6e3114639cb0883b6fbb3 Merge task/mpuada-big-modular-and-modhelpers-2-20261129-xo (MPUADA-BIG-MODULAR-AND-MODHELPERS-2) into dev-mpuada-001
 8a336ec2e0a2b7f70c04f5c7d9505d5a6ed72828 Merge task/mpuada-big-modular-and-modhelpers-1-20261129-xo (MPUADA-BIG-MODULAR-AND-MODHELPERS-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-PRIMALITY(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-PRIMALITY(-[0-9]+)?\)'
 ed1c6f80c594331e2a7d25b4c0c1ebd58c7f3806 Merge task/mpuada-big-primality-3-20261128-xo (MPUADA-BIG-PRIMALITY-3) into dev-mpuada-001
 a22e3bbc51ce18ac70309171ef29d2ebe34180a3 Merge task/mpuada-big-primality-2-20261128-xo (MPUADA-BIG-PRIMALITY-2) into dev-mpuada-001
 810d330f54a8c9c2aec7e8b62e98304e95cf13a9 Merge task/mpuada-big-primality-1-20261128-xo (MPUADA-BIG-PRIMALITY-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-BIG-PROVING-AND-RANDOM(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-BIG-PROVING-AND-RANDOM(-[0-9]+)?\)'
 5d2530806d71475ec23478d0457c7199f4355fc9 Merge task/mpuada-big-proving-and-random-3-20261129-xo (MPUADA-BIG-PROVING-AND-RANDOM-3) into dev-mpuada-001
 689ebf25757c27b95f3bbfb7ed1bb25f2f1f051c Merge task/mpuada-big-proving-and-random-1-20261129-xo (MPUADA-BIG-PROVING-AND-RANDOM-1) into dev-mpuada-001
 cc3d0bac8a2de8910a3f71459ed434593de2be7c Merge task/mpuada-big-proving-and-random-2-20261129-xo (MPUADA-BIG-PROVING-AND-RANDOM-2) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE(-[0-9]+)?\)'
 af9c37d7a5988ca7ab5be474dfe17dc995f3b52b Merge task/mpuada-ci-matrix-and-release-archive-3-20261129-xo (MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE-3) into dev-mpuada-001
 d80c6d5c0133284ec0761228076be6553e82c68f Merge task/fx1-mpuada-ci-matrix-and-release-archive-2-20261129-xo (MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE-2) into dev-mpuada-001
 72c6416afac5ca262a9216cd64020d7d2a94b1d0 Merge task/mpuada-ci-matrix-and-release-archive-1-20261128-xo (MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-GATE-FORMAT-GNATCHECK-AND-STATUS-CHECK(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-GATE-FORMAT-GNATCHECK-AND-STATUS-CHECK(-[0-9]+)?\)'
 4fd49c2daf656c0d226c746a45b4e64fe530b2f4 Merge task/fx1-mpuada-gate-format-gnatcheck-and-status-check-20261128-x (MPUADA-GATE-FORMAT-GNATCHECK-AND-STATUS-CHECK) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-GATE-GNATPROVE-AND-GNATCOV-STEPS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-GATE-GNATPROVE-AND-GNATCOV-STEPS(-[0-9]+)?\)'
 b9b05bea3ead89e7f13ab5f3071f0ecb092921ee Merge task/mpuada-gate-gnatprove-and-gnatcov-steps-3-20261128-xo (MPUADA-GATE-GNATPROVE-AND-GNATCOV-STEPS-3) into dev-mpuada-001
 9957dda51a3615371e1e662db8402c7437816c8d Merge task/mpuada-gate-gnatprove-and-gnatcov-steps-2-20261128-xo (MPUADA-GATE-GNATPROVE-AND-GNATCOV-STEPS-2) into dev-mpuada-001
 c31b2bdaf899d53751d96ca99a634e94eb2be3f6 Merge task/mpuada-gate-gnatprove-and-gnatcov-steps-1-20261128-xo (MPUADA-GATE-GNATPROVE-AND-GNATCOV-STEPS-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-GATE-RUNS-EVERY-TEST-AND-TREE-HOLDS-NO-ARTEFACTS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-GATE-RUNS-EVERY-TEST-AND-TREE-HOLDS-NO-ARTEFACTS(-[0-9]+)?\)'
 1f149f86b7212c258c87d3ef350daf4be073780f Merge task/mpuada-gate-runs-every-test-and-tree-holds-no-artefacts-20261128-x (MPUADA-GATE-RUNS-EVERY-TEST-AND-TREE-HOLDS-NO-ARTEFACTS) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-GNATDOC-README-AND-CHANGELOG(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-GNATDOC-README-AND-CHANGELOG(-[0-9]+)?\)'
 1530cb7aae1038d82755854eb44bc613974ffc46 Merge task/mpuada-gnatdoc-readme-and-changelog-20261128-xo (MPUADA-GNATDOC-README-AND-CHANGELOG) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-NATIVE-NONE-SHAPES-CHECKED-FORMS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-NATIVE-NONE-SHAPES-CHECKED-FORMS(-[0-9]+)?\)'
 39c3c6efde899f4be780a5a29e18ea2aa30713d0 Merge task/mpuada-native-none-shapes-checked-forms-20261128-xo (MPUADA-NATIVE-NONE-SHAPES-CHECKED-FORMS) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-NATIVE-RANGES-WIDER-AND-HCLASSNO-SIGNED(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-NATIVE-RANGES-WIDER-AND-HCLASSNO-SIGNED(-[0-9]+)?\)'
 3933a2bd95f3f3dd897f058793485f444edc4260 Merge task/mpuada-native-ranges-wider-and-hclassno-signed-3-20261128-xo (MPUADA-NATIVE-RANGES-WIDER-AND-HCLASSNO-SIGNED-3) into dev-mpuada-001
 3535a1951b88f2a87c96d039b493d083308e44e4 Merge task/mpuada-native-ranges-wider-and-hclassno-signed-2-20261128-xo (MPUADA-NATIVE-RANGES-WIDER-AND-HCLASSNO-SIGNED-2) into dev-mpuada-001
 68985b9f1eca408415d6c6d2d78651b2d50b4bb9 Merge task/fx1-mpuada-native-ranges-wider-and-hclassno-signed-1-20261128-x (MPUADA-NATIVE-RANGES-WIDER-AND-HCLASSNO-SIGNED-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-RANGE-HELPERS-FAREY-AND-ROOT-PREDICATES(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-RANGE-HELPERS-FAREY-AND-ROOT-PREDICATES(-[0-9]+)?\)'
 204378c88d93e444d1bcec31c24f8d0925c81f02 Merge task/mpuada-range-helpers-farey-and-root-predicates-20261128-x (MPUADA-RANGE-HELPERS-FAREY-AND-ROOT-PREDICATES) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-REPLAY-MODULAR-CONFIG-TOP-LUCKY-ITER-RANDOM(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-REPLAY-MODULAR-CONFIG-TOP-LUCKY-ITER-RANDOM(-[0-9]+)?\)'
 f963288a5056ae1e0e8224691113c5b920c167bb Merge task/mpuada-replay-modular-config-top-lucky-iter-random-20261128-x (MPUADA-REPLAY-MODULAR-CONFIG-TOP-LUCKY-ITER-RANDOM) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-REPLAY-POWER-FAMILIES-FACTOR-AND-SMALL-LEFTOVERS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-REPLAY-POWER-FAMILIES-FACTOR-AND-SMALL-LEFTOVERS(-[0-9]+)?\)'
 fbb538923d8011391ffee12513b63f3c970c4561 Merge task/mpuada-replay-power-families-factor-and-small-leftovers-3-20261128-x (MPUADA-REPLAY-POWER-FAMILIES-FACTOR-AND-SMALL-LEFTOVERS-3) into dev-mpuada-001
 18d033b3d71bfb1d01a0b4cdb5d009b3706d01a2 Merge task/mpuada-replay-power-families-factor-and-small-leftovers-2-20261128-x (MPUADA-REPLAY-POWER-FAMILIES-FACTOR-AND-SMALL-LEFTOVERS-2) into dev-mpuada-001
 94398489a4dab92ad355f19f166feb88b2b7865d Merge task/mpuada-replay-power-families-factor-and-small-leftovers-1-20261128-x (MPUADA-REPLAY-POWER-FAMILIES-FACTOR-AND-SMALL-LEFTOVERS-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-SEEDED-PROPERTY-SUPPORT-AND-FIVE-SUITES(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-SEEDED-PROPERTY-SUPPORT-AND-FIVE-SUITES(-[0-9]+)?\)'
 691217b23386f359771e1bf2b82773f8862074b9 Merge task/mpuada-seeded-property-support-and-five-suites-3-20261128-xo (MPUADA-SEEDED-PROPERTY-SUPPORT-AND-FIVE-SUITES-3) into dev-mpuada-001
 e0cfe6d764fcdae622853cfc0a9a74190f8c9da1 Merge task/mpuada-seeded-property-support-and-five-suites-2-20261128-x (MPUADA-SEEDED-PROPERTY-SUPPORT-AND-FIVE-SUITES-2) into dev-mpuada-001
 22fec4cde9da56881b8e9545637ae50751ae0044 Merge task/mpuada-seeded-property-support-and-five-suites-1-20261128-x (MPUADA-SEEDED-PROPERTY-SUPPORT-AND-FIVE-SUITES-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-U128-PRIME-TEST-FACTOR-AND-PISANO-WIDTH(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-U128-PRIME-TEST-FACTOR-AND-PISANO-WIDTH(-[0-9]+)?\)'
 b177307c211ca17ca5ddb75fbdd08c4f5f3e68d4 Merge task/mpuada-u128-prime-test-factor-and-pisano-width-3-20261128-xo (MPUADA-U128-PRIME-TEST-FACTOR-AND-PISANO-WIDTH-3) into dev-mpuada-001
 3459eeb22e5062158156f0ec469679a0ee65b7b2 Merge task/mpuada-u128-prime-test-factor-and-pisano-width-2-20261128-xo (MPUADA-U128-PRIME-TEST-FACTOR-AND-PISANO-WIDTH-2) into dev-mpuada-001
 6d094d8f4b9451991470b55d4b581ab6181e42c9 Merge task/mpuada-u128-prime-test-factor-and-pisano-width-1-20261128-x (MPUADA-U128-PRIME-TEST-FACTOR-AND-PISANO-WIDTH-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-VERIFY-PRIME-CERTIFICATE-KINDS-AND-STATUS(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-VERIFY-PRIME-CERTIFICATE-KINDS-AND-STATUS(-[0-9]+)?\)'
 a3907a886641dc01b5e42846b8efc5d5eaf8adbf Merge task/mpuada-verify-prime-certificate-kinds-and-status-3-20261128-xo (MPUADA-VERIFY-PRIME-CERTIFICATE-KINDS-AND-STATUS-3) into dev-mpuada-001
 f40c6ad7c01af0e098333010ed32110bae630b2b Merge task/mpuada-verify-prime-certificate-kinds-and-status-2-20261128-xo (MPUADA-VERIFY-PRIME-CERTIFICATE-KINDS-AND-STATUS-2) into dev-mpuada-001
 a05600042f2d1bb98dc43ad8c7990d7e75cc9a6d Merge task/mpuada-verify-prime-certificate-kinds-and-status-1-20261128-x (MPUADA-VERIFY-PRIME-CERTIFICATE-KINDS-AND-STATUS-1) into dev-mpuada-001
-$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format=%H %s --extended-regexp --grep=\(MPUADA-WARNINGS-AS-ERRORS-ALL-PROFILES(-[0-9]+)?\)
+$ git log bb6e35b093c996cb63ae9dc2aec1b631d51e16d0 --first-parent --format='%H %s' --extended-regexp --grep='\(MPUADA-WARNINGS-AS-ERRORS-ALL-PROFILES(-[0-9]+)?\)'
 03dd0d89f9456f6553509d44a6fbe466e450f3e3 Merge task/mpuada-warnings-as-errors-all-profiles-3-20261128-xo (MPUADA-WARNINGS-AS-ERRORS-ALL-PROFILES-3) into dev-mpuada-001
 192192be59a06480871e00f0e697f1abc6fb5e71 Merge task/mpuada-warnings-as-errors-all-profiles-2-20261128-xo (MPUADA-WARNINGS-AS-ERRORS-ALL-PROFILES-2) into dev-mpuada-001
 00877f54b6aa94d7b919ba2eb0a2f605dbc27533 Merge task/mpuada-warnings-as-errors-all-profiles-1-20261128-x (MPUADA-WARNINGS-AS-ERRORS-ALL-PROFILES-1) into dev-mpuada-001
@@ -119,6 +119,125 @@ Gate execution evidence will be inserted after the in-progress run completes.
 ## 2. Fixture replay accounting
 
 The checkout contains 45 TSV files, including all 24 `bigint_*.tsv` files. Excluding `modular_speed.tsv`, `proving_bls15_lucas.tsv` and `proving_factor_bounds.tsv` gives the packet's 42; all three additional files are included in this audit. Counts below distinguish fixture data rows from suite counters; suites can select subsets, overlap, or combine files. No sum of overlapping counters is claimed as unique row coverage.
+
+
+Fixture inventory command and output:
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+files = sorted(Path('tests/fixtures').glob('*.tsv'))
+print('TSV files:', len(files))
+print('Bigint files:', sum(p.name.startswith('bigint_') for p in files))
+for p in files:
+    rows = sum(bool(line) and not line.startswith('#') for line in p.read_text().splitlines())
+    print(p.name, rows)
+PY
+```
+
+```text
+TSV files: 45
+Bigint files: 24
+arith.tsv 14894
+bigint_arith.tsv 769
+bigint_combinat.tsv 221
+bigint_counts.tsv 227
+bigint_digits.tsv 844
+bigint_factor.tsv 1106
+bigint_families.tsv 30
+bigint_family_bounds.tsv 718
+bigint_family_counts.tsv 139
+bigint_family_nth.tsv 70
+bigint_functions.tsv 197
+bigint_goldbach.tsv 78
+bigint_iter.tsv 43
+bigint_modhelpers.tsv 51
+bigint_modular.tsv 1605
+bigint_moretests.tsv 266
+bigint_oneint.tsv 133
+bigint_predicates.tsv 2679
+bigint_primality.tsv 2310
+bigint_proving.tsv 273
+bigint_random.tsv 25
+bigint_random_proven.tsv 42
+bigint_rational.tsv 44
+bigint_sequences.tsv 275
+bigint_sets.tsv 1582
+combinat.tsv 18361
+config.tsv 23
+count.tsv 2518
+digits.tsv 37828
+factor.tsv 24358
+families.tsv 15793
+int.tsv 14560
+iter.tsv 617
+lucas.tsv 22140
+modular.tsv 40034
+modular_speed.tsv 7
+native_top_lucky.tsv 10
+primality.tsv 55795
+proving_bls15_lucas.tsv 128
+proving_factor_bounds.tsv 77
+random.tsv 3309
+rational.tsv 3156
+real.tsv 817
+sieve.tsv 9955
+vec.tsv 8873
+```
+
+Fixture owners (literal `Load ("stem")` or fixture filename references; registered by `All_Suites`, including `Random_Suite` for `Compat_Random`):
+
+| Fixture | Replay units |
+| --- | --- |
+| `arith.tsv` | `compat_arith`, `compat_int`, `compat_modular`, `compat_ranges`, `compat_totients` |
+| `bigint_arith.tsv` | `compat_big_arith` |
+| `bigint_combinat.tsv` | `compat_big_combinat` |
+| `bigint_counts.tsv` | `compat_big_counts` |
+| `bigint_digits.tsv` | `compat_big_digits` |
+| `bigint_factor.tsv` | `compat_big_factor` |
+| `bigint_families.tsv` | `compat_big_families` |
+| `bigint_family_bounds.tsv` | `compat_big_family_bounds` |
+| `bigint_family_counts.tsv` | `compat_big_family_counts` |
+| `bigint_family_nth.tsv` | `compat_big_family_nth` |
+| `bigint_functions.tsv` | `compat_big_functions` |
+| `bigint_goldbach.tsv` | `compat_big_goldbach` |
+| `bigint_iter.tsv` | `compat_big_iter` |
+| `bigint_modhelpers.tsv` | `compat_big_modular` |
+| `bigint_modular.tsv` | `compat_big_modular` |
+| `bigint_moretests.tsv` | `compat_big_factor`, `compat_big_primality` |
+| `bigint_oneint.tsv` | `compat_big_digits`, `compat_big_rational` |
+| `bigint_predicates.tsv` | `compat_big_predicates` |
+| `bigint_primality.tsv` | `compat_big_primality`, `compat_wide` |
+| `bigint_proving.tsv` | `compat_big_proving`, `compat_proving`, `compat_random_select` |
+| `bigint_random.tsv` | `compat_big_random`, `compat_random_select` |
+| `bigint_random_proven.tsv` | `compat_big_random` |
+| `bigint_rational.tsv` | `compat_big_rational` |
+| `bigint_sequences.tsv` | `compat_big_sequences`, `compat_int` |
+| `bigint_sets.tsv` | `compat_big_sets`, `compat_vec` |
+| `combinat.tsv` | `compat_big_native_wide`, `compat_combinat`, `compat_digits`, `compat_none_shapes`, `compat_ranges` |
+| `config.tsv` | `compat_config_memfree`, `compat_int` |
+| `count.tsv` | `compat_count`, `compat_none_shapes` |
+| `digits.tsv` | `compat_big_native_wide`, `compat_digits` |
+| `factor.tsv` | `compat_big_factor`, `compat_factor`, `compat_factor_classes`, `compat_wide` |
+| `families.tsv` | `compat_families`, `compat_powers`, `compat_ranges` |
+| `int.tsv` | `compat_int` |
+| `iter.tsv` | `compat_iter`, `compat_iter_ranges` |
+| `lucas.tsv` | `compat_lucas` |
+| `modular.tsv` | `compat_big_modular`, `compat_modular`, `compat_wide` |
+| `modular_speed.tsv` | `compat_modular_speed` |
+| `native_top_lucky.tsv` | `compat_top_lucky` |
+| `primality.tsv` | `compat_primality` |
+| `proving_bls15_lucas.tsv` | `compat_proving` |
+| `proving_factor_bounds.tsv` | `compat_proving` |
+| `random.tsv` | `compat_none_shapes`, `compat_random`, `compat_random_select` |
+| `rational.tsv` | `compat_big_native_wide`, `compat_none_shapes`, `compat_range_helpers`, `compat_ranges`, `compat_rational` |
+| `real.tsv` | `compat_big_native_wide`, `compat_real` |
+| `sieve.tsv` | `compat_big_native_wide`, `compat_sieve` |
+| `vec.tsv` | `compat_vec` |
+
+Replay counters from the gate will be inserted here.
+
+Counter interpretation: `big-foundation*` exercises synthetic accounting rather than fixture coverage; `big-arith` and its subgroup counters overlap `big-arith-all`. Duplicate `Compat_Arith` and `Compat_Modular` registrations repeat their counts. Other counters cover selected function families or combine several files. A skipped native row can be replayed by a bigint unit. Consequently the raw lines alone cannot establish unique replayed/skipped totals for every fixture. Missing per-file counters remain an audit limitation, not zero skips.
 
 ## 3. Export inventory
 
