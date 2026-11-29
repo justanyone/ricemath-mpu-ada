@@ -1,6 +1,5 @@
 with Ada.Assertions;
 with Ada.Calendar;
-with Ada.Exceptions;
 with Ada.Strings;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -85,6 +84,7 @@ package body Compat_Big_Counts is
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
       Wide : Natural := 0;
+      Wide_Bounds : Natural := 0;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       Seconds : Duration;
    begin
@@ -112,15 +112,25 @@ package body Compat_Big_Counts is
                Assert (Call_Seconds < Time_Limit,
                        "one wide approx call stays under a minute");
                Wide := Wide + 1;
+            elsif Digit_Total >= 100 and then
+              (To_String (C.Func) = "prime_count_lower" or else
+               To_String (C.Func) = "prime_count_upper")
+            then
+               Call_Start := Ada.Calendar.Clock;
+               Actual := To_Unbounded_String (Compute (C));
+               Call_Seconds :=
+                 Ada.Calendar."-" (Ada.Calendar.Clock, Call_Start);
+               Check_Row ("bigint_counts.tsv", C, To_String (Actual));
+               Ada.Text_IO.Put_Line
+                 ("timing " & To_String (C.Func) & " digits="
+                  & Natural'Image (Digit_Total)
+                  & " seconds=" & Duration'Image (Call_Seconds));
+               Assert (Call_Seconds < Time_Limit,
+                       "one wide bound call stays under a minute");
+               Wide_Bounds := Wide_Bounds + 1;
             else
                Check_Row ("bigint_counts.tsv", C, Compute (C));
             end if;
-         exception
-            when E : Program_Error =>
-               raise Program_Error with
-                 "bigint_counts.tsv row" & Natural'Image (I) & ": "
-                 & To_String (Rows.Element (I).Func) & ": "
-                 & Ada.Exceptions.Exception_Message (E);
          end;
          Replayed := Replayed + 1;
       end loop;
@@ -131,6 +141,8 @@ package body Compat_Big_Counts is
               "all rows of bigint_counts.tsv are selected");
       Assert (Wide = Expected_Wide_Rows,
               "all prime_count_approx rows from 10**99 up are timed");
+      Assert (Wide_Bounds = 8,
+              "all wide lower and upper fixture rows are replayed");
       Assert (Seconds < Time_Limit, "the replay stays under one minute");
       Report ("compat_big_counts", Replayed, Skipped, Expected_Rows);
    end Replay;

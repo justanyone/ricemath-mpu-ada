@@ -19,7 +19,7 @@ package body Math_Prime_Util.Big.Counts is
    Two_53 : constant BI.Big_Integer := BI.To_Big_Integer (2) ** 53;
    --  PP.pm Mtoint on a Math::BigFloat: truncate toward zero.
    function Truncated (X : Fx.Number) return BI.Big_Integer is
-     (Fx.To_Int (X.Val));
+     (X.Val / (BI.To_Big_Integer (10) ** X.Scale));
    function Is_Polygonal (N, K : BI.Big_Integer) return Boolean is
       D : BI.Big_Integer;
    begin
@@ -319,11 +319,11 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-         Digs : constant Natural :=
-           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1.Val)) + 1;
-         Scale : constant Positive :=
-           (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
-            then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
+         --  PP.pm prime_count_lower/upper multiply X by an unrounded
+         --  polynomial in a 40-digit reciprocal. Preserve its integer
+         --  digits even when X exceeds the default fixed-point scale.
+         Scale : constant Positive := Positive'Max
+           (Fx.Scale_Digits, Fx.Digit_Count (X) + Fx.Guard_Digits);
          Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
       begin
          if Scale = Fx.Scale_Digits then
@@ -372,11 +372,11 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-         Digs : constant Natural :=
-           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1.Val)) + 1;
-         Scale : constant Positive :=
-           (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
-            then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
+         --  PP.pm prime_count_lower/upper multiply X by an unrounded
+         --  polynomial in a 40-digit reciprocal. Preserve its integer
+         --  digits even when X exceeds the default fixed-point scale.
+         Scale : constant Positive := Positive'Max
+           (Fx.Scale_Digits, Fx.Digit_Count (X) + Fx.Guard_Digits);
          Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
          Lw : constant Fx.Number := Fx.Make
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),

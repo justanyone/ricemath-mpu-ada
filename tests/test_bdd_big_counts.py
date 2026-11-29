@@ -158,3 +158,16 @@ bdd.then("the counts compat unit passes within one minute")(within_minute)
 bdd.then("no dependency, warning suppression or foreign big-number library text is added by the counts files")(no_forbidden)
 bdd.then("the foundation and earlier family files and the counts suite registration keep their authorized scope")(scope_files)
 bdd.then("the counts files read no logfile and touch no service state")(no_service)
+
+
+# Justification: verify exact wide-bound replay and per-call timing together.
+@bdd.then("all eight bounds with at least 100 input digits match their fixtures within one minute")
+def wide_bounds(completed):
+    output = assert_passed(completed)
+    timings = re.findall(
+        r"timing prime_count_(?:lower|upper) digits=\s*(\d+) seconds=\s*([0-9.]+)",
+        output,
+    )
+    assert len(timings) == 8, output
+    assert all(int(digits) >= 100 and float(seconds) < 60
+               for digits, seconds in timings), output

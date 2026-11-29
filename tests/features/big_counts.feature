@@ -25,3 +25,6 @@ Feature: Big-integer counts with complete fixture replay
     When the counts change scope is inspected
     Then the foundation and earlier family files and the counts suite registration keep their authorized scope
     And the counts files read no logfile and touch no service state
+  Scenario: Bounds preserve integer digits above the default scale
+    When the Big counts suite runs
+    Then all eight bounds with at least 100 input digits match their fixtures within one minute
