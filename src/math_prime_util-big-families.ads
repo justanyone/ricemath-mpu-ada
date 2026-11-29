@@ -12,9 +12,6 @@ with Ada.Text_IO;
 --  that is a list is an Int_Vector in ascending order. MPU undef is an
 --  undefined Optional_Big. An MPU croak is a failed Pre contract here.
 package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
-   --  Largest sieving depth that Sieve_Range accepts; larger values would
-   --  only build a table of small primes that no interval needs.
-   Max_Depth : constant Natural := 2 ** 24;
 
    --  PP.pm: sieve_prime_cluster. A cluster is a list of even, strictly
    --  increasing, non-negative offsets; a leading zero is allowed.
@@ -88,11 +85,14 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
    --  three, the multiples of three, and from five every number with a
    --  prime factor up to Depth other than itself is crossed out. The
    --  numbers two and three always appear when they are in the interval,
-   --  and four when Depth is below two. Width must fit 64 bits.
+   --  and four when Depth is below two. Width and Depth must fit 64 bits,
+   --  as in MPU, which croaks above that. A Depth above the square root of
+   --  the last number only crosses out what a smaller depth does, so the
+   --  sieve uses the primes up to the smaller of the two, taken from the
+   --  native Math_Prime_Util.Sieve in chunks; no table grows with Depth.
    function Sieve_Range (N, Width, Depth : BI.Big_Integer) return Int_Vector
      with Pre => N >= 0 and then Width >= 0 and then Fits_U64 (Width)
-                 and then Depth >= 0
-                 and then Depth <= BI.To_Big_Integer (Max_Depth),
+                 and then Fits_U64 (Depth),
           Post => (for all Offset of Sieve_Range'Result =>
                      Offset >= 0 and then Offset < Width);
 
