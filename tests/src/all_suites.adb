@@ -63,6 +63,7 @@ with Prop_Lucas;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;
+with Compat_Vec_Scale;
 with Compat_None_Shapes;
 with Prop_Vec;
 with Prop_Modular;
@@ -125,6 +126,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Real.Suite);
       Result.Add_Test (Prop_Real.Suite);
       Result.Add_Test (Compat_Vec.Suite);
+      Result.Add_Test (Compat_Vec_Scale.Suite);
       Result.Add_Test (Prop_Vec.Suite);
       Result.Add_Test (Prop_Modular.Suite);
       Result.Add_Test (Prop_Arith.Suite);
