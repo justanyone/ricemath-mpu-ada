@@ -15,3 +15,4 @@ Checked tests built successfully and full gate tests started. The queued focused
 Full suite and focused counting suite are executing after all three builds passed. Awaiting assertions and gate verification results; source remains the single duplicate-import removal.
 Focused regression passed: Compat_Count 15/15 and Prop_Count 3/3, zero assertion failures or errors. Legendre top-native A=40 measured 0.523s, plain-recursion comparisons 1.409s, large-index checks 0.171s; full gate still running.
 Focused compatibility and property regressions remain green; full gate test runner is still executing with output buffered by the gate. Waiting for its verdict before finalizing.
+Full gate suite continues without a returned verdict (gate buffers test output until completion). No further edits; counting regressions and development/release/test builds already passed.
