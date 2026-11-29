@@ -23,6 +23,7 @@ with Compat_Big_Digits;
 with Compat_Big_Sequences;
 with Compat_Big_Modular;
 with Compat_Big_Random;
+with Compat_Big_Proving;
 with Compat_Random_Select;
 with Compat_Bit_Positions;
 with Compat_Totients;
@@ -95,6 +96,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Sequences.Suite);
       Result.Add_Test (Compat_Big_Modular.Suite);
       Result.Add_Test (Compat_Big_Random.Suite);
+      Result.Add_Test (Compat_Big_Proving.Suite);
       Result.Add_Test (Compat_Totients.Suite);
       Result.Add_Test (Test_Fixture_Support.Suite);
       Result.Add_Test (Compat_Top_Lucky.Suite);
