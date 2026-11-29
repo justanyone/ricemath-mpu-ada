@@ -11,8 +11,9 @@
 --  plus the digits of ln X plus one) plus Guard_Digits fits in them, and at
 --  Digs + Guard_Digits places above that; its result returns at
 --  Scale_Digits places. Prime_Count_Approx (accuracy 2 + digits of X)
---  keeps the 100-place path below 10**84; the 40-digit default accuracy
---  (Prime_Count_Lower and Upper) keeps it below 10**86.
+--  keeps the 100-place path below 10**84. The count-bound polynomials
+--  use at least digits of X plus Guard_Digits places so that multiplying
+--  by X preserves the integer part above 100 input digits.
 private package Math_Prime_Util.Big.Fixed with SPARK_Mode => Off is
    Scale_Digits : constant := 100;
    Unit : constant BI.Big_Integer := BI.To_Big_Integer (10) ** Scale_Digits;
