@@ -10,6 +10,7 @@ with Compat_Big_Factor;
 with Compat_Big_Iter;
 with Compat_Big_Functions;
 with Compat_Big_Predicates;
+with Compat_Big_Goldbach;
 with Compat_Big_Counts;
 with Compat_Big_Rational;
 with Compat_Big_Families;
@@ -73,6 +74,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Iter.Suite);
       Result.Add_Test (Compat_Big_Functions.Suite);
       Result.Add_Test (Compat_Big_Predicates.Suite);
+      Result.Add_Test (Compat_Big_Goldbach.Suite);
       Result.Add_Test (Compat_Big_Counts.Suite);
       Result.Add_Test (Compat_Big_Rational.Suite);
       Result.Add_Test (Compat_Big_Families.Suite);
