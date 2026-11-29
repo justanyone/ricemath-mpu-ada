@@ -10,7 +10,7 @@ from pytest_bdd import given, scenarios, then, when
 scenarios("features/big_counts.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_counts.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-counts.ads"
-FIXED = foundation.ROOT / "src/math_prime_util-big-counts-fixed.ads"
+FIXED = foundation.ROOT / "src/math_prime_util-big-fixed.ads"
 FIXTURE = foundation.ROOT / "tests/fixtures/bigint_counts.tsv"
 OPERATIONS = (
     "Is_Polygonal", "Nth_Prime", "Nth_Prime_Approx", "Nth_Prime_Lower",
@@ -96,7 +96,7 @@ def six_functions(completed):
 @then("the private fixed-point package states its decimal scale")
 def scale_stated():
     text = FIXED.read_text()
-    assert "private package Math_Prime_Util.Big.Counts.Fixed" in text
+    assert "private package Math_Prime_Util.Big.Fixed" in text
     assert "10**100" in text and "Scale_Digits : constant := 100" in text
 # Justification: the edge case covers boundaries and the next_prime chain above 2**64.
 @then("the boundary and large-argument checks pass")
@@ -124,8 +124,8 @@ def no_forbidden():
         re.I)
     for name in ("src/math_prime_util-big-counts.ads",
                  "src/math_prime_util-big-counts.adb",
-                 "src/math_prime_util-big-counts-fixed.ads",
-                 "src/math_prime_util-big-counts-fixed.adb",
+                 "src/math_prime_util-big-fixed.ads",
+                 "src/math_prime_util-big-fixed.adb",
                  "tests/src/compat_big_counts.ads",
                  "tests/src/compat_big_counts.adb",
                  "tests/test_bdd_big_counts.py",
@@ -150,6 +150,6 @@ def scope_files(scope):
 def no_service():
     pattern = re.compile(r"Text_IO\.Open|Sockets|http|\.log\"")
     for name in ("src/math_prime_util-big-counts.adb",
-                 "src/math_prime_util-big-counts-fixed.adb",
+                 "src/math_prime_util-big-fixed.adb",
                  "tests/src/compat_big_counts.adb"):
         assert not pattern.search((foundation.ROOT / name).read_text()), name

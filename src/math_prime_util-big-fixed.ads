@@ -12,7 +12,7 @@
 --  Scale_Digits places. Prime_Count_Approx (accuracy 2 + digits of X)
 --  keeps the 100-place path below 10**84; the 40-digit default accuracy
 --  (Prime_Count_Lower and Upper) keeps it below 10**86.
-private package Math_Prime_Util.Big.Counts.Fixed with SPARK_Mode => Off is
+private package Math_Prime_Util.Big.Fixed with SPARK_Mode => Off is
    Scale_Digits : constant := 100;
    Unit : constant BI.Big_Integer := BI.To_Big_Integer (10) ** Scale_Digits;
    subtype Fixed is BI.Big_Integer;
@@ -74,4 +74,4 @@ private package Math_Prime_Util.Big.Counts.Fixed with SPARK_Mode => Off is
    --  The working scale follows the precision rule at the top.
    procedure Li_Asymptotic (X : in out Number; Result : out Number)
      with Pre => X.Val > 0;
-end Math_Prime_Util.Big.Counts.Fixed;
+end Math_Prime_Util.Big.Fixed;

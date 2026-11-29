@@ -1,5 +1,5 @@
 with Math_Prime_Util.Big.Arith;
-package body Math_Prime_Util.Big.Counts.Fixed is
+package body Math_Prime_Util.Big.Fixed is
    Ten : constant BI.Big_Integer := BI.To_Big_Integer (10);
    function Digit_Count (N : BI.Big_Integer) return Positive is
      (Image (BI.Big_Integer'(abs N))'Length);
@@ -223,4 +223,4 @@ package body Math_Prime_Util.Big.Counts.Fixed is
       Inv_X := R (Mul (Inv_X, Xw, Scale));
       Result := Make (Round_Sig (Inv_X, Final) / Shift, Final);
    end Li_Asymptotic;
-end Math_Prime_Util.Big.Counts.Fixed;
+end Math_Prime_Util.Big.Fixed;

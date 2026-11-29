@@ -1,11 +1,11 @@
 with Ada.Numerics.Long_Elementary_Functions;
 with Math_Prime_Util.Big.Arith;
-with Math_Prime_Util.Big.Counts.Fixed;
+with Math_Prime_Util.Big.Fixed;
 with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Count;
 package body Math_Prime_Util.Big.Counts is
    package Ar renames Math_Prime_Util.Big.Arith;
-   package Fx renames Math_Prime_Util.Big.Counts.Fixed;
+   package Fx renames Math_Prime_Util.Big.Fixed;
    package Pr renames Math_Prime_Util.Big.Primality;
    package Nc renames Math_Prime_Util.Count;
    package LEF renames Ada.Numerics.Long_Elementary_Functions;
