@@ -607,7 +607,6 @@ package body Compat_Big_Native_Wide is
               "10**100 squared is defined, to the 64th power not");
    end Powint_Rules;
 
-   --  Replay the complete callback stream, including empty ranges.
    function Iter_Image (C : Fixture_Support.Case_Record) return String is
       F : constant String := To_String (C.Func);
       A : constant BI.Big_Integer := Big_Arg (C, 1);
@@ -768,7 +767,6 @@ package body Compat_Big_Native_Wide is
          return "ERROR";
    end Compute_Second;
 
-   --  Reuse the original replay's argument classifier, including signed rows.
    function Selected_Second
      (Family : String; C : Fixture_Support.Case_Record) return Boolean
    is
@@ -795,7 +793,7 @@ package body Compat_Big_Native_Wide is
                if To_String (C.Func) = "powerful_count" and then
                  not Fc.Range_Supported (BI.To_Big_Integer (1), Big_Arg (C, 1))
                then
-                  --  Unsupported_Powerful_Prefix: parent supports short ranges.
+                  --  Unsupported_Powerful_Prefix: parent range limit.
                   Skipped := Skipped + 1;
                   Ada.Text_IO.Put_Line
                     ("skip compat_big_native_wide_2 " & Name & ".tsv:"
