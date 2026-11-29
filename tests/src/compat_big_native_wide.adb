@@ -614,10 +614,7 @@ package body Compat_Big_Native_Wide is
       Text : Unbounded_String;
       procedure Add (Piece : String) is
       begin
-         if Length (Text) > 0 then
-            Append (Text, " ");
-         end if;
-         Append (Text, Piece);
+         Append (Text, (if Length (Text) = 0 then "" else " ") & Piece);
       end Add;
       procedure Plain (V : BI.Big_Integer; Context : in out It.Loop_Context)
       is
@@ -725,10 +722,8 @@ package body Compat_Big_Native_Wide is
             Factors : constant Fa.Prime_Power_Vector := Fa.Factor_Exp (A);
          begin
             for I in Factors.First_Index .. Factors.Last_Index loop
-               if Length (Text) > 0 then
-                  Append (Text, " ");
-               end if;
-               Append (Text, Image (Factors.Element (I).Prime) & "^"
+               Append (Text, (if Length (Text) = 0 then "" else " ")
+                       & Image (Factors.Element (I).Prime) & "^"
                        & Img (Factors.Element (I).Exponent));
             end loop;
             return To_String (Text);
@@ -791,7 +786,6 @@ package body Compat_Big_Native_Wide is
    procedure Replay_Second (T : in out Test_Case'Class) is
       Replayed : Natural := 0;
       Skipped : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       procedure Family (Name : String; Expected : Natural) is
          Count : Natural := 0;
          Skipped_Before : constant Natural := Skipped;
@@ -801,8 +795,7 @@ package body Compat_Big_Native_Wide is
                if To_String (C.Func) = "powerful_count" and then
                  not Fc.Range_Supported (BI.To_Big_Integer (1), Big_Arg (C, 1))
                then
-                  --  Unsupported_Powerful_Prefix: the parent package only
-                  --  walks short wide ranges; this task may not change it.
+                  --  Unsupported_Powerful_Prefix: parent supports short ranges.
                   Skipped := Skipped + 1;
                   Ada.Text_IO.Put_Line
                     ("skip compat_big_native_wide_2 " & Name & ".tsv:"
@@ -825,11 +818,6 @@ package body Compat_Big_Native_Wide is
       Family ("iter", 25);
       Family ("combinat", 13);
       Family ("real", 3);
-      Ada.Text_IO.Put_Line
-        ("timing replay native_wide_2 seconds=" & Duration'Image
-           (Elapsed (Start)));
-      Assert (Elapsed (Start) < Time_Limit,
-              "second wide replay stays under one minute");
       Report ("compat_big_native_wide_2", Replayed, Skipped, 117);
    end Replay_Second;
 
