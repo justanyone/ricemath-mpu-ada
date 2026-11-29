@@ -16,12 +16,20 @@ package body Prop_Count is
    type Count_Case_Access is access all Count_Case;
    overriding function Name (T : Count_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Count_Case);
+   type Stack_Case is new Test_Case with null record;
+   type Stack_Case_Access is access all Stack_Case;
+   overriding function Name (T : Stack_Case) return AUnit.Message_String;
+   overriding procedure Register_Tests (T : in out Stack_Case);
 
    overriding function Name (T : Count_Case) return AUnit.Message_String is
    begin
       return AUnit.Format ("Prop_Count seed 20261020");
    end Name;
 
+   overriding function Name (T : Stack_Case) return AUnit.Message_String is
+   begin
+      return AUnit.Format ("Count stack-free sums");
+   end Name;
    procedure Laws (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
       Seed : U64 := 20_261_020;
@@ -203,6 +211,9 @@ package body Prop_Count is
       Registration.Register_Routine
         (T, Concurrent_Calls'Access, "concurrent sums");
       Registration.Register_Routine (T, Laws'Access, "sum laws");
+   end Register_Tests;
+   overriding procedure Register_Tests (T : in out Stack_Case) is
+   begin
       Registration.Register_Routine
         (T, Wide_Range_High_Low'Access, "sum wide range at a high low");
       Registration.Register_Routine
@@ -214,6 +225,7 @@ package body Prop_Count is
         new AUnit.Test_Suites.Test_Suite;
    begin
       Result.Add_Test (Count_Case_Access'(new Count_Case));
+      Result.Add_Test (Stack_Case_Access'(new Stack_Case));
       return Result;
    end Suite;
 end Prop_Count;
