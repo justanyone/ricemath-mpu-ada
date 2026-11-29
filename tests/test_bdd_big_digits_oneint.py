@@ -5,10 +5,16 @@ pytest -p no:cacheprovider to keep Python artifacts out of the source tree.
 import re
 import subprocess
 import time
+from pathlib import Path
+import pytest
 import test_bdd_big_foundation as foundation
 from pytest_bdd import scenarios, then, when
 from bdd_steps import powers_runner  # noqa: F401  (registers the shared step)
 scenarios("features/big_digits_oneint.feature")
+pytestmark = pytest.mark.skipif(
+    not (Path(__file__).resolve().parent / "bin" / "test_runner").is_file(),
+    reason="Build the tests crate with Alire first",
+)
 UNIT = foundation.ROOT / "tests/src/compat_big_digits.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-combinat.ads"
 BODY = foundation.ROOT / "src/math_prime_util-big-combinat.adb"
