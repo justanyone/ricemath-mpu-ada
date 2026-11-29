@@ -15,9 +15,10 @@ scenarios("features/catalan_scale.feature")
 given("the compiled powers test runner", target_fixture="powers_runner")(powers_runner)
 
 
-# Justification: one named AUnit routine per scenario; the call may take up to
-# the 60 second hang guard of the test, so the timeout here is longer than the
-# shared helper allows.
+# Justification: one named AUnit routine per scenario; the call may take over a
+# minute on a loaded box (55 s seen for the prime square), so this module uses its
+# own limit of 600 s, equal to the hang guard of the Ada test, and not the
+# 59 s limit of the shared helper.
 @when(parsers.parse('the Ada test "{selection}" runs'), target_fixture="result")
 def run_named_test(powers_runner, selection):
     return subprocess.run(
@@ -25,7 +26,7 @@ def run_named_test(powers_runner, selection):
         cwd=powers_runner.parent.parent,
         capture_output=True,
         text=True,
-        timeout=300,
+        timeout=600,
         check=False,
     )
 

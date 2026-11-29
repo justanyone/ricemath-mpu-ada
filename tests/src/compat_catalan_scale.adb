@@ -15,10 +15,12 @@ package body Compat_Catalan_Scale is
    use type Ada.Calendar.Time;
    use type AUnit.Message_String;
 
-   --  The design budget of the row is under 60 s for 100003 ** 2 (the code
-   --  before the row needed 188 s and 7.1 GB). The gate boxes are loaded,
-   --  so the tests assert only this hang guard and print each time.
-   Time_Limit : constant Duration := 60.0;
+   --  The design budget of the row is under 60 s for 100003 ** 2 on an
+   --  idle box (about 45 s; the code before the row needed 188 s and
+   --  7.1 GB). The budget is a comment and the printed measure only. The
+   --  assertion is a guard against a hang, and it is 600 s because a loaded
+   --  gate box has given 55 s for the prime square.
+   Time_Limit : constant Duration := 600.0;
 
    type Scale_Case is new Test_Case with null record;
    type Scale_Access is access all Scale_Case;
