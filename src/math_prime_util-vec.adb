@@ -9,36 +9,45 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
    function To_BI (N : Integer) return BI.Big_Integer
      renames BI.To_Big_Integer;
 
-   function Contains (Items : Int_Vector; Value : BI.Big_Integer)
+   --  One flag for each element of a sorted unique copy (Vecuniq).
+   package Flag_Vectors is new Ada.Containers.Vectors
+     (Index_Type => Positive, Element_Type => Boolean);
+
+   --  The first index I of the ascending Sorted with Sorted (I) >= Value,
+   --  or Sorted.Last_Index + 1 when there is none. Binary search, as the
+   --  sorted-set lookups of xs_set.c; log2 (length) comparisons.
+   function Lower_Bound (Sorted : Int_Vector; Value : BI.Big_Integer)
+     return Positive;
+
+   function Lower_Bound (Sorted : Int_Vector; Value : BI.Big_Integer)
+     return Positive
+   is
+      Lo : Positive := Sorted.First_Index;
+      Hi : Positive := Sorted.Last_Index + 1;
+      Mid : Positive;
+   begin
+      while Lo < Hi loop
+         Mid := Lo + (Hi - Lo) / 2;
+         if Sorted (Mid) < Value then
+            Lo := Mid + 1;
+         else
+            Hi := Mid;
+         end if;
+      end loop;
+      return Lo;
+   end Lower_Bound;
+
+   --  True when Value is an element of the ascending Sorted.
+   function Sorted_Contains (Sorted : Int_Vector; Value : BI.Big_Integer)
      return Boolean;
 
-   function Contains (Items : Int_Vector; Value : BI.Big_Integer)
+   function Sorted_Contains (Sorted : Int_Vector; Value : BI.Big_Integer)
      return Boolean
    is
+      I : constant Positive := Lower_Bound (Sorted, Value);
    begin
-      for V of Items loop
-         if V = Value then
-            return True;
-         end if;
-      end loop;
-      return False;
-   end Contains;
-
-   function Count_Of (Items : Int_Vector; Value : BI.Big_Integer)
-     return Natural;
-
-   function Count_Of (Items : Int_Vector; Value : BI.Big_Integer)
-     return Natural
-   is
-      N : Natural := 0;
-   begin
-      for V of Items loop
-         if V = Value then
-            N := N + 1;
-         end if;
-      end loop;
-      return N;
-   end Count_Of;
+      return I <= Sorted.Last_Index and then Sorted (I) = Value;
+   end Sorted_Contains;
 
    procedure Reverse_Items (Items : in out Int_Vector);
 
@@ -197,24 +206,35 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       return Result;
    end Vecprefixsum;
 
+   --  The sorted unique copy holds each value once; its flag marks the
+   --  first occurrence, so the result keeps input order in n log n.
    function Vecuniq (Items : Int_Vector) return Int_Vector is
-      Seen : Int_Vector;
+      Distinct : constant Int_Vector := Toset (Items);
+      Seen : Flag_Vectors.Vector :=
+        Flag_Vectors.To_Vector (False, Distinct.Length);
       Result : Int_Vector;
+      K : Positive;
    begin
       for V of Items loop
-         if not Contains (Seen, V) then
-            Seen.Append (V);
+         K := Lower_Bound (Distinct, V);
+         if not Seen.Element (K) then
+            Seen.Replace_Element (K, True);
             Result.Append (V);
          end if;
       end loop;
       return Result;
    end Vecuniq;
 
+   --  In the sorted copy the equal values are adjacent: a value occurs
+   --  once when its first position is not followed by the same value.
    function Vecsingleton (Items : Int_Vector) return Int_Vector is
+      Sorted : constant Int_Vector := Vecsort (Items);
       Result : Int_Vector;
+      K : Positive;
    begin
       for V of Items loop
-         if Count_Of (Items, V) = 1 then
+         K := Lower_Bound (Sorted, V);
+         if K = Sorted.Last_Index or else Sorted (K + 1) /= V then
             Result.Append (V);
          end if;
       end loop;
@@ -348,12 +368,18 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       return True;
    end Is_Sidon_Set;
 
+   --  S is sorted: the member test is a binary search, and for each I the
+   --  sums grow with J, so the inner loop ends at the first sum above the
+   --  largest element.
    function Is_Sumfree_Set (Items : Int_Vector) return Boolean is
       S : constant Int_Vector := Toset (Items);
+      Sum : BI.Big_Integer;
    begin
       for I in S.First_Index .. S.Last_Index loop
          for J in I .. S.Last_Index loop
-            if Contains (S, S (I) + S (J)) then
+            Sum := S (I) + S (J);
+            exit when Sum > S (S.Last_Index);
+            if Sorted_Contains (S, Sum) then
                return False;
             end if;
          end loop;
@@ -434,34 +460,64 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       return Toset (Both);
    end Setunion;
 
-   function Setintersect (Left, Right : Int_Vector) return Int_Vector is
-      Known : constant Int_Vector := Toset (Left);
-      Acc : Int_Vector;
+   --  One linear merge of two sorted unique sets, as xs_set.c xs_set_op:
+   --  Common keeps the shared values, Left_Only the values only in A and
+   --  Right_Only the values only in B. The result is sorted unique.
+   function Merge_Sets
+     (A, B : Int_Vector; Common, Left_Only, Right_Only : Boolean)
+      return Int_Vector;
+
+   function Merge_Sets
+     (A, B : Int_Vector; Common, Left_Only, Right_Only : Boolean)
+      return Int_Vector
+   is
+      I : Positive := A.First_Index;
+      J : Positive := B.First_Index;
+      Result : Int_Vector;
    begin
-      for V of Right loop
-         if Contains (Known, V) then
-            Acc.Append (V);
+      while I <= A.Last_Index and then J <= B.Last_Index loop
+         if A (I) < B (J) then
+            if Left_Only then
+               Result.Append (A (I));
+            end if;
+            I := I + 1;
+         elsif B (J) < A (I) then
+            if Right_Only then
+               Result.Append (B (J));
+            end if;
+            J := J + 1;
+         else
+            if Common then
+               Result.Append (A (I));
+            end if;
+            I := I + 1;
+            J := J + 1;
          end if;
       end loop;
-      return Toset (Acc);
-   end Setintersect;
+      if Left_Only then
+         for K in I .. A.Last_Index loop
+            Result.Append (A (K));
+         end loop;
+      end if;
+      if Right_Only then
+         for K in J .. B.Last_Index loop
+            Result.Append (B (K));
+         end loop;
+      end if;
+      return Result;
+   end Merge_Sets;
+
+   function Setintersect (Left, Right : Int_Vector) return Int_Vector is
+     (Merge_Sets (Toset (Left), Toset (Right),
+                  Common => True, Left_Only => False, Right_Only => False));
 
    function Setminus (Left, Right : Int_Vector) return Int_Vector is
-      Drop : constant Int_Vector := Toset (Right);
-      Acc : Int_Vector;
-   begin
-      for V of Left loop
-         if not Contains (Drop, V) then
-            Acc.Append (V);
-         end if;
-      end loop;
-      return Toset (Acc);
-   end Setminus;
+     (Merge_Sets (Toset (Left), Toset (Right),
+                  Common => False, Left_Only => True, Right_Only => False));
 
    function Setdelta (Left, Right : Int_Vector) return Int_Vector is
-     (Setunion
-        (Setminus (Left => Left, Right => Right),
-         Setminus (Left => Right, Right => Left)));
+     (Merge_Sets (Toset (Left), Toset (Right),
+                  Common => False, Left_Only => True, Right_Only => True));
 
    function Setinsert (Set, Values : Int_Vector) return Int_Vector is
      (Setunion (Set, Values));
@@ -513,9 +569,10 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       return Toset (Acc);
    end Setbinop_Big;
    function Set_Is_Disjoint (Left, Right : Int_Vector) return Boolean is
+      Known : constant Int_Vector := Toset (Right);
    begin
       for V of Left loop
-         if Contains (Right, V) then
+         if Sorted_Contains (Known, V) then
             return False;
          end if;
       end loop;
@@ -533,11 +590,15 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       if Left.Length < Right.Length then
          return False;
       end if;
-      for V of Right loop
-         if not Contains (Left, V) then
-            return False;
-         end if;
-      end loop;
+      declare
+         Known : constant Int_Vector := Toset (Left);
+      begin
+         for V of Right loop
+            if not Sorted_Contains (Known, V) then
+               return False;
+            end if;
+         end loop;
+      end;
       return True;
    end Set_Is_Subset;
 
@@ -554,12 +615,13 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
    function Set_Is_Proper_Intersection (Left, Right : Int_Vector)
      return Boolean
    is
+      Known : constant Int_Vector := Toset (Left);
       Inter : Natural := 0;
       Smaller : constant Ada.Containers.Count_Type :=
         Ada.Containers.Count_Type'Min (Left.Length, Right.Length);
    begin
       for V of Right loop
-         if Contains (Left, V) then
+         if Sorted_Contains (Known, V) then
             Inter := Inter + 1;
          end if;
       end loop;
@@ -571,9 +633,10 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
      (Set_Is_Subset (Set, Values));
 
    function Setcontainsany (Set, Values : Int_Vector) return Boolean is
+      Known : constant Int_Vector := Toset (Set);
    begin
       for V of Values loop
-         if Contains (Set, V) then
+         if Sorted_Contains (Known, V) then
             return True;
          end if;
       end loop;

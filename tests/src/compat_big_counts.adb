@@ -22,7 +22,10 @@ package body Compat_Big_Counts is
    --  Data rows of bigint_counts.tsv, all replayed, none skipped: the
    --  Math::BigFloat 40-digit noise and the 15-digit double of PP.pm are
    --  reproduced by the private fixed-point and double code.
-   Expected_Rows : constant := 218;
+   Expected_Rows : constant := 227;
+   --  The prime_count_approx rows with X of 100 digits and more (10**99 up
+   --  to 10**300), where the working scale grows past 100 decimal places.
+   Expected_Wide_Rows : constant := 8;
    --  The bound only guards against a hang and is no performance claim;
    --  the measured time is printed on every run.
    Time_Limit : constant := 60.0;
@@ -59,20 +62,49 @@ package body Compat_Big_Counts is
       when Constraint_Error | Ada.Assertions.Assertion_Error =>
          return "ERROR";
    end Compute;
-   --  No fixture row is skipped: every one of the 218 rows is replayed and
-   --  compared with its oracle, and the whole replay is timed.
+   --  No fixture row is skipped: every one of the 227 rows is replayed and
+   --  compared with its oracle, and the whole replay is timed. Each
+   --  prime_count_approx row from 10**99 up (100 digits) is timed alone: the
+   --  design budget is 10 seconds a call (a comment and a printed measure);
+   --  the assertion is only the 60-second guard against a hang.
    procedure Replay (T : in out Test_Case'Class);
    procedure Replay (T : in out Test_Case'Class) is
       Rows : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.Load ("bigint_counts");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
+      Wide : Natural := 0;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named counts replay");
-      for C of Rows loop
-         Check_Row ("bigint_counts.tsv", C, Compute (C));
+      for I in Rows.First_Index .. Rows.Last_Index loop
+         declare
+            C : constant Fixture_Support.Case_Record := Rows.Element (I);
+            Digit_Total : constant Natural := Length (C.Args.Element (1));
+            Call_Start : Ada.Calendar.Time;
+            Call_Seconds : Duration;
+            Actual : Unbounded_String;
+         begin
+            if To_String (C.Func) = "prime_count_approx"
+              and then Digit_Total >= 100
+            then
+               Call_Start := Ada.Calendar.Clock;
+               Actual := To_Unbounded_String (Compute (C));
+               Call_Seconds :=
+                 Ada.Calendar."-" (Ada.Calendar.Clock, Call_Start);
+               Ada.Text_IO.Put_Line
+                 ("timing prime_count_approx digits="
+                  & Natural'Image (Digit_Total)
+                  & " seconds=" & Duration'Image (Call_Seconds));
+               Check_Row ("bigint_counts.tsv", C, To_String (Actual));
+               Assert (Call_Seconds < Time_Limit,
+                       "one wide approx call stays under a minute");
+               Wide := Wide + 1;
+            else
+               Check_Row ("bigint_counts.tsv", C, Compute (C));
+            end if;
+         end;
          Replayed := Replayed + 1;
       end loop;
       Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
@@ -80,6 +112,8 @@ package body Compat_Big_Counts is
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_counts.tsv are selected");
+      Assert (Wide = Expected_Wide_Rows,
+              "all prime_count_approx rows from 10**99 up are timed");
       Assert (Seconds < Time_Limit, "the replay stays under one minute");
       Report ("compat_big_counts", Replayed, Skipped, Expected_Rows);
    end Replay;

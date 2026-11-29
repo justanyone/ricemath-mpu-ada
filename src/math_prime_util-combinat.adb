@@ -1,6 +1,6 @@
 with Ada.Unchecked_Deallocation;
 with Interfaces;
-with Math_Prime_Util.Sieve;
+with Math_Prime_Util.Factor;
 package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    use Math_Prime_Util.Int;
    use type Interfaces.Unsigned_8;
@@ -375,6 +375,41 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end if;
       return (True, U64 (Wide));
    end Powersum;
+
+   --  R ** Exp by repeated squaring (util.c sum_of_digits uses ipowsafe):
+   --  at most about 2 * log2 (Exp) products. Any value above U64'Last
+   --  gives U64'Last + 1. 0 ** 0 = 1.
+   function Digit_Power (R, Exp : U64) return U128;
+
+   function Digit_Power (R, Exp : U64) return U128 is
+      Past : constant U128 := U128 (U64'Last) + 1;
+      Result : U128 := 1;
+      Square : U128 := U128 (R);
+      E : U64 := Exp;
+   begin
+      if Exp = 0 then
+         return 1;
+      elsif R <= 1 then
+         return U128 (R);
+      end if;
+      loop
+         if E mod 2 = 1 then
+            Result := Result * Square;
+            if Result > U128 (U64'Last) then
+               return Past;
+            end if;
+         end if;
+         E := E / 2;
+         exit when E = 0;
+         --  Square <= U64'Last here, so the product fits U128.
+         Square := Square * Square;
+         if Square > U128 (U64'Last) then
+            return Past;
+         end if;
+      end loop;
+      return Result;
+   end Digit_Power;
+
    function Is_Happy
      (N : U64; Base : U64 := 10; Exp : U64 := 2) return U64 is
       Cur : U64 := N;
@@ -391,13 +426,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          begin
             while T /= 0 loop
                declare
-                  R : constant U64 := T mod Base;
-                  Term : U128 := 1;
+                  Term : constant U128 := Digit_Power (T mod Base, Exp);
                begin
-                  for J in 1 .. Exp loop
-                     Term := Term * U128 (R);
-                     exit when Term > U128 (U64'Last);
-                  end loop;
                   Sum := Sum + Term;
                   if Sum >= U128 (U64'Last) then
                      return 0;
@@ -411,6 +441,48 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end loop;
       return (if Cur = 1 then H else 0);
    end Is_Happy;
+
+   --  Exact root search for Is_Polygonal when an intermediate of the
+   --  square-root test passes U64 (util.c polygonal_root sets its
+   --  overflow flag there and XS.xs is_polygonal goes to PP.pm, which
+   --  computes with big integers). P(R) = R + (K - 2) * R * (R - 1) / 2
+   --  is strictly increasing in R; P(R) >= R * (R + 1) / 2 for K >= 3,
+   --  so every K-gonal N in U64 has R < 2**33. Binary search in U128;
+   --  no product overflows: the triangle factor is compared with N
+   --  first, then (K - 2) * Tri < 2**128.
+   function Polygonal_Search
+     (N, K : U64; Root : out U64) return Boolean
+     with Pre => K >= 3 and then N >= 2;
+
+   function Polygonal_Search
+     (N, K : U64; Root : out U64) return Boolean
+   is
+      Lo : U64 := 1;
+      Hi : U64 := 2 ** 33;
+      Mid : U64;
+      Tri, Value : U128;
+   begin
+      Root := 0;
+      --  Invariant: P(Lo) < N < P(Hi) (P(1) = 1, P(2**33) > U64'Last).
+      while Hi - Lo > 1 loop
+         Mid := Lo + (Hi - Lo) / 2;
+         Tri := U128 (Mid) * U128 (Mid - 1) / 2;
+         if Tri > U128 (N) then
+            Value := U128 (N) + 1;
+         else
+            Value := U128 (K - 2) * Tri + U128 (Mid);
+         end if;
+         if Value = U128 (N) then
+            Root := Mid;
+            return True;
+         elsif Value < U128 (N) then
+            Lo := Mid;
+         else
+            Hi := Mid;
+         end if;
+      end loop;
+      return False;
+   end Polygonal_Search;
 
    function Is_Polygonal (N, K : U64; Root : out U64) return Boolean is
       D, R, S : U64;
@@ -429,19 +501,19 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       end if;
       if K = 3 then
          if N >= U64'Last / 8 then
-            return False;
+            return Polygonal_Search (N, K, Root);
          end if;
          D := N * 8;
          R := 1;
       else
          if K > U64'Last / K or else N > U64'Last / (8 * K - 16) then
-            return False;
+            return Polygonal_Search (N, K, Root);
          end if;
          D := (8 * K - 16) * N;
          R := (K - 4) * (K - 4);
       end if;
       if D + R <= D or else D > U64'Last - R then
-         return False;
+         return Polygonal_Search (N, K, Root);
       end if;
       D := D + R;
       if not Is_Square (D) then
@@ -481,6 +553,114 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       return 0;
    end Is_Pillai;
 
+   --  C(M, J) exact in U128 when it fits U64; U64'Last + 1 stands for
+   --  every larger value. Each step R := R * (M - I) / (I + 1) is exact,
+   --  and with J <= M / 2 the partial values grow, so the first partial
+   --  value past U64 proves the result is past U64.
+   function Wide_Binomial (M, J : U128) return U128;
+
+   function Wide_Binomial (M, J : U128) return U128 is
+      Past : constant U128 := U128 (U64'Last) + 1;
+      L : constant U128 := (if J > M then 0 else U128'Min (J, M - J));
+      R : U128 := 1;
+   begin
+      if J > M then
+         return 0;
+      elsif L = 0 then
+         return 1;
+      elsif M > U128 (U64'Last) then
+         return Past;
+      end if;
+      for I in 0 .. L - 1 loop
+         R := R * (M - I) / (I + 1);
+         if R > U128 (U64'Last) then
+            return Past;
+         end if;
+      end loop;
+      return R;
+   end Wide_Binomial;
+
+   --  Stirling (N, N - D, Kind) for N above the recurrence row (130),
+   --  by the closed forms on the diagonal D = N - K (Graham, Knuth and
+   --  Patashnik, Concrete Mathematics, eq. 6.43 and 6.44, with the
+   --  second-order Eulerian numbers E(D, J)):
+   --    S(N, N - D) = sum (J = 0 .. D - 1) E(D, J) * C(N + D - 1 - J, 2D)
+   --    |s(N, N - D)| = sum (J = 0 .. D - 1) E(D, J) * C(N + J, 2D)
+   --    L(N, N - D) = C(N - 1, D) * N * (N - 1) * ... * (N - D + 1).
+   --  Every term is nonnegative, so a term past U64 proves the result is
+   --  past U64. For D >= 64 and K >= 2 each kind is at least 2**D (each
+   --  row step multiplies by at least 2), and for K = 1 the values are
+   --  (N - 1)! and N! (the Kind 2 single block is handled by the caller),
+   --  so the result is undefined. This replaces util.c stirling1/2/3,
+   --  whose closed sums return 0 (XS then goes to PP.pm) when an
+   --  intermediate passes U64.
+   function Stirling_Diagonal (N, D : U64; Kind : Stirling_Kind)
+     return Optional_I128
+     with Pre => N > 130 and then D >= 1 and then D < N;
+
+   function Stirling_Diagonal (N, D : U64; Kind : Stirling_Kind)
+     return Optional_I128
+   is
+      Lim : constant U128 := U128 (U64'Last);
+      Past : constant U128 := Lim + 1;
+      type Eulerian_Row is array (0 .. 63) of U128;
+      Eul, Next : Eulerian_Row := [others => 0];
+      Sum : U128 := 0;
+      Term, Binom : U128;
+      Dd : Natural;
+   begin
+      if D >= 64 then
+         return (Defined => False);
+      end if;
+      Dd := Natural (D);
+      if Kind = 3 then
+         Sum := Wide_Binomial (U128 (N - 1), U128 (D));
+         for I in 0 .. D - 1 loop
+            exit when Sum > Lim;
+            --  Sum <= U64'Last and N - I < 2**64: the product fits.
+            Sum := U128'Min (Sum * U128 (N - I), Past);
+         end loop;
+      else
+         --  E(0, 0) = 1; E(R, J) = (J + 1) E(R - 1, J)
+         --  + (2R - 1 - J) E(R - 1, J - 1), saturated at Past.
+         Eul (0) := 1;
+         for Rw in 1 .. Dd loop
+            Next := [others => 0];
+            for J in 0 .. Rw - 1 loop
+               Term := U128 (J + 1) * Eul (J);
+               if J >= 1 then
+                  Term := Term + U128 (2 * Rw - 1 - J) * Eul (J - 1);
+               end if;
+               Next (J) := U128'Min (Term, Past);
+            end loop;
+            Eul := Next;
+         end loop;
+         for J in 0 .. Dd - 1 loop
+            Binom := Wide_Binomial
+              ((if Kind = 2 then U128 (N) + U128 (D) - 1 - U128 (J)
+                else U128 (N) + U128 (J)),
+               2 * U128 (D));
+            if Binom /= 0 then
+               if Binom > Lim or else Eul (J) > Lim
+                 or else Eul (J) > Lim / Binom
+               then
+                  return (Defined => False);
+               end if;
+               Sum := Sum + Eul (J) * Binom;
+               if Sum > Lim then
+                  return (Defined => False);
+               end if;
+            end if;
+         end loop;
+      end if;
+      if Sum > Lim then
+         return (Defined => False);
+      elsif Kind = 1 and then D mod 2 = 1 then
+         return (True, -I128 (Sum));
+      end if;
+      return (True, I128 (Sum));
+   end Stirling_Diagonal;
+
    function Stirling (N, K : U64; Kind : Stirling_Kind := 1)
      return Optional_I128 is
       Cap : constant U128 := 2 ** 100;
@@ -497,7 +677,7 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          --  of N. Handle this before the recurrence's resource bound.
          return (True, 1);
       elsif N > 130 then
-         return (Defined => False);
+         return Stirling_Diagonal (N, N - K, Kind);
       end if;
       Prev (0) := 1;
       for I in 1 .. Natural (N) loop
@@ -662,9 +842,6 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    --  Shared helpers for the functions below (not in the SPARK subset).
    ---------------------------------------------------------------------
 
-   Trial_Primes : constant Sieve.Prime_Vectors.Vector :=
-     Sieve.Primes (300_000);
-
    type U64_List is array (1 .. 20) of U64;
    type Factor_Table is record
       Count : Natural := 0;
@@ -672,34 +849,31 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       E : U64_List := [others => 0];
    end record;
 
-   --  Trial division; complete for N below 300_000 ** 2.
+   --  Distinct primes and exponents of N >= 1, from the complete
+   --  factorization Math_Prime_Util.Factor.Factor (factor.c: factor).
+   --  The former trial division by the primes up to 300_000 was complete
+   --  only below 300_000 ** 2 and stored a rest with two large prime
+   --  factors as one prime (wrong Hclassno_Wide above about 3.6e11).
    procedure Factorize (N : U64; F : out Factor_Table);
 
    procedure Factorize (N : U64; F : out Factor_Table)
      with SPARK_Mode => Off
    is
-      M : U64 := N;
-      Ex : U64;
+      L : constant Factor.Factor_List := Factor.Factor (N);
    begin
       F := (others => <>);
-      for P of Trial_Primes loop
-         exit when P * P > M;
-         if M mod P = 0 then
-            Ex := 0;
-            while M mod P = 0 loop
-               M := M / P;
-               Ex := Ex + 1;
-            end loop;
+      if N = 0 then
+         return;
+      end if;
+      for I in 1 .. L.Count loop
+         if F.Count > 0 and then F.P (F.Count) = L.Value (I) then
+            F.E (F.Count) := F.E (F.Count) + 1;
+         else
             F.Count := F.Count + 1;
-            F.P (F.Count) := P;
-            F.E (F.Count) := Ex;
+            F.P (F.Count) := L.Value (I);
+            F.E (F.Count) := 1;
          end if;
       end loop;
-      if M > 1 then
-         F.Count := F.Count + 1;
-         F.P (F.Count) := M;
-         F.E (F.Count) := 1;
-      end if;
    end Factorize;
 
    ---------------------------------------------------------------------

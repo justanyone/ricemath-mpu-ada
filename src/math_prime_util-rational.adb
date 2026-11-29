@@ -414,10 +414,57 @@ package body Math_Prime_Util.Rational is
       return (True, U64 (Sum) + 1);
    end Farey_Len;
 
+   --  rational.c: kth_farey. Binary search on Farey_Rank over the points
+   --  A/N (an estimate from K / Farey_Len and one probe near it narrow the
+   --  range first), then a walk of Next_Farey from the found point.
    function Farey_Nth (N, K : U64) return Fraction is
-      Result : Fraction := (0, 1, True);
+      Len : constant U64 := Farey_Len (N).Value;
+      Step : constant U64 := (N + 8191) / 8192;
+      Lo : U64 := 1;
+      Hi : U64 := N;
+      Count : U64 := 1;
+      Probe : U64;
+      Result : Fraction;
+      procedure Try (A : U64);
+      procedure Try (A : U64) is
+         R : constant U64 := Farey_Rank (Natural (N), A, N);
+      begin
+         if R <= K then
+            Lo := A;
+            Count := R;
+         else
+            Hi := A - 1;
+         end if;
+      end Try;
    begin
-      for I in U64 range 1 .. K loop
+      if K = 0 then
+         return (0, 1, True);
+      elsif K = 1 then
+         return (1, N, True);
+      end if;
+      Probe := U64 (U128 (K) * U128 (N) / U128 (Len));
+      Probe := U64'Min (U64'Max (Probe, 2), N - 1);
+      if Probe > Lo and then Probe < Hi then
+         Try (Probe);
+         Probe := (if Lo = Probe
+                   then U64'Min (Hi, Probe + Step)
+                   else U64'Max (Lo, Hi - U64'Min (Hi - Lo, Step)));
+         if Probe > Lo and then Probe < Hi then
+            Try (Probe);
+         end if;
+      end if;
+      while Lo < Hi loop
+         Try (Lo + (Hi - Lo + 1) / 2);
+      end loop;
+      if Lo = N then
+         return (1, 1, True);
+      end if;
+      declare
+         G : constant U64 := Gcd (Lo, N);
+      begin
+         Result := (I128 (Lo / G), N / G, True);
+      end;
+      for I in U64 range 1 .. K - Count loop
          Result := Next_Farey (N, U64 (Result.Num), Result.Den);
       end loop;
       return Result;

@@ -109,6 +109,36 @@ package body Compat_Range_Helpers is
               "maximum order zero index");
       Assert (Farey_Nth (1_000_000, 1) = (1, 1_000_000, True),
               "maximum order first positive member");
+      declare
+         Big_N : constant U64 := 1_000_000;
+         Big_Len : constant U64 := Farey_Len (Big_N).Value;
+         Mid_Index : constant U64 := 150_000_000_000;
+         T0 : Ada.Real_Time.Time;
+         Mid : Fraction;
+         Last : Fraction;
+         Seconds : Duration;
+      begin
+         T0 := Ada.Real_Time.Clock;
+         Mid := Farey_Nth (Big_N, Mid_Index);
+         Seconds := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - T0);
+         Ada.Text_IO.Put_Line
+           ("farey_nth 150000000000 seconds=" & Duration'Image (Seconds));
+         Assert (Mid.Defined and then Mid.Den in 1 .. Big_N and then
+                 Mid.Num >= 0 and then Mid.Num <= Arith.I128 (Mid.Den),
+                 "large index member is in range");
+         Assert (Int.Gcd (U64 (Mid.Num), Mid.Den) = 1,
+                 "large index member is reduced");
+         Assert (Farey_Rank (Natural (Big_N), U64 (Mid.Num), Mid.Den) =
+                   Mid_Index, "large index member has the asked rank");
+         Assert (Seconds < 60.0, "large index time");
+         T0 := Ada.Real_Time.Clock;
+         Last := Farey_Nth (Big_N, Big_Len - 1);
+         Seconds := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - T0);
+         Ada.Text_IO.Put_Line
+           ("farey_nth last seconds=" & Duration'Image (Seconds));
+         Assert (Last = (1, 1, True), "last member of the maximum order");
+         Assert (Seconds < 60.0, "last index time");
+      end;
       for N in U64 range 0 .. 5000 loop
          Check_Roots (N);
       end loop;

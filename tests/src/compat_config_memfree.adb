@@ -15,6 +15,7 @@ with Math_Prime_Util.Errors;
 with Math_Prime_Util.Families;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Memfree;
+with Math_Prime_Util.Random;
 with Math_Prime_Util.Sieve;
 package body Compat_Config_Memfree is
    use AUnit.Test_Cases;
@@ -160,9 +161,14 @@ package body Compat_Config_Memfree is
          AUnit.Assertions.Assert
            (Refused ("SECURE", "") and then Prime_Get_Config = After,
             "secure cannot be cleared by an empty value");
+         --  MPU only warns that irand is deprecated, also after secure:
+         --  the key is accepted and changes nothing.
          AUnit.Assertions.Assert
-           (Refused ("irand", "1") and then Prime_Get_Config = After,
-            "irand is locked");
+           (not Refused ("irand", "1") and then Prime_Get_Config = After,
+            "irand after secure: no error, settings unchanged");
+         AUnit.Assertions.Assert
+           (not Refused ("irand", "0") and then Prime_Get_Config = After,
+            "irand 0 after secure: no error, settings unchanged");
          --  Setting secure again, and the other keys, still work.
          Prime_Set_Config ("secure", "1");
          Prime_Set_Config ("verbose", "2");
@@ -173,6 +179,51 @@ package body Compat_Config_Memfree is
       end;
       Ada.Text_IO.Put_Line ("replay compat_config_memfree secure ok");
    end Test_Secure;
+   --  Manual seeding after secure. MPU refuses it (XS.xs srand and csrand
+   --  with an argument croak). The Ada generators are caller-owned and the
+   --  seeding calls are SPARK code that cannot read the global setting, so
+   --  Ada does not refuse: both calls seed as before. Proof, by two
+   --  generators with the same seed: equal streams, and the seed comes
+   --  back in Value.
+   procedure Test_Secure_Seeding (T : in out Test_Case'Class) is
+      use Math_Prime_Util.Random;
+      use type Math_Prime_Util.Random.Byte;
+      Seed : constant Byte_Array (0 .. 3) := [97, 98, 99, 100];
+      A, B : Generator;
+      Va, Vb, Xa, Xb : U64;
+      Ba, Bb : Byte_Array (0 .. 15);
+   begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
+      Math_Prime_Util.Config.Prime_Set_Config ("secure", "1");
+      AUnit.Assertions.Assert
+        (Math_Prime_Util.Config.Prime_Get_Config.Secure, "secure is set");
+      Srand (A, 42, Va);
+      Srand (B, 42, Vb);
+      AUnit.Assertions.Assert
+        (Is_Seeded (A) and then Is_Seeded (B) and then Va = 42
+         and then Vb = 42, "srand with a seed after secure is accepted");
+      for I in 1 .. 4 loop
+         Irand (A, Xa);
+         Irand (B, Xb);
+         AUnit.Assertions.Assert
+           (Xa = Xb, "same seed, same draw" & Integer'Image (I));
+      end loop;
+      Csrand (A, Seed);
+      Csrand (B, Seed);
+      AUnit.Assertions.Assert
+        (Is_Seeded (A) and then Is_Seeded (B),
+         "csrand with a seed after secure is accepted");
+      Random_Bytes (A, Ba);
+      Random_Bytes (B, Bb);
+      for I in Ba'Range loop
+         AUnit.Assertions.Assert
+           (Ba (I) = Bb (I), "same seed bytes, same stream");
+      end loop;
+      Srand (A, Va);
+      AUnit.Assertions.Assert
+        (Is_Seeded (A), "srand from entropy after secure is accepted");
+      Ada.Text_IO.Put_Line ("replay compat_config_memfree seeding ok");
+   end Test_Secure_Seeding;
    --  Values of functions that use the cached sieve and tables.
    type Results is record
       Primes_Up_To : U64;
@@ -284,6 +335,8 @@ package body Compat_Config_Memfree is
       Register_Routine (T, Test_Memfree'Access, "memfree");
       Register_Routine (T, Test_Guard'Access, "guard");
       Register_Routine (T, Test_Secure'Access, "secure");
+      Register_Routine
+        (T, Test_Secure_Seeding'Access, "secure_seeding");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=

@@ -7,6 +7,9 @@ with Ada.Strings.Unbounded;
 with Ada.Strings.Fixed;
 with Fixture_Support;
 with Math_Prime_Util.Combinat;
+with Ada.Calendar;
+with Math_Prime_Util.Factor;
+with Math_Prime_Util.Int;
 
 package body Compat_Combinat is
    use AUnit.Test_Cases;
@@ -628,6 +631,329 @@ package body Compat_Combinat is
       end loop;
    end Check_Hclassno;
 
+   --  Stirling (N, N - 1, Kind) for N past the old row limit 130, against
+   --  the closed forms -C(N,2), C(N,2) and N * (N - 1) (C from
+   --  Combinat.Binomial); then the triangle recurrences from row 130 to
+   --  row 131: s(n,k) = s(n-1,k-1) - (n-1) s(n-1,k), S(n,k) = k S(n-1,k)
+   --  + S(n-1,k-1), L(n,k) = (n-1+k) L(n-1,k) + L(n-1,k-1). A result is
+   --  defined exactly when its magnitude fits U64.
+   procedure Check_Native_Stirling_Wide (T : in out Test_Case'Class) is
+      Ns : constant array (1 .. 4) of U64 :=
+        [131, 200, 1000, 6_000_000_000];
+      N : U64;
+      C2 : Optional_U64;
+      R : Optional_I128;
+      Lah : U128;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      for I in Ns'Range loop
+         N := Ns (I);
+         C2 := Binomial (N, 2);
+         AUnit.Assertions.Assert (C2.Defined, "C(N,2)" & U64'Image (N));
+         R := Stirling (N, N - 1, 1);
+         AUnit.Assertions.Assert
+           (R.Defined and then R.Value = -I128 (C2.Value),
+            "s(N,N-1) = -C(N,2) for" & U64'Image (N));
+         R := Stirling (N, N - 1, 2);
+         AUnit.Assertions.Assert
+           (R.Defined and then R.Value = I128 (C2.Value),
+            "S(N,N-1) = C(N,2) for" & U64'Image (N));
+         R := Stirling (N, N - 1, 3);
+         Lah := U128 (N) * U128 (N - 1);
+         if Lah <= U128 (U64'Last) then
+            AUnit.Assertions.Assert
+              (R.Defined and then R.Value = I128 (Lah),
+               "L(N,N-1) = N(N-1) for" & U64'Image (N));
+         else
+            AUnit.Assertions.Assert
+              (not R.Defined, "L(N,N-1) past U64 for" & U64'Image (N));
+         end if;
+      end loop;
+      for Kind in Stirling_Kind loop
+         for J in U64 range 100 .. 130 loop
+            declare
+               Up : constant Optional_I128 := Stirling (130, J, Kind);
+               Left : constant Optional_I128 := Stirling (130, J - 1, Kind);
+               Got : constant Optional_I128 := Stirling (131, J, Kind);
+               Want : I128;
+            begin
+               if Up.Defined and then Left.Defined then
+                  Want := (case Kind is
+                     when 1 => Left.Value - 130 * Up.Value,
+                     when 2 => I128 (J) * Up.Value + Left.Value,
+                     when 3 => I128 (130 + J) * Up.Value + Left.Value);
+                  if abs Want <= I128 (U64'Last) then
+                     AUnit.Assertions.Assert
+                       (Got.Defined and then Got.Value = Want,
+                        "row 131 recurrence, kind" & Kind'Image
+                        & ", k" & U64'Image (J));
+                  else
+                     AUnit.Assertions.Assert
+                       (not Got.Defined, "row 131 past U64, kind"
+                        & Kind'Image & ", k" & U64'Image (J));
+                  end if;
+               else
+                  AUnit.Assertions.Assert
+                    (not Got.Defined, "row 131 above an undefined term"
+                     & Kind'Image & ", k" & U64'Image (J));
+               end if;
+            end;
+         end loop;
+      end loop;
+   end Check_Native_Stirling_Wide;
+
+   --  The R-th K-gonal number R + (K - 2) * R * (R - 1) / 2 (the same as
+   --  ((K - 2) * R * R - (K - 4) * R) / 2), exact in U128; U64'Last + 1
+   --  stands for every value above U64.
+   function Polygonal_Number (R, K : U64) return U128 is
+      Past : constant U128 := U128 (U64'Last) + 1;
+      Tri : constant U128 := U128 (R) * (U128 (R) - 1) / 2;
+   begin
+      if R = 0 then
+         return 0;
+      elsif Tri > U128 (U64'Last) then
+         return Past;
+      end if;
+      return U128'Min (U128 (K - 2) * Tri + U128 (R), Past);
+   end Polygonal_Number;
+
+   --  Is_Polygonal where an intermediate of the square-root test passes
+   --  2**64. The three named cases are checked with the polygonal
+   --  formula in I128; the sweep builds N = P(R) for several K and R up
+   --  to the largest R with P(R) in U64, and checks that N + 1 is not
+   --  K-gonal (P is strictly increasing in R).
+   procedure Check_Native_Polygonal_Wide (T : in out Test_Case'Class) is
+      Named_N : constant array (1 .. 3) of U64 :=
+        [4_294_967_297, 4_500_000_001_500_000_000,
+         5_999_999_999_000_000_000];
+      Named_K : constant array (1 .. 3) of U64 := [4_294_967_297, 3, 5];
+      Named_R : constant array (1 .. 3) of U64 :=
+        [2, 3_000_000_000, 2_000_000_000];
+      Ks : constant array (1 .. 9) of U64 :=
+        [3, 5, 6, 7, 1000, 2 ** 32 + 1, 2 ** 40 + 3, 2 ** 62, U64'Last];
+      Root, Lo, Hi, Mid, N : U64;
+      Rs : array (1 .. 5) of U64;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      for I in Named_N'Range loop
+         AUnit.Assertions.Assert
+           (Is_Polygonal (Named_N (I), Named_K (I), Root)
+            and then Is_Polygonal (Named_N (I), Named_K (I))
+            and then Root = Named_R (I),
+            "named polygonal case" & I'Image);
+         AUnit.Assertions.Assert
+           ((I128 (Named_K (I)) - 2) * I128 (Root) * I128 (Root)
+            - (I128 (Named_K (I)) - 4) * I128 (Root)
+            = 2 * I128 (Named_N (I)),
+            "polygonal formula gives N, case" & I'Image);
+      end loop;
+      for I in Ks'Range loop
+         Lo := 1;
+         Hi := 2 ** 33;
+         while Hi - Lo > 1 loop
+            Mid := Lo + (Hi - Lo) / 2;
+            if Polygonal_Number (Mid, Ks (I)) <= U128 (U64'Last) then
+               Lo := Mid;
+            else
+               Hi := Mid;
+            end if;
+         end loop;
+         Rs := [2, 3, U64'Max (2, Lo / 2), U64'Max (2, Lo - 1), Lo];
+         for J in Rs'Range loop
+            if Rs (J) <= Lo then
+               N := U64 (Polygonal_Number (Rs (J), Ks (I)));
+               AUnit.Assertions.Assert
+                 (Is_Polygonal (N, Ks (I), Root)
+                  and then Is_Polygonal (N, Ks (I))
+                  and then Root = Rs (J),
+                  "P(R) is K-gonal, K" & U64'Image (Ks (I))
+                  & ", R" & U64'Image (Rs (J)));
+               if N < U64'Last then
+                  AUnit.Assertions.Assert
+                    (not Is_Polygonal (N + 1, Ks (I), Root)
+                     and then not Is_Polygonal (N + 1, Ks (I))
+                     and then Root = 0,
+                     "P(R) + 1 is not K-gonal, K" & U64'Image (Ks (I))
+                     & ", R" & U64'Image (Rs (J)));
+               end if;
+            end if;
+         end loop;
+      end loop;
+   end Check_Native_Polygonal_Wide;
+
+   --  Is_Happy with the largest exponent of its contract. The digits of
+   --  10 are 1 and 0, so the first sum is 1**E + 0**E = 1 and the height
+   --  is 2. The 60 s limit is a hang guard; the time is printed.
+   procedure Check_Native_Happy_Exponent (T : in out Test_Case'Class) is
+      use type Ada.Calendar.Time;
+      E : constant U64 := 2 ** 32 - 1;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Got : U64;
+      Elapsed : Duration;
+      M : U64 := 10;
+      Sum : U64 := 0;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      Got := Is_Happy (10, 10, E);
+      Elapsed := Ada.Calendar.Clock - Start;
+      Ada.Text_IO.Put_Line
+        ("measured is_happy (10, 10, 4294967295):"
+         & Duration'Image (Elapsed) & " s");
+      --  Digit sum under the power E: 0 ** E = 0 and 1 ** E = 1.
+      while M /= 0 loop
+         AUnit.Assertions.Assert (M mod 10 <= 1, "digit 0 or 1");
+         Sum := Sum + M mod 10;
+         M := M / 10;
+      end loop;
+      AUnit.Assertions.Assert
+        (Sum = 1 and then Is_Happy (Sum, 10, E) = 1 and then Got = 2,
+         "is_happy (10, 10, 2**32-1) = 2");
+      AUnit.Assertions.Assert (Elapsed < 60.0, "is_happy hang guard");
+      AUnit.Assertions.Assert
+        (Is_Happy (1, 10, E) = 1 and then Is_Happy (100, 10, E) = 2,
+         "one and a power of the base");
+      --  2**E and 1 + 2**E pass U64: a sum overflow gives 0.
+      AUnit.Assertions.Assert
+        (Is_Happy (2, 10, E) = 0 and then Is_Happy (11, 10, E) = 0,
+         "sum overflow");
+   end Check_Native_Happy_Exponent;
+
+   --  All divisors of M >= 1, built from Math_Prime_Util.Factor.Factor.
+   function Divisor_List (M : U64) return Factor.U64_Vectors.Vector is
+      F : constant Factor.Factor_List := Factor.Factor (M);
+      Divs : Factor.U64_Vectors.Vector;
+      I : Positive := 1;
+      Cur : Natural;
+      P, Pw : U64;
+   begin
+      Divs.Append (1);
+      while I <= F.Count loop
+         P := F.Value (I);
+         Cur := Natural (Divs.Length);
+         Pw := 1;
+         while I <= F.Count and then F.Value (I) = P loop
+            Pw := Pw * P;
+            for J in 1 .. Cur loop
+               Divs.Append (Divs.Element (J) * Pw);
+            end loop;
+            I := I + 1;
+         end loop;
+      end loop;
+      return Divs;
+   end Divisor_List;
+
+   function Is_Square_Number (M : U64) return Boolean is
+     (Int.Sqrtint (M) ** 2 = M);
+
+   --  Test-local port of util.c _count_class_div.
+   function Port_Count_Class_Div (S, B2 : U64) return U64 is
+      Lim : U64 := Int.Sqrtint (B2);
+      H : U64 := 0;
+   begin
+      if Lim * Lim = B2 then
+         Lim := Lim - 1;
+      end if;
+      if S > Lim then
+         return 0;
+      end if;
+      if Lim - S < 70 then
+         for I in S .. Lim loop
+            if B2 mod I = 0 then
+               H := H + 1;
+            end if;
+         end loop;
+      else
+         declare
+            Divs : constant Factor.U64_Vectors.Vector := Divisor_List (B2);
+         begin
+            for I in 1 .. Natural (Divs.Length) loop
+               if Divs.Element (I) >= S and then Divs.Element (I) <= Lim
+               then
+                  H := H + 1;
+               end if;
+            end loop;
+         end;
+      end if;
+      return H;
+   end Port_Count_Class_Div;
+
+   --  Test-local port of util.c hclassno (12 * H(N), N >= 1), with the
+   --  divisors from Math_Prime_Util.Factor.Factor.
+   function Port_Hclassno (N : U64) return U128 is
+      B : U64 := N mod 2;
+      B2 : U64 := (N + 1) / 4;
+      Square : constant Boolean := Is_Square_Number (B2);
+      H, Corr : U64;
+   begin
+      if N mod 4 = 1 or else N mod 4 = 2 then
+         return 0;
+      elsif N = 3 then
+         return 4;
+      end if;
+      H := U64 (Divisor_List (B2).Length) / 2;
+      if B = 1 then
+         H := 1 + Boolean'Pos (Square) + (H - 1) * 2;
+      end if;
+      B := B + 2;
+      loop
+         B2 := (N + B * B) / 4;
+         exit when 3 * B2 >= N;
+         H := H + Boolean'Pos (B2 mod B = 0)
+           + Boolean'Pos (Is_Square_Number (B2))
+           + 2 * Port_Count_Class_Div (B + 1, B2);
+         B := B + 2;
+      end loop;
+      Corr := (if B2 * 3 = N then 4
+               elsif Square and then N mod 2 = 0 then 6 else 0);
+      return 12 * U128 (H) + U128 (Corr);
+   end Port_Hclassno;
+
+   --  Hclassno_Wide above the old trial-division limit 300_000**2.
+   --  N = 4 * 300007 * 300017 - 1, so (N + 1) / 4 has two prime factors
+   --  above 300_000. The port must first give every positive hclassno
+   --  row of combinat.tsv. The times are printed.
+   procedure Check_Native_Hclassno_Wide (T : in out Test_Case'Class) is
+      use type Ada.Calendar.Time;
+      use type Int.I128;
+      Cases : constant Case_Vectors.Vector :=
+        For_Function (Load ("combinat"), "hclassno");
+      Big_N : constant U64 := 360_028_800_475;
+      N, Expected : U64;
+      Rows : Natural := 0;
+      Start : Ada.Calendar.Time;
+      Port : U128;
+      R : Int.Optional_I128;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      for C of Cases loop
+         if not C.Error and then not C.Undef
+           and then Parse_U64 (To_String (C.Args (1)), N)
+           and then N >= 1
+         then
+            AUnit.Assertions.Assert
+              (Parse_U64 (To_String (C.Result), Expected)
+               and then Port_Hclassno (N) = U128 (Expected),
+               "port hclassno" & Positive'Image (C.Line_Number));
+            Rows := Rows + 1;
+         end if;
+      end loop;
+      AUnit.Assertions.Assert (Rows >= 200, "port checked on the rows");
+      Start := Ada.Calendar.Clock;
+      Port := Port_Hclassno (Big_N);
+      Ada.Text_IO.Put_Line
+        ("measured port hclassno (360028800475):"
+         & Duration'Image (Ada.Calendar.Clock - Start) & " s, value"
+         & U128'Image (Port));
+      Start := Ada.Calendar.Clock;
+      R := Hclassno_Wide (Int.I128 (Big_N));
+      Ada.Text_IO.Put_Line
+        ("measured Hclassno_Wide (360028800475):"
+         & Duration'Image (Ada.Calendar.Clock - Start) & " s");
+      AUnit.Assertions.Assert
+        (R.Defined and then R.Value = Int.I128 (Port),
+         "Hclassno_Wide (360028800475) equals the util.c port");
+   end Check_Native_Hclassno_Wide;
+
    overriding function Name
      (T : Combinat_Case) return AUnit.Message_String is
    begin
@@ -673,6 +999,15 @@ package body Compat_Combinat is
       Register_Routine (T, Check_Partitionsq'Access, "partitionsq");
       Register_Routine (T, Check_Numtoperm'Access, "numtoperm");
       Register_Routine (T, Check_Permtonum'Access, "permtonum");
+      Register_Routine
+        (T, Check_Native_Stirling_Wide'Access, "native stirling past 130");
+      Register_Routine
+        (T, Check_Native_Polygonal_Wide'Access, "native is_polygonal wide");
+      Register_Routine
+        (T, Check_Native_Happy_Exponent'Access,
+         "native is_happy large exponent");
+      Register_Routine
+        (T, Check_Native_Hclassno_Wide'Access, "native hclassno_wide");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
