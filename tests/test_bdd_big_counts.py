@@ -10,7 +10,7 @@ from pytest_bdd import given, scenarios, then, when
 scenarios("features/big_counts.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_counts.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-counts.ads"
-FIXED = foundation.ROOT / "src/math_prime_util-big-counts-fixed.ads"
+FIXED = foundation.ROOT / "src/math_prime_util-big-fixed.ads"
 FIXTURE = foundation.ROOT / "tests/fixtures/bigint_counts.tsv"
 OPERATIONS = (
     "Is_Polygonal", "Nth_Prime", "Nth_Prime_Approx", "Nth_Prime_Lower",
@@ -72,31 +72,31 @@ def contracts(runner):
     assert "nth_prime 0 undefined" in source
     assert "k below 3 fails" in source
 # Justification: the single summary line carries the accounting of all rows.
-@then("one replay line shows replayed=218 skipped=0 and they sum to 218")
+@then("one replay line shows replayed=227 skipped=0 and they sum to 227")
 def accounting(completed):
     output = assert_passed(completed)
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == ["replay compat_big_counts replayed=218 skipped=0"], lines
-    assert 218 + 0 == 218
+    assert lines == ["replay compat_big_counts replayed=227 skipped=0"], lines
+    assert 227 + 0 == 227
 # Justification: the count of the unit must match the rows of the fixture.
 @then("the rows of bigint_counts.tsv equal the rows the unit expects")
 def selected_counts():
-    assert len(fixture_rows()) == 218
+    assert len(fixture_rows()) == 227
     source = UNIT.read_text()
-    assert "Expected_Rows : constant := 218;" in source
+    assert "Expected_Rows : constant := 227;" in source
     assert 'Fixture_Support.Load ("bigint_counts")' in source
 # Justification: criterion 3 needs the six estimate functions replayed exactly.
-@then("the six approximation and bound functions have 120 fixture rows and none is skipped")
+@then("the six approximation and bound functions have 129 fixture rows and none is skipped")
 def six_functions(completed):
     output = assert_passed(completed)
     rows = [r for r in fixture_rows() if r[0] in SIX]
-    assert len(rows) == 120
+    assert len(rows) == 129
     assert "skipped=0" in output, output
 # Justification: criterion 3 needs the decimal scale stated in the private package.
 @then("the private fixed-point package states its decimal scale")
 def scale_stated():
     text = FIXED.read_text()
-    assert "private package Math_Prime_Util.Big.Counts.Fixed" in text
+    assert "private package Math_Prime_Util.Big.Fixed" in text
     assert "10**100" in text and "Scale_Digits : constant := 100" in text
 # Justification: the edge case covers boundaries and the next_prime chain above 2**64.
 @then("the boundary and large-argument checks pass")
@@ -124,8 +124,8 @@ def no_forbidden():
         re.I)
     for name in ("src/math_prime_util-big-counts.ads",
                  "src/math_prime_util-big-counts.adb",
-                 "src/math_prime_util-big-counts-fixed.ads",
-                 "src/math_prime_util-big-counts-fixed.adb",
+                 "src/math_prime_util-big-fixed.ads",
+                 "src/math_prime_util-big-fixed.adb",
                  "tests/src/compat_big_counts.ads",
                  "tests/src/compat_big_counts.adb",
                  "tests/test_bdd_big_counts.py",
@@ -150,6 +150,6 @@ def scope_files(scope):
 def no_service():
     pattern = re.compile(r"Text_IO\.Open|Sockets|http|\.log\"")
     for name in ("src/math_prime_util-big-counts.adb",
-                 "src/math_prime_util-big-counts-fixed.adb",
+                 "src/math_prime_util-big-fixed.adb",
                  "tests/src/compat_big_counts.adb"):
         assert not pattern.search((foundation.ROOT / name).read_text()), name

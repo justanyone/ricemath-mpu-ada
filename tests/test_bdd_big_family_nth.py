@@ -17,7 +17,7 @@ ROOT = foundation.ROOT
 UNIT = ROOT / "tests/src/compat_big_family_nth.adb"
 SPEC = ROOT / "src/math_prime_util-big-family_nth.ads"
 FIXTURE = ROOT / "tests/fixtures/bigint_family_nth.tsv"
-FIXED = ROOT / "src/math_prime_util-big-counts-fixed.ads"
+FIXED = ROOT / "src/math_prime_util-big-fixed.ads"
 GATE = ROOT / "tools/gate.sh"
 COUNTS = (
     "Is_Polygonal", "Nth_Prime", "Nth_Prime_Approx", "Nth_Prime_Lower",
@@ -41,7 +41,7 @@ SIX = (
     "prime_count_approx", "prime_count_lower", "prime_count_upper",
 )
 SUITES = (
-    ("Big counts", "compat_big_counts", 218),
+    ("Big counts", "compat_big_counts", 227),
     ("Big family counts", "compat_big_family_counts", 139),
     ("Big family nth", "compat_big_family_nth", 70),
 )
@@ -227,7 +227,7 @@ def exact_rows(results):
     fixture = ROOT / "tests/fixtures/bigint_counts.tsv"
     rows = [x.split("\t") for x in fixture.read_text().splitlines()
             if x and not x.startswith("#")]
-    assert len([r for r in rows if r[0] in SIX]) == 120
+    assert len([r for r in rows if r[0] in SIX]) == 129
     text = FIXED.read_text()
     assert "Scale_Digits : constant := 100;" in text
     assert "V / 10**100" in text
@@ -300,7 +300,7 @@ bdd.then("the family nth boundary and contract checks pass")(boundaries)
 bdd.then("fixture arguments above 2**64 are replayed or named as skipped")(large_arguments)
 bdd.then("all 33 functions of the three packages are declared")(declared_all)
 bdd.then(
-    "the three suites account for 218, 139 and 70 fixture rows with printed totals and named skips",
+    "the three suites account for 227, 139 and 70 fixture rows with printed totals and named skips",
 )(three_accounted)
 bdd.then(
     "every approximation and bound row passes exactly with a documented fixed-point scale",

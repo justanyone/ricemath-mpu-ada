@@ -20,7 +20,30 @@ SIX = (
     "Almost_Prime_Count_Upper", "Nth_Almost_Prime_Approx",
     "Nth_Almost_Prime_Lower", "Nth_Almost_Prime_Upper",
 )
-ROWS = 387
+POWERS = (
+    "Perfect_Power_Count_Approx", "Perfect_Power_Count_Lower",
+    "Perfect_Power_Count_Upper", "Nth_Perfect_Power_Approx",
+    "Nth_Perfect_Power_Lower", "Nth_Perfect_Power_Upper",
+    "Prime_Power_Count_Approx", "Prime_Power_Count_Lower",
+    "Prime_Power_Count_Upper", "Nth_Prime_Power_Approx",
+    "Nth_Prime_Power_Lower", "Nth_Prime_Power_Upper",
+)
+BOUNDS = (
+    "Inverse_Li", "Lucky_Count_Approx", "Lucky_Count_Lower",
+    "Lucky_Count_Upper", "Nth_Lucky_Approx", "Nth_Lucky_Lower",
+    "Nth_Lucky_Upper", "Ramanujan_Prime_Count_Approx",
+    "Ramanujan_Prime_Count_Lower", "Ramanujan_Prime_Count_Upper",
+    "Nth_Ramanujan_Prime_Approx", "Nth_Ramanujan_Prime_Lower",
+    "Nth_Ramanujan_Prime_Upper", "Semiprime_Count_Approx",
+    "Nth_Semiprime_Approx", "Twin_Prime_Count_Approx",
+    "Nth_Twin_Prime_Approx",
+)
+ALMOST_ROWS = 387
+POWER_ROWS = 159
+BOUNDS_ROWS = 172
+ROWS = ALMOST_ROWS + POWER_ROWS + BOUNDS_ROWS
+BODY = ROOT / "src/math_prime_util-big-family_bounds.adb"
+FIXED_SPEC = ROOT / "src/math_prime_util-big-fixed.ads"
 OWN_FILES = (
     "src/math_prime_util-big-family_bounds.ads",
     "src/math_prime_util-big-family_bounds.adb",
@@ -49,10 +72,10 @@ def assert_passed(completed, tests=3):
     assert "Failed Assertions: 0" in output, output
     assert "Unexpected Errors: 0" in output, output
     return output
-def almost_rows():
+def almost_rows(names=SIX):
     text = FIXTURE.read_text().splitlines()
     rows = [x.split("\t") for x in text if x and not x.startswith("#")]
-    return [r for r in rows if r[0].lower() in {s.lower() for s in SIX}]
+    return [r for r in rows if r[0].lower() in {s.lower() for s in names}]
 def replay_counts(output):
     """Return (replayed, skipped) from the one replay line of the unit."""
     pattern = re.compile(
@@ -92,11 +115,12 @@ def declared_six(scope):
     spec = SPEC.read_text()
     assert len(set(SIX)) == 6
     for name in SIX:
-        assert re.search(rf"function {name}\b", spec), name
+        result = "Optional_Big" if name.startswith("Nth") else "BI.Big_Integer"
+        assert re.search(
+            rf"function {name} \(K, N : BI.Big_Integer\)\s+return {result}\b",
+            spec), name
     assert "SPARK_Mode => Off" in spec
     assert "package Math_Prime_Util.Big.Family_Bounds" in spec
-    assert spec.count("return Optional_Big") == 3
-    assert spec.count("return BI.Big_Integer") == 3
 # Justification: the edge test case of the unit holds the undefined and error checks.
 def contracts(runner):
     done, _ = run_case(runner, "Big family bounds")
@@ -120,10 +144,29 @@ def accounting(completed):
         ), line
 # Justification: the count of the unit must match the almost-prime rows of the fixture.
 def selected_counts():
-    assert len(almost_rows()) == ROWS
+    assert len(almost_rows()) == ALMOST_ROWS
     source = UNIT.read_text()
-    assert f"Expected_Rows : constant := {ROWS};" in source
+    assert f"Almost_Rows : constant := {ALMOST_ROWS};" in source
+    assert ("Expected_Rows : constant := Almost_Rows + Power_Rows"
+            " + Bounds_Rows;") in source
     assert 'Fixture_Support.Load ("bigint_family_bounds")' in source
+# Justification: criterion 2 counts the 159 power rows of the fixture in the unit.
+def power_counts():
+    assert len(almost_rows(POWERS)) == POWER_ROWS
+    source = UNIT.read_text()
+    assert f"Power_Rows : constant := {POWER_ROWS};" in source
+    assert "all power rows of bigint_family_bounds.tsv selected" in source
+# Justification: criterion 1 needs the twelve power names beside the six almost-prime ones.
+def declared_twelve(scope):
+    declared_six(scope)
+    spec = SPEC.read_text()
+    assert len(set(POWERS)) == 12
+    for name in POWERS:
+        result = "Optional_Big" if name.startswith("Nth") else "BI.Big_Integer"
+        assert re.search(
+            rf"function {name} \(N : BI.Big_Integer\)\s+return {result}\b",
+            spec), name
+    assert "Not_A_Number : exception;" in spec
 # Justification: criterion 3 bounds the unit to one minute; the times are printed.
 def within_limit(completed):
     done, seconds = completed
@@ -169,6 +212,52 @@ def no_service():
         cwd=ROOT, capture_output=True, text=True, timeout=5, check=True,
     )
     assert petri.stdout == ""
+# Justification: criterion 1 needs the 17 new names beside the 18 earlier ones.
+def declared_all(scope):
+    declared_twelve(scope)
+    spec = SPEC.read_text()
+    assert len(set(SIX + POWERS + BOUNDS)) == 35
+    for name in BOUNDS:
+        result = "Optional_Big" if name.startswith("Nth") else "BI.Big_Integer"
+        assert re.search(
+            rf"function {name} \(N : BI.Big_Integer\)\s+return {result}\b",
+            spec), name
+    assert len(re.findall(r"^   function \w+ \(", spec, re.MULTILINE)) == 35
+# Justification: criterion 2 counts the 172 rows of the seventeen functions in the unit.
+def bounds_counts():
+    assert len(almost_rows(BOUNDS)) == BOUNDS_ROWS
+    assert len(almost_rows(SIX + POWERS + BOUNDS)) == ROWS == 718
+    source = UNIT.read_text()
+    assert f"Bounds_Rows : constant := {BOUNDS_ROWS};" in source
+    assert "all rows of the seventeen functions selected" in source
+# Justification: criterion 3 checks references and definitions as rg would, without rg.
+def helpers_reused(scope):
+    assert scope.returncode == 0
+    body = BODY.read_text()
+    assert "with Math_Prime_Util.Big.Fixed;" in body
+    assert "package Fx renames Math_Prime_Util.Big.Fixed;" in body
+    for call in ("Fx.Li (", "Fx.Ln (", "Fx.Mul (", "Fx.From_Int (",
+                 "Fx.To_Int (", "Bc.Prime_Count_Lower (",
+                 "Bc.Prime_Count_Upper (", "Bc.Nth_Prime_Lower (",
+                 "Bc.Nth_Prime_Upper ("):
+        assert call in body, call
+    assert "private package Math_Prime_Util.Big.Fixed" in FIXED_SPEC.read_text()
+    sources = {p.name: p.read_text()
+               for p in sorted((ROOT / "src").glob("math_prime_util-big*.adb"))}
+    owners = {"Li": "math_prime_util-big-fixed.adb",
+              "Ln": "math_prime_util-big-fixed.adb",
+              "Atanh": "math_prime_util-big-fixed.adb",
+              "Prime_Count_Lower": "math_prime_util-big-counts.adb",
+              "Prime_Count_Upper": "math_prime_util-big-counts.adb",
+              "Nth_Prime_Lower": "math_prime_util-big-counts.adb",
+              "Nth_Prime_Upper": "math_prime_util-big-counts.adb"}
+    for helper, owner in owners.items():
+        pattern = re.compile(rf"^\s*function {helper} \(.*\bis\b",
+                             re.MULTILINE)
+        found = [name for name, text in sources.items()
+                 if pattern.search(text)]
+        assert found == [owner], (helper, found)
+    assert not re.search(r"function (Atanh|Ln|Li) ", body)
 # Register callable steps explicitly so static checks see their use.
 bdd.when("the Big family bounds suite runs", target_fixture="completed")(run_family_bounds)
 bdd.when("the family bounds change scope is inspected", target_fixture="scope")(inspect_scope)
@@ -177,9 +266,13 @@ bdd.then(
 )(declared_six)
 bdd.then("the Big family bounds suite checks undefined results and contract errors")(contracts)
 bdd.then(
-    "one replay line shows replayed and skipped rows that sum to 387 with every skip named",
+    "one replay line shows replayed and skipped rows that sum to 718 with every skip named",
 )(accounting)
 bdd.then("the almost-prime rows of bigint_family_bounds.tsv equal the rows the unit expects")(selected_counts)
+bdd.then("the power rows of bigint_family_bounds.tsv equal the rows the unit expects")(power_counts)
+bdd.then(
+    "the specification declares all twelve power functions with native Ada names and keeps the six almost-prime declarations",
+)(declared_twelve)
 bdd.then(
     "the family bounds unit finishes within one minute and prints its measured times",
 )(within_limit)
@@ -192,3 +285,12 @@ bdd.then(
 bdd.then(
     "the new files read no task board, no logfile and no service state and add no Petri net change",
 )(no_service)
+bdd.then(
+    "the specification declares all 35 family-bound functions with native Ada names and foundation results",
+)(declared_all)
+bdd.then(
+    "the rows of the seventeen new functions of bigint_family_bounds.tsv equal the rows the unit expects",
+)(bounds_counts)
+bdd.then(
+    "the Family_Bounds body calls the shared fixed-point and count helpers and each reused helper has one definition",
+)(helpers_reused)
