@@ -1,6 +1,5 @@
 with AUnit.Assertions;
 with AUnit.Test_Cases;
-with Ada.Calendar;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -9,6 +8,7 @@ with Fixture_Support;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Modular;
 with Math_Prime_Util.Primality;
+with Test_Timing;
 
 package body Compat_Modular_Speed is
    use AUnit.Assertions;
@@ -20,9 +20,10 @@ package body Compat_Modular_Speed is
    use type U64;
    use type Primality.Prime_Result;
 
-   --  AGENTS.md rule 8: no wall-clock limit below 60 seconds. The design
-   --  budget of each call (below 20 seconds on an idle host) is printed.
-   Time_Limit : constant Duration := 60.0;
+   --  AGENTS.md rule 8: no limit on wall-clock time; the limit is on the
+   --  processor time of the test process (Test_Timing.Limit_Seconds). The
+   --  design budget of each call (below 20 seconds on an idle host) is
+   --  printed.
 
    --  Row inputs: N = 4294966337 * 4294966657, the primes of the binomial
    --  case and the safe prime, base and target of the discrete log case.
@@ -56,16 +57,20 @@ package body Compat_Modular_Speed is
       return (if V'Length = 0 then "undef" else To_String (S));
    end Image;
 
-   function Since (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
-
-   procedure Report (What : String; Seconds : Duration);
-   procedure Report (What : String; Seconds : Duration) is
+   procedure Report (What : String; Watch : Test_Timing.Stopwatch);
+   procedure Report (What : String; Watch : Test_Timing.Stopwatch) is
+      Processor : constant Duration := Test_Timing.Processor_Seconds (Watch);
    begin
       Ada.Text_IO.Put_Line
         ("timing modular speed " & What & " seconds=" &
-         Ada.Strings.Fixed.Trim (Duration'Image (Seconds), Ada.Strings.Both));
-      Assert (Seconds < Time_Limit, What & " stays under one minute");
+         Ada.Strings.Fixed.Trim
+           (Duration'Image (Test_Timing.Wall_Seconds (Watch)),
+            Ada.Strings.Both)
+         & " processor seconds="
+         & Ada.Strings.Fixed.Trim
+             (Duration'Image (Processor), Ada.Strings.Both));
+      Assert (Processor < Test_Timing.Limit_Seconds,
+              What & " stays under one minute");
    end Report;
 
    --  Lucas: C (N, K) mod P is the product of the digit binomials in base
@@ -105,14 +110,13 @@ package body Compat_Modular_Speed is
    --  Criterion 1: 1024 roots, each a root, sorted, and the count is the
    --  product of the prime counts gcd (32, p - 1) of N = P1 * P2.
    procedure Check_Allroot (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Roots : constant Root_List := Allrootmod (1, 32, N);
-      Seconds : constant Duration := Since (Start);
       Expected : constant U64 :=
         Int.Gcd (32, P1 - 1) * Int.Gcd (32, P2 - 1);
    begin
       Assert (T.Name.all'Length > 0, "named test");
-      Report ("allrootmod 1 32 N", Seconds);
+      Report ("allrootmod 1 32 N", Start);
       --  P1 divides N and the cofactor N / P1 is the prime P2.
       Assert (Primality.Is_Prime (P1) /= 0 and then
               Int.Gcd (N, P1) = P1 and then
@@ -151,7 +155,8 @@ package body Compat_Modular_Speed is
             end loop;
             Assert (Fits and then not C.Error, Row & " native arguments");
             declare
-               Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+               Start : constant Test_Timing.Stopwatch :=
+                 Test_Timing.Start_Watch;
                Actual : constant String :=
                  (if F = "sqrtmod" then
                      Image (Sqrtmod (I128 (A (1)), A (2)))
@@ -167,7 +172,7 @@ package body Compat_Modular_Speed is
                      Image (Znlog (A (1), A (2), A (3)))
                   else "unknown function");
             begin
-               Report (Row, Since (Start));
+               Report (Row, Start);
                Assert (Actual = To_String (C.Result),
                        Row & " expected " & To_String (C.Result) &
                          " got " & Actual);
@@ -191,10 +196,10 @@ package body Compat_Modular_Speed is
       for I in Binomial_Primes'Range loop
          declare
             P : constant U64 := Binomial_Primes (I);
-            Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+            Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
          begin
             R := Binomialmod (I128 (2 * P - 1), I128 (P - 1), P);
-            Report ("binomialmod 2p-1 p-1 p=" & Image (P), Since (Start));
+            Report ("binomialmod 2p-1 p-1 p=" & Image (P), Start);
             Assert (Primality.Is_Prime (P) /= 0, "prime modulus");
             Assert (R.Defined and then R.Value = 1 and then
                     R.Value = Lucas_Value (2 * P - 1, P - 1, P),
@@ -225,13 +230,12 @@ package body Compat_Modular_Speed is
    --  Criterion 4: G**X = A modulo the safe prime P, and X is below the
    --  order of G, so it is the least such exponent.
    procedure Check_Znlog (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       X : constant Int.Optional_U64 := Znlog (Log_A, Log_G, Log_P);
-      Seconds : constant Duration := Since (Start);
       Order : constant Int.Optional_U64 := Znorder (I128 (Log_G), Log_P);
    begin
       Assert (T.Name.all'Length > 0, "named test");
-      Report ("znlog A 5 P", Seconds);
+      Report ("znlog A 5 P", Start);
       Assert (Primality.Is_Prime (Log_P) /= 0 and then
               Primality.Is_Prime ((Log_P - 1) / 2) /= 0, "safe prime P");
       Assert (X.Defined and then
