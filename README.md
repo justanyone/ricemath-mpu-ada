@@ -62,8 +62,7 @@ the 1000th prime: 7919
 ```
 ## API overview
 One line per package under `src/`, taken from its spec. `Math_Prime_Util` is the root package (types `U64`,
-`U128`, `Version`). Private implementation packages are marked in the table;
-`Count.Lmo`, `Intmont` and `Wide_Primality` are also internal.
+`U128`, `Version`). Three packages are `private` (internal): `Count.Lmo`, `Intmont` and `Wide_Primality`.
 
 | Package (`Math_Prime_Util.` ...) | What it holds |
 | --- | --- |
@@ -71,25 +70,6 @@ One line per package under `src/`, taken from its spec. `Math_Prime_Util` is the
 | `Arith.Totients` | the remaining totient functions (Carmichael lambda, Dedekind psi, ...) |
 | `Big` | unbounded integer tier on Ada 2022 `Big_Integers` (shared parsing and conversion) |
 | `Big.Arith` | unbounded counterparts of the integer arithmetic |
-| `Big.Combinat` | unbounded combinatorics and integer sequences |
-| `Big.Counts` | unbounded prime counts, nth primes and polygonal indices |
-| `Big.Factor` | unbounded factoring, divisors and totients |
-| `Big.Families` | unbounded prime and number-family ranges |
-| `Big.Family_Bounds` | unbounded number-family estimates and bounds |
-| `Big.Family_Counts` | unbounded number-family counts and sums |
-| `Big.Family_Nth` | unbounded indexed number families |
-| `Big.Fixed` | private decimal fixed-point arithmetic |
-| `Big.Functions` | unbounded arithmetic functions and prime signatures |
-| `Big.Goldbach` | unbounded Goldbach pairs and pair counts |
-| `Big.Iter` | unbounded callback ranges and prime cursors |
-| `Big.Modular` | unbounded modular arithmetic and roots |
-| `Big.Predicates` | unbounded integer-family predicates |
-| `Big.Primality` | unbounded primality and pseudoprime tests |
-| `Big.Proving` | unbounded primality proofs and certificate verification |
-| `Big.Proving.EC_Affine` | private elliptic-curve arithmetic for proof verification |
-| `Big.Random` | seeded unbounded random integers, primes and certificates |
-| `Big.Rational` | unbounded rational arithmetic and continued fractions |
-| `Big.Sequences` | unbounded Lucas sequences and integer sums |
 | `Bit_Positions` | native 64-bit operations by zero-based bit position |
 | `Bits` | native 64-bit bitwise logic |
 | `Combinat` | native combinatorics (factorial, subfactorial, ...) |
@@ -126,11 +106,10 @@ Every number below is the output of the named command, run on the final tree of 
 
 | What | Value | Command |
 | --- | ---: | --- |
-| Full-suite verdict | red: test runner exit 1; no final AUnit summary | `tools/gate.sh` (tests-run step) |
-| Wide random replay | 464 checked, 42 Typed_Arguments skips; 354 mismatches | `./bin/test_runner "Big native wide : 464 wide random rows"` (run from `tests/`) |
-| Fixture files | 45 (44 arithmetic/random + 1 configuration) | `ls tests/fixtures/*.tsv \| wc -l` |
-| Fixture rows | 286980 (286958 arithmetic/random + 22 configuration) | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
-| STATUS inventory functions done | 427 of 428 (416 MPU exports) | `python3 -I tools/status.py --output obj/STATUS.md`; count function ticks in the build copy |
+| Tests run and passed | 546 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Fixture files | 43 | `ls tests/fixtures/*.tsv \| wc -l` |
+| Fixture rows | 286830 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
+| STATUS.md functions done | 371 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
 | SPARK proof | not measured | GNATprove is not installed; see [docs/verification.md](docs/verification.md) |
 | Statement and decision coverage | not measured | GNATcoverage is not installed; see [docs/verification.md](docs/verification.md) |
 
