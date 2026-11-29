@@ -325,35 +325,21 @@ package body Math_Prime_Util.Big.Counts is
            (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
             then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
          Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
-         Lw : constant Fx.Number := Fx.Make
-           (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
-            Scale => Scale);
-         R : constant Fx.Number := Fx.Num (1) / Lw;
-         Lower_Inner : constant Fx.Number :=
-           Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R;
-         Coeffs : constant Fx.Number_Array :=
-           [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
-            Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1), Fx.Num (1)];
       begin
-         return Truncated
-           (Axler_Count (Xw, R, Lower_Inner, Coeffs));
-      end;
-   end Big_Count_Lower;
-         R : constant Fx.Number := Fx.Make
-           (Fx.Round_Sig (Fx.Div (Fx.Unit, Fl1.Val), Digs), Digs, Scale);
-         Inner : constant Fx.Number := Fx.Make
-           (Fx.From_Text ("719.26998") + Fx.From_Text ("5034.88986") * R.Val
-            / Fx.Unit, Digs, Scale);
-      begin
-         return Truncated
-           (Axler_Count
-              (Xw, R, Inner,
-               [Fx.Make (Fx.From_Text ("119.87833"), Digs, Scale),
-                Fx.Make (Fx.From_Text ("23.975666"), Digs, Scale),
-                Fx.Make (Fx.From_Text ("5.975666"), Digs, Scale),
-                Fx.Make (Fx.From_Int (BI.To_Big_Integer (2)), Digs, Scale),
-                Fx.Make (Fx.From_Int (BI.To_Big_Integer (1)), Digs, Scale),
-                Fx.Make (Fx.From_Int (BI.To_Big_Integer (1)), Digs, Scale)]));
+         if Scale = Fx.Scale_Digits then
+            declare
+               R : constant Fx.Number := Fx.Num (1) / Fl1;
+            begin
+               return Truncated
+                 (Axler_Count
+                    (Xw, R,
+                     Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R,
+                     [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
+                      Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1),
+                      Fx.Num (1)]));
+            end;
+         end if;
+         return Truncated (Axler_Count (Xw, R, Lower_Inner, Coeffs));
       end;
    end Big_Count_Lower;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer;
@@ -383,14 +369,21 @@ package body Math_Prime_Util.Big.Counts is
          Lw : constant Fx.Number := Fx.Make
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
             Scale => Scale);
-         R : constant Fx.Number := Fx.Num (1) / Lw;
+         R : constant Fx.Number := Fx.Make
+           (Fx.Round_Sig (Fx.Div (Fx.Unit, Fl1.Val), Digs), Digs, Scale);
+         Upper_Inner : constant Fx.Number := Fx.Make
+           (Fx.From_Text ("720.73002") + Fx.From_Text ("6098") * R.Val
+            / Fx.Unit, Digs, Scale);
       begin
          return Truncated
            (Axler_Count
-              (Xw, R,
-               Fx.Num ("720.73002") + Fx.Num (6098) * R,
-               [Fx.Num ("120.12167"), Fx.Num ("24.024334"),
-                Fx.Num ("6.024334"), Fx.Num (2), Fx.Num (1), Fx.Num (1)]));
+              (Xw, R, Upper_Inner,
+               [Fx.Make (Fx.From_Text ("120.12167"), Digs, Scale),
+                Fx.Make (Fx.From_Text ("24.024334"), Digs, Scale),
+                Fx.Make (Fx.From_Text ("6.024334"), Digs, Scale),
+                Fx.Make (Fx.From_Int (BI.To_Big_Integer (2)), Digs, Scale),
+                Fx.Make (Fx.From_Int (BI.To_Big_Integer (1)), Digs, Scale),
+                Fx.Make (Fx.From_Int (BI.To_Big_Integer (1)), Digs, Scale)]));
       end;
    end Big_Count_Upper;
    function Prime_Count_Approx (X : BI.Big_Integer) return BI.Big_Integer is
