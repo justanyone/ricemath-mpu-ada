@@ -280,4 +280,41 @@ package body Math_Prime_Util.Big.Arith is
       return Choose (N, (if N - Index < Index and then Fits_U64 (N - Index)
                          then To_U64 (N - Index) else To_U64 (Index)));
    end Binomial;
+   --  PP.pm: powint; square and multiply on the magnitude, then the sign.
+   --  Each product is tested by a division before it is formed, so no step
+   --  can pass the bit limit of the standard big integer package.
+   function Powint (A : BI.Big_Integer; K : BI.Big_Integer) return Optional_Big
+   is
+      Limit : constant BI.Big_Integer :=
+        BI.To_Big_Integer (2) ** Max_Power_Bits - 1;
+      Base : BI.Big_Integer := abs A;
+      Rest : BI.Big_Integer := K;
+      Result : BI.Big_Integer := BI.To_Big_Integer (1);
+   begin
+      if K < 0 then
+         raise Constraint_Error with "powint: exponent must be >= 0";
+      elsif K > 0 and then Base <= 1 then
+         Result := Base;
+      else
+         while Rest > 0 loop
+            if Rest mod 2 = 1 then
+               if Result > Limit / Base then
+                  return Undefined;
+               end if;
+               Result := Result * Base;
+            end if;
+            Rest := Rest / 2;
+            if Rest > 0 then
+               if Base > Limit / Base then
+                  return Undefined;
+               end if;
+               Base := Base * Base;
+            end if;
+         end loop;
+      end if;
+      if A < 0 and then K mod 2 = 1 then
+         Result := -Result;
+      end if;
+      return (True, Result);
+   end Powint;
 end Math_Prime_Util.Big.Arith;

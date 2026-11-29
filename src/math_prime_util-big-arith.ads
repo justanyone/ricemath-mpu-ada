@@ -95,4 +95,17 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    --  product must fit U64, otherwise Constraint_Error is raised; the
    --  indices N and N - 1 are exempt, as in PP.pm.
    function Binomial (N, K : BI.Big_Integer) return BI.Big_Integer;
+   --  Largest bit length that Powint returns. The standard big integer
+   --  package of the project compiler stops at 6432 bits and raises
+   --  Storage_Error beyond it, so a result of 6401 bits or more is undefined.
+   Max_Power_Bits : constant := 6400;
+   --  PP.pm: powint. A**K for signed A and a K of zero or more. A K of zero
+   --  gives one, also for A = 0; a negative K is the MPU croak "exponent
+   --  must be >= 0" (contract error). A negative A gives the sign (-1)**K.
+   --  Zero, one and minus one are defined for every K. Undefined when
+   --  abs (A)**K needs more than Max_Power_Bits bits.
+   function Powint (A : BI.Big_Integer; K : BI.Big_Integer) return Optional_Big
+     with Pre => K >= 0,
+          Post => (if K = 0 then
+                     Powint'Result.Defined and then Powint'Result.Value = 1);
 end Math_Prime_Util.Big.Arith;

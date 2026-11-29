@@ -48,6 +48,7 @@ package body Compat_Combinat is
    begin
       AUnit.Assertions.Assert (T.Name /= null, "named test case");
       --  combinat.tsv Fundamental_Above_U64: 2 rows, 16129..16130.
+      --  Replayed by compat_big_native_wide (Big.Predicates).
       --  The predicate precondition bounds the signed magnitude by U64.
       for C of Cases loop
          declare
@@ -106,6 +107,7 @@ package body Compat_Combinat is
          --  Skipped: negative factorial/subfactorial inputs and signed
          --  binomial inputs cannot be represented by these U64 APIs.
          --  Skipped: multifactorial inputs beyond U64 require bigint.
+         --  Replayed by compat_big_native_wide (Big.Arith, Big.Combinat).
          --  Oversized results are checked as undefined, not skipped.
          if Inputs_Fit then
             if C.Error then
@@ -274,6 +276,7 @@ package body Compat_Combinat is
          end loop;
          --  Skipped: partitions(-1) and partitionsq(-1), whose negative
          --  inputs cannot be represented by these U64 APIs.
+         --  Replayed by compat_big_native_wide (Big.Combinat).
          --  Skipped: stirling(4,3,4), whose invalid kind is excluded by
          --  the Stirling_Kind subtype before the function can be called.
          if Ok and then Arg (3) <= 3 then
@@ -585,6 +588,7 @@ package body Compat_Combinat is
 
    --  Negative arguments (result 0) are skipped; hclassno (0) is
    --  undefined here (MPU returns UV_MAX, the fixture shows -1).
+   --  Replayed by compat_big_native_wide (Big.Combinat).
    procedure Check_Hclassno (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
