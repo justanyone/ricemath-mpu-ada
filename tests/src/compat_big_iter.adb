@@ -638,6 +638,12 @@ package body Compat_Big_Iter is
       Top : constant BI.Big_Integer := 2 ** 64;
    begin
       Assert (T.Name /= null, "named prime loops");
+      --  Empty spans must not search for a prime near their lower bound.
+      --  This bound deliberately exceeds practical primality searches.
+      for Kind in Loop_Kind loop
+         Assert (Loops (Kind, 10 ** 10_000, 0) = "undef",
+                 "empty enormous range " & Loop_Kind'Image (Kind));
+      end loop;
       Assert (L (Primes, "0", "30") = "2 3 5 7 11 13 17 19 23 29",
               "primes to 30");
       Assert (LH (Primes, "30") = "2 3 5 7 11 13 17 19 23 29",
