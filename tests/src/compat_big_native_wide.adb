@@ -826,6 +826,52 @@ package body Compat_Big_Native_Wide is
       package R renames Math_Prime_Util.Random;
       package Br renames Math_Prime_Util.Big.Random;
       Replayed, Typed_Arguments, Failed : Natural := 0;
+      --  MPU075_RANDOM_PART_PRODUCT: RandomPrimes.pm:276 rounds a native
+      --  product. Only these named random.tsv rows skip bit-exact equality.
+      --  Fourteen 25-digit prime rows and three 81-bit semiprime rows.
+      Rounded_Part_Product : constant array (Positive range <>) of Positive :=
+        [163, 395, 627, 859, 1091, 1323, 1555, 1787, 2019, 2251,
+         2483, 2715, 2947, 3179, 229, 461, 1389];
+      Checked : array (Rounded_Part_Product'Range) of Boolean :=
+        [others => False];
+      Rounding_Checked : Natural := 0;
+      function Check_Rounding
+        (C : Fixture_Support.Case_Record; Actual : String) return Boolean
+      is
+         F : constant String := To_String (C.Func);
+      begin
+         for I in Rounded_Part_Product'Range loop
+            if C.Line_Number = Rounded_Part_Product (I) then
+               Assert (not Checked (I), "rounding row checked only once");
+               Checked (I) := True;
+               declare
+                  V : constant BI.Big_Integer := Value (Actual);
+               begin
+                  if I <= 14 then
+                     Assert (F = "random_ndigit_prime"
+                             and then Big_Arg (C, 2) = 25,
+                             "named 25-digit rounding row");
+                     Assert (V >= Big (10) ** 24 and then V < Big (10) ** 25,
+                             "rounding row has exactly 25 digits");
+                     Assert (Pr.Is_Prob_Prime (V) /= 0,
+                             "rounding row is probably prime");
+                  else
+                     Assert (F = "random_unrestricted_semiprime"
+                             and then Big_Arg (C, 2) = 81,
+                             "named 81-bit rounding row");
+                     Assert (V >= Big (2) ** 80 and then V < Big (2) ** 81,
+                             "rounding row has exactly 81 bits");
+                     Assert (V mod 2 = 0 and then
+                             Pr.Is_Prob_Prime (V / 2) /= 0,
+                             "rounding row has exactly two prime factors");
+                  end if;
+               end;
+               Rounding_Checked := Rounding_Checked + 1;
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Check_Rounding;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       function Decode (S : String) return R.Byte_Array is
         ([for I in 1 .. S'Length / 2 => R.Byte'Value
@@ -926,7 +972,9 @@ package body Compat_Big_Native_Wide is
                   declare
                      Actual : constant String := Compute_Random (C);
                   begin
+                     if not Check_Rounding (C, Actual) then
                      Check_Row ("random.tsv", C, Actual);
+                     end if;
                   exception
                      when E : Ada.Assertions.Assertion_Error =>
                         Failed := Failed + 1;
@@ -940,7 +988,16 @@ package body Compat_Big_Native_Wide is
       end loop;
       Assert (Replayed = 464 and then Typed_Arguments = 42,
               "third wide random row counts");
+      Assert (Rounding_Checked = Rounded_Part_Product'Length
+              and then (for all Present of Checked => Present),
+              "all 17 named rounding rows checked");
+      Replayed := Replayed - Rounding_Checked;
+      Typed_Arguments := Typed_Arguments + Rounding_Checked;
+      Assert (Replayed = 447 and then Typed_Arguments = 59,
+              "447 exact rows, 42 typed and 17 rounding skips");
       Report ("compat_big_native_wide_3", Replayed, Typed_Arguments, 506);
+      Ada.Text_IO.Put_Line
+        ("wide random rounding properties checked=" & Img (Rounding_Checked));
       Ada.Text_IO.Put_Line ("wide random elapsed" & Elapsed (Start)'Image);
       Assert (Elapsed (Start) < Time_Limit, "wide random hang guard");
       Assert (Failed = 0, "wide random bit-exact failures=" & Img (Failed));
