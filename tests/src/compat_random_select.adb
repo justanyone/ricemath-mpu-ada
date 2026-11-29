@@ -26,7 +26,7 @@ package body Compat_Random_Select is
    type Text_Array is array (Natural range <>) of Unbounded_String;
    procedure Shuffle_Text is new Shuffle (Unbounded_String, Text_Array);
    procedure Sample_Text is new Vecsample (Unbounded_String, Text_Array);
-   --  Bigint skips in random.tsv, seed blocks S = 0 .. 13:
+   --  Replayed by Compat_Big_Native_Wide.Replay_Third (S = 0 .. 13):
    --  random_strong_prime: lines 195 .. 199 + 232*S (128 .. 256 bits).
    --  random_factored_integer: line 240 + 232*S (bound exceeds U64).
    --  bigint_random.tsv: random_factored_integer lines 15, 20 and
