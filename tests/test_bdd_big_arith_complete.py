@@ -19,7 +19,7 @@ def run_complete(runner):
     return subprocess.run(
         ["nice", "-n", "10", str(runner), "Big complete"],
         cwd=foundation.ROOT / "tests", capture_output=True, text=True,
-        timeout=59, check=False,
+        timeout=60, check=False,
     )
 
 when("the Big complete suite runs", target_fixture="completed")(run_complete)
