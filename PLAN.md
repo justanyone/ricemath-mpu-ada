@@ -165,7 +165,18 @@ The pytest-bdd wrappers were removed because the gate cannot run them offline an
 6. **Static checks and sanitizers.** Compile with `-gnatwa -gnatwe -gnaty` (all warnings, warnings are errors,
    style checks), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
    runtime supports it. `gnatcheck` with a committed rules file; `gnatformat` (or `gnatpp`) must leave the tree
-   unchanged (`--check`). **VERIFY** which formatter ships with the toolchain.
+   unchanged (`--check`). Offline verification on 2026-11-28: `command -v gnatformat gnatpp gnatcheck`
+   produced no output (exit 1), so none of these tools has a gate step today.
+   `ls ~/.local/share/alire/releases` printed only `aunit_26.0.0_b882e96a` (exit 0).
+   `alr -n search gnatformat` failed (exit 1): after an online-update prompt using its default Yes,
+   `ERROR: Could not create temporary file at /run/user/1000/alr-2-fxji.tmp`.
+   Retrying with `XDG_RUNTIME_DIR="$PWD/obj" ALIRE_INDEX_AUTO_UPDATE=0
+   ALIRE_INDEX_AUTO_COMMUNITY=false alr -n search gnatformat` returned the index entries
+   `gnatformat ? 26.0.0`, `gnatformat_bin 26.0.0`, and `libgnatformat ? 26.0.0` (exit 0),
+   but unexpectedly refreshed the index: these environment variables do not disable network updates
+   in Alire 2.1.1. Index availability is not an installed offline executable.
+   Formatter and gnatcheck enforcement awaits tools installed on a connected host; no silent skips
+   are added to the gate.
 7. **Mutation testing.** No mature Ada mutation tool exists (**VERIFY** before assuming). Plan: a small script
    `tools/mutate.py` that applies operator swaps (`+`/`-`, `<`/`<=`, `and`/`or`, constants ±1) to one package at
    a time, rebuilds, runs that package's tests, and records survivors in `docs/mutation-testing.md` with the
