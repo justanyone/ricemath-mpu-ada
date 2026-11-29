@@ -78,7 +78,20 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
    function Nth_Stern_Diatomic (N : U64) return U64
      with Pre => True, Post => Nth_Stern_Diatomic'Result <= N;
 
+   --  Largest order of Farey_Rank, and the largest order of Farey that
+   --  the tests build inside 2 GB; see the bounds below.
+   Farey_Tested_Order : constant := 9_000;
+   Rank_Limit : constant := 20_000_000;
+
    --  rational.c: farey_array. Ordered fractions in [0,1], order N.
+   --  Bounds. C: n is uint32_t and the call returns 0 (undefined) unless
+   --  the length 1 + sumtotient (n) is below 4_294_967_295, which holds for
+   --  n <= 118_868 (length 4_294_911_711). Ada: the contract bound is
+   --  retained at 1_000_000. Reason: a Fraction takes 32 bytes (I128, U64,
+   --  Boolean), so the 118_868 C array would need about 137 GB. Inside a
+   --  2 GB address space the largest order that fits is about 9_000
+   --  (24_621_519 members, 788 MB, copied one time); a larger order needs
+   --  more memory and raises Storage_Error when the memory is not there.
    function Farey (N : Positive) return Fraction_Array
      with Pre => N <= 1_000_000,
           Post => Farey'Result'Length >= 2;
@@ -100,6 +113,10 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
             and then Farey_Nth'Result.Den in 1 .. N;
 
    --  rational.c: next_farey. Undefined at or beyond one, or outside F_N.
+   --  Bounds. C: n, p and q are uint32_t, so 0 .. 2**32-1 for each (the
+   --  reduced denominator must also be at most n). Ada: the same 2**32-1
+   --  for N, Num and Den; no smaller Ada bound. The work is one extended
+   --  gcd, so the full range is constant time and constant storage.
    function Next_Farey (N, Num, Den : U64) return Fraction
      with Pre => N <= 2 ** 32 - 1 and then Num <= 2 ** 32 - 1
        and then Den <= 2 ** 32 - 1,
@@ -107,8 +124,19 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
                      Next_Farey'Result.Den in 1 .. N);
 
    --  rational.c: farey_rank. Number of members strictly below Num/Den.
+   --  Bounds. C: n is uint32_t (n = 2**32-1 returns UV_MAX as overflow),
+   --  p and q are uint32_t; the sieve keeps n + 1 words of 32 bits, so
+   --  4 GB at the top of the range. Ada: N <= Rank_Limit = 20_000_000
+   --  (N is Natural, so 2**31-1 is the type bound), Num and Den up to
+   --  2**32-1. Reason: the sieve costs about 0.2 microseconds per unit of
+   --  N (1e7: 1.4 s, 5e7: 9.8 s, 1e8: 19.7 s on the checked worker), so
+   --  2 * 10**7 is the largest order inside the 5 second budget; memory
+   --  is no limit (80 MB at 2 * 10**7, 2 GB would allow 5 * 10**8). Orders
+   --  above 100_000 take their workspace from a task stack, so the
+   --  SPARK subset does not cover this function.
    function Farey_Rank (N : Natural; Num, Den : U64) return U64
-     with Pre => N <= 1_000_000 and then Num <= 2 ** 32 - 1
+     with SPARK_Mode => Off,
+          Pre => N <= Rank_Limit and then Num <= 2 ** 32 - 1
        and then Den <= 2 ** 32 - 1,
           Post => (if Num = 0 or else Den = 0 then Farey_Rank'Result = 0);
 end Math_Prime_Util.Rational;

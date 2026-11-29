@@ -1,0 +1,5 @@
+I will resolve the two rational package merge conflicts while preserving both branches' intent.
+I will inspect the plan, status, and merge stages before making the smallest source edits.
+I will run focused rational tests and the repository gate where the local toolchain permits.
+The launcher owns all git writes and will commit the resolved working tree.
+Resolved both conflicts: kept the base Rank_Sieve/task workspace and Rank_Limit contract, plus the warning branch short-circuit guards; next build and run importer suites.

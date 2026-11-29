@@ -1,4 +1,6 @@
 with Math_Prime_Util.Int;
+with Math_Prime_Util.Lucas;
+with Math_Prime_Util.Modular;
 
 package body Math_Prime_Util.Proving is
    use type U128;
@@ -349,6 +351,114 @@ package body Math_Prime_Util.Proving is
       return Int.Gcd ((if Power = 0 then N - 1 else Power - 1), N) = 1
         and then Is_Native_Prime (Q);
    end Check_Pock;
+   --  PrimalityProving.pm: _verify_bls15 (BLS75 theorem 15, the n+1 test).
+   --  N + 1 = M*Q with Q odd and prime, 2Q - 1 > floor(sqrt(N)), D = LP**2 -
+   --  4*LQ nonzero with jacobi(D, N) = -1, V_(M/2) /= 0 and V_((N+1)/2) = 0
+   --  modulo N. The sequence depends on LP and LQ only modulo N, so each is
+   --  reduced to the residue of least magnitude, which fits Integer_64.
+   function Signed_Residue (Magnitude, N : U64; Negative : Boolean)
+     return Lucas.I64;
+
+   function Signed_Residue (Magnitude, N : U64; Negative : Boolean)
+     return Lucas.I64
+   is
+      use type Int.I128;
+      Rest : constant U64 := Magnitude mod N;
+      Value : constant Int.I128 :=
+        (if Rest > N / 2 then Int.I128 (Rest) - Int.I128 (N)
+         else Int.I128 (Rest));
+   begin
+      return Lucas.I64 (if Negative then -Value else Value);
+   end Signed_Residue;
+
+   function Check_Bls15
+     (N, Q, LP, LQ : U64; Negative_Q, Negative_P, Negative_L : Boolean)
+     return Boolean;
+
+   function Check_Bls15
+     (N, Q, LP, LQ : U64; Negative_Q, Negative_P, Negative_L : Boolean)
+     return Boolean
+   is
+      use type Int.I128;
+      Quotient : U128;
+      M : U128;
+      P, L : Lucas.I64;
+      Discriminant : Int.I128;
+   begin
+      --  Perl needs a positive odd N for the Jacobi symbol.
+      if not Is_Native_Prime (N) or else N < 3 or else N mod 2 = 0
+        or else Negative_Q or else Q mod 2 = 0 or else Q <= 2
+      then
+         return False;
+      end if;
+      Quotient := U128 (N) + 1;
+      if Quotient mod U128 (Q) /= 0 then
+         return False;
+      end if;
+      M := Quotient / U128 (Q);
+      if 2 * U128 (Q) - 1 <= U128 (Int.Sqrtint (N)) then
+         return False;
+      end if;
+      --  D = 0 exactly when LP**2 = 4*LQ with LQ >= 0; both fit U128.
+      if not Negative_L
+        and then U128 (LP) * U128 (LP) = 4 * U128 (LQ)
+      then
+         return False;
+      end if;
+      P := Signed_Residue (LP, N, Negative_P);
+      L := Signed_Residue (LQ, N, Negative_L);
+      Discriminant := Int.I128 (P) * Int.I128 (P) - 4 * Int.I128 (L);
+      if Modular.Kronecker (Discriminant mod Int.I128 (N), Int.I128 (N))
+        /= -1
+      then
+         return False;
+      end if;
+      return Lucas.Lucasvmod (P, L, U64 (M / 2), N) /= 0
+        and then Lucas.Lucasvmod (P, L, U64 (Quotient / 2), N) = 0
+        and then Is_Native_Prime (Q);
+   end Check_Bls15;
+
+   --  PrimalityProving.pm: _verify_lucas (Lucas n-1 test with the full
+   --  factorization). Q (1 .. Last) lists the prime factors, in any order
+   --  and with repeats as Perl accepts them; Q (0) is not used.
+   function Check_Lucas (N, A : U64; Q : Proof_Values; Last : Factor_Index)
+     return Boolean;
+
+   function Check_Lucas (N, A : U64; Q : Proof_Values; Last : Factor_Index)
+     return Boolean
+   is
+      F : U64 := 1;
+      R : U64;
+   begin
+      if not Is_Native_Prime (N) or else A <= 1 or else A >= N
+        or else Int.Powmod (A, N - 1, N).Value /= 1
+      then
+         return False;
+      end if;
+      R := N - 1;
+      for I in 1 .. Last loop
+         if Q (I) <= 1 or else Q (I) >= N - 1 or else (N - 1) mod Q (I) /= 0
+           or else Int.Powmod (A, (N - 1) / Q (I), N).Value = 1
+         then
+            return False;
+         end if;
+         while R mod Q (I) = 0 loop
+            F := F * Q (I);
+            R := R / Q (I);
+         end loop;
+      end loop;
+      if R /= 1 or else F /= N - 1 then
+         return False;
+      end if;
+      --  Each factor must be prime; U64 primality is deterministic.
+      for I in 1 .. Last loop
+         if not Is_Native_Prime (Q (I)) then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Check_Lucas;
+
    function Verify_Prime_Status (Certificate : String) return Verify_Status is
       --  Count consumed characters, avoiding a sentinel past String'Last.
       Text : constant String (1 .. Certificate'Length) := Certificate;
@@ -362,12 +472,15 @@ package body Math_Prime_Util.Proving is
       Stage : Natural := 0;
       Bls : Boolean := False;
       Ended : Boolean := False;
-      --  0 for Small and BLS5, 1 for BLS3, 2 for Pocklington: the proof
-      --  lines are N, Q and A in any order, each once.
+      --  0 for Small, BLS5 and Lucas, 1 for BLS3, 2 for Pocklington: the
+      --  proof lines are N, Q and A in any order, each once. 3 for BLS15:
+      --  N, Q, LP and LQ in any order, each once (LP uses the A fields).
       Simple : Natural := 0;
-      Seen_N, Seen_Q, Seen_Simple_A : Boolean := False;
-      Simple_Q, Simple_A : U64 := 0;
-      Negative_Q, Negative_A, Negative_N : Boolean := False;
+      --  Lucas: N and the Q[i] lines in any order, then A, which ends it.
+      Lucas_Proof : Boolean := False;
+      Seen_N, Seen_Q, Seen_Simple_A, Seen_LQ : Boolean := False;
+      Simple_Q, Simple_A, Simple_L : U64 := 0;
+      Negative_Q, Negative_A, Negative_N, Negative_L : Boolean := False;
    begin
       while Position < Text'Length loop
          declare
@@ -405,61 +518,119 @@ package body Math_Prime_Util.Proving is
                   end if;
                   Stage := 1;
                elsif Stage = 1 then
-                  if Line /= "Version 1.0" then
+                  --  PrimalityProving.pm never reads the Version line, so
+                  --  it may be left out; "Version 1.0" is the only one
+                  --  accepted.
+                  if Line = "Proof for:" then
+                     Stage := 3;
+                  elsif Line = "Version 1.0" then
+                     Stage := 2;
+                  else
                      return Malformed;
                   end if;
-                  Stage := 2;
                elsif Stage = 2 then
                   if Line /= "Proof for:" then
                      return Malformed;
                   end if;
                   Stage := 3;
                elsif Stage = 5 and then Simple /= 0 then
-                  if Line'Length < 3
-                    or else Line (Line'First) not in 'N' | 'Q' | 'A'
-                      | 'n' | 'q' | 'a'
-                    or else Line (Line'First + 1) not in ' ' | ASCII.HT
+                  declare
+                     Gap : Natural := Line'First;
+                     From : Positive;
+                  begin
+                     while Gap <= Line'Last
+                       and then Line (Gap) not in ' ' | ASCII.HT
+                     loop
+                        Gap := Gap + 1;
+                     end loop;
+                     if Gap - Line'First not in 1 .. 2
+                       or else Gap >= Line'Last
+                     then
+                        return Malformed;
+                     end if;
+                     From := Gap + 1;
+                     while From < Line'Last
+                       and then Line (From) in ' ' | ASCII.HT
+                     loop
+                        From := From + 1;
+                     end loop;
+                     --  A variable name is read in either case; only the
+                     --  names of this kind are allowed, each once.
+                     if Same_Upper (Line (Line'First .. Gap - 1), "N") then
+                        if Seen_N then
+                           return Malformed;
+                        end if;
+                        Status := Signed_Decimal
+                          (Line (From .. Finish), Negative_N, N);
+                        Seen_N := True;
+                     elsif Same_Upper (Line (Line'First .. Gap - 1), "Q") then
+                        if Seen_Q then
+                           return Malformed;
+                        end if;
+                        Status := Signed_Decimal
+                          (Line (From .. Finish), Negative_Q, Simple_Q);
+                        Seen_Q := True;
+                     elsif Same_Upper
+                       (Line (Line'First .. Gap - 1),
+                        (if Simple = 3 then "LP" else "A"))
+                     then
+                        if Seen_Simple_A then
+                           return Malformed;
+                        end if;
+                        Status := Signed_Decimal
+                          (Line (From .. Finish), Negative_A, Simple_A);
+                        Seen_Simple_A := True;
+                     elsif Simple = 3 and then Same_Upper
+                       (Line (Line'First .. Gap - 1), "LQ")
+                     then
+                        if Seen_LQ then
+                           return Malformed;
+                        end if;
+                        Status := Signed_Decimal
+                          (Line (From .. Finish), Negative_L, Simple_L);
+                        Seen_LQ := True;
+                     else
+                        return Malformed;
+                     end if;
+                     if Status /= Proven then
+                        return Status;
+                     end if;
+                  end;
+                  if Seen_N and then Seen_Q and then Seen_Simple_A
+                    and then (Simple /= 3 or else Seen_LQ)
                   then
-                     return Malformed;
+                     Stage := 6;
                   end if;
+               elsif Stage = 7 and then Line'Length >= 3
+                 and then Line (Line'First) in 'N' | 'A'
+                 and then Line (Line'First + 1) in ' ' | ASCII.HT
+               then
+                  --  Lucas N and A lines hold unsigned numbers. A ends the
+                  --  proof and needs the N before it, as in Perl.
                   declare
                      From : Positive := Line'First + 2;
-                     Name : constant Character :=
-                       Character'Val (Character'Pos (Line (Line'First))
-                         - (if Line (Line'First) in 'a' .. 'z' then 32
-                            else 0));
                   begin
                      while From < Line'Last
                        and then Line (From) in ' ' | ASCII.HT
                      loop
                         From := From + 1;
                      end loop;
-                     if (Name = 'N' and then Seen_N)
-                       or else (Name = 'Q' and then Seen_Q)
-                       or else (Name = 'A' and then Seen_Simple_A)
-                     then
-                        return Malformed;
-                     end if;
-                     case Name is
-                        when 'N' =>
-                           Status := Signed_Decimal
-                             (Line (From .. Finish), Negative_N, N);
-                           Seen_N := True;
-                        when 'Q' =>
-                           Status := Signed_Decimal
-                             (Line (From .. Finish), Negative_Q, Simple_Q);
-                           Seen_Q := True;
-                        when others =>
-                           Status := Signed_Decimal
-                             (Line (From .. Finish), Negative_A, Simple_A);
-                           Seen_Simple_A := True;
-                     end case;
+                     Status := Decimal (Line (From .. Finish), Value);
                      if Status /= Proven then
                         return Status;
                      end if;
                   end;
-                  if Seen_N and then Seen_Q and then Seen_Simple_A then
+                  if Line (Line'First) = 'N' then
+                     if Seen_N then
+                        return Malformed;
+                     end if;
+                     N := Value;
+                     Seen_N := True;
+                  elsif Seen_N then
+                     Simple_A := Value;
                      Stage := 6;
+                  else
+                     return Malformed;
                   end if;
                elsif Stage = 3 or else Stage = 5 then
                   if Line'Length < 3 or else
@@ -485,31 +656,44 @@ package body Math_Prime_Util.Proving is
                      Simple := 1;
                   elsif Same_Upper (Line, "TYPE POCKLINGTON") then
                      Simple := 2;
+                  elsif Same_Upper (Line, "TYPE BLS15") then
+                     Simple := 3;
+                  elsif Same_Upper (Line, "TYPE LUCAS") then
+                     Lucas_Proof := True;
                   elsif Line /= "Type Small" then
                      return (if Line'Length > 5 and then
                        Line (Line'First .. Line'First + 4) = "Type "
                        then Unsupported else Malformed);
                   end if;
-                  Stage := 5;
-               elsif not Bls or else Ended then
+                  Stage := (if Lucas_Proof then 7 else 5);
+               elsif not (Bls or else Stage = 7) or else Ended then
                   return Malformed;
-               elsif Line = "----" then
+               elsif Bls and then Line = "----" then
                   Ended := True;
                elsif Line'Length >= 6 and then
                  Line (Line'First) in 'Q' | 'A' and then
+                   (Bls or else Line (Line'First) = 'Q') and then
                    Line (Line'First + 1) = '['
                then
                   declare
                      Close : Integer := Line'First + 2;
+                     Start : Integer;
                   begin
                      while Close < Finish and then Line (Close) /= ']' loop
                         Close := Close + 1;
                      end loop;
                      if Finish - Close < 2 or else Line (Close) /= ']'
-                       or else Line (Close + 1) /= ' '
+                       or else Line (Close + 1) not in ' ' | ASCII.HT
                      then
                         return Malformed;
                      end if;
+                     --  Perl reads one or more blanks before the number.
+                     Start := Close + 2;
+                     while Start < Finish
+                       and then Line (Start) in ' ' | ASCII.HT
+                     loop
+                        Start := Start + 1;
+                     end loop;
                      Status := Decimal
                        (Line (Line'First + 2 .. Close - 1), Index);
                      if Status /= Proven then
@@ -517,7 +701,7 @@ package body Math_Prime_Util.Proving is
                      elsif Index > 63 then
                         return Malformed;
                      end if;
-                     Status := Decimal (Line (Close + 2 .. Finish), Value);
+                     Status := Decimal (Line (Start .. Finish), Value);
                      if Status /= Proven then
                         return Status;
                      end if;
@@ -552,6 +736,13 @@ package body Math_Prime_Util.Proving is
                  then Proven else Not_Proven);
       elsif Simple = 2 then
          return (if Check_Pock (N, Simple_Q, Simple_A, Negative_Q, Negative_A)
+                 then Proven else Not_Proven);
+      elsif Simple = 3 then
+         return (if Check_Bls15 (N, Simple_Q, Simple_A, Simple_L,
+                                 Negative_Q, Negative_A, Negative_L)
+                 then Proven else Not_Proven);
+      elsif Lucas_Proof then
+         return (if Check_Lucas (N, Simple_A, Q, Last)
                  then Proven else Not_Proven);
       elsif Bls then
          return (if Check_Bls5 (N, Q, A, Last) then Proven else Not_Proven);

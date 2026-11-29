@@ -1,4 +1,5 @@
 with Interfaces;
+with System.Storage_Elements;
 with Math_Prime_Util.Arith.Totients;
 
 package body Math_Prime_Util.Rational is
@@ -320,10 +321,61 @@ package body Math_Prime_Util.Rational is
       return (I128 (H * P + Tail), H * Q + R, True);
    end Next_Farey;
 
-   function Farey_Rank (N : Natural; Num, Den : U64) return U64 is
-      Count : array (0 .. N) of U64 := [others => 0];
+   type Count_Array is array (Natural range <>) of Interfaces.Unsigned_32;
+
+   --  rational.c: farey_rank. The sieve of the C method on a caller
+   --  workspace of N + 1 words of 32 bits, as in C (uint32_t count[]).
+   function Rank_Sieve
+     (N : Natural; Num, Den : U64; Count : in out Count_Array) return U64;
+   function Rank_Sieve
+     (N : Natural; Num, Den : U64; Count : in out Count_Array) return U64
+   is
+      use type Interfaces.Unsigned_32;
       Sum : U64 := 1;
+      Item : Interfaces.Unsigned_32;
       J : Natural;
+   begin
+      Count (0 .. 1) := [0, 0];
+      for I in 2 .. N loop
+         Count (I) := Interfaces.Unsigned_32 ((U64 (I) * Num - 1) / Den);
+      end loop;
+      for I in 2 .. N loop
+         Item := Count (I);
+         J := I;
+         while J <= N - I loop
+            J := J + I;
+            Count (J) := Count (J) - Item;
+         end loop;
+         Sum := Sum + U64 (Item);
+      end loop;
+      return Sum;
+   end Rank_Sieve;
+
+   --  Orders above this size take their workspace from a task stack,
+   --  which the runtime allocates and releases (no Unchecked_Deallocation).
+   Stack_Limit : constant := 100_000;
+   Task_Margin : constant := 1_048_576;
+
+   task type Rank_Worker
+     (Bytes : System.Storage_Elements.Storage_Count)
+     with Storage_Size => Bytes
+   is
+      entry Run (N : Natural; Num, Den : U64; Result : out U64);
+   end Rank_Worker;
+
+   task body Rank_Worker is
+   begin
+      accept Run (N : Natural; Num, Den : U64; Result : out U64) do
+         declare
+            Count : Count_Array (0 .. N);
+         begin
+            Result := Rank_Sieve (N, Num, Den, Count);
+         end;
+      end Run;
+   end Rank_Worker;
+
+   function Farey_Rank (N : Natural; Num, Den : U64) return U64 is
+      Result : U64;
    begin
       if N = 0 or else Den = 0 or else Num = 0 then
          return 0;
@@ -331,18 +383,20 @@ package body Math_Prime_Util.Rational is
       if Num > Den then
          return Farey_Rank (N, 1, 1) + 1;
       end if;
-      for I in 2 .. N loop
-         Count (I) := (U64 (I) * Num - 1) / Den;
-      end loop;
-      for I in 2 .. N loop
-         J := I;
-         while J <= N - I loop
-            J := J + I;
-            Count (J) := Count (J) - Count (I);
-         end loop;
-         Sum := Sum + Count (I);
-      end loop;
-      return Sum;
+      if N <= Stack_Limit then
+         declare
+            Count : Count_Array (0 .. N);
+         begin
+            return Rank_Sieve (N, Num, Den, Count);
+         end;
+      end if;
+      declare
+         Worker : Rank_Worker
+           (System.Storage_Elements.Storage_Count (U64 (N) * 4 + Task_Margin));
+      begin
+         Worker.Run (N, Num, Den, Result);
+      end;
+      return Result;
    end Farey_Rank;
 
    function Farey_Len (N : U64) return Optional_U64 is

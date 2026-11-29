@@ -1,7 +1,7 @@
 #!/bin/sh
 # Merge gate: everything a head must pass before it merges into the dev branch.
 # Library build in the development profile (style checks, contracts on, warnings),
-# release build, tests build and run, status tests, generation and freshness check, SPARK proof (skipped when GNATprove is
+# release build, tests build and run, status tests, generation and freshness check, SPARK proof and coverage (each skipped when its tool is
 # missing). Exit 0 = green; the first red step stops the run.
 # The tests step is red when the runner exits non-zero, or when its summary shows a
 # failed test or no summary (tools/gate_verdict.sh).
@@ -44,6 +44,17 @@ if [ "$rc" -eq 2 ]; then
   echo "== gate: prove skipped: tool not installed"
 elif [ "$rc" -ne 0 ]; then
   echo "== gate: red: prove exit $rc"
+  exit 1
+fi
+step cover-tests
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_cover.py
+step cover
+rc=0
+sh tools/cover.sh || rc=$?
+if [ "$rc" -eq 2 ]; then
+  echo "== gate: cover skipped: tool not installed"
+elif [ "$rc" -ne 0 ]; then
+  echo "== gate: red: cover exit $rc"
   exit 1
 fi
 echo "== gate: green"
