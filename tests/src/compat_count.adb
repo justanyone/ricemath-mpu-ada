@@ -289,8 +289,7 @@ package body Compat_Count is
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N <= 100_000_000_000_000 then
+         if not C.Undef then
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected), "result");
             AUnit.Assertions.Assert
@@ -310,8 +309,7 @@ package body Compat_Count is
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N <= 100_000_000_000_000 then
+         if not C.Undef then
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected), "result");
             AUnit.Assertions.Assert
@@ -331,8 +329,7 @@ package body Compat_Count is
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N <= 100_000_000_000_000 then
+         if not C.Undef then
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected), "result");
             AUnit.Assertions.Assert
@@ -352,8 +349,11 @@ package body Compat_Count is
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N >= 1 and then N <= 100_000_000_000_000 then
+         --  count.tsv lines 989-994: N above Nth_Prime_Limit fails the Pre
+         --  of the native function; MPU takes these rows from its pure
+         --  Perl code. They are the domain of Math_Prime_Util.Big.Counts
+         --  (Nth_Prime_Lower, Nth_Prime_Upper and Nth_Prime_Approx).
+         if not C.Undef and then N >= 1 and then N <= Pc.Nth_Prime_Limit then
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected), "result");
             AUnit.Assertions.Assert
@@ -373,8 +373,11 @@ package body Compat_Count is
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N >= 1 and then N <= 100_000_000_000_000 then
+         --  count.tsv lines 989-994: N above Nth_Prime_Limit fails the Pre
+         --  of the native function; MPU takes these rows from its pure
+         --  Perl code. They are the domain of Math_Prime_Util.Big.Counts
+         --  (Nth_Prime_Lower, Nth_Prime_Upper and Nth_Prime_Approx).
+         if not C.Undef and then N >= 1 and then N <= Pc.Nth_Prime_Limit then
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected), "result");
             AUnit.Assertions.Assert
@@ -394,8 +397,11 @@ package body Compat_Count is
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
-         if not C.Undef and then N >= 1 and then N <= 100_000_000_000_000 then
+         --  count.tsv lines 989-994: N above Nth_Prime_Limit fails the Pre
+         --  of the native function; MPU takes these rows from its pure
+         --  Perl code. They are the domain of Math_Prime_Util.Big.Counts
+         --  (Nth_Prime_Lower, Nth_Prime_Upper and Nth_Prime_Approx).
+         if not C.Undef and then N >= 1 and then N <= Pc.Nth_Prime_Limit then
             AUnit.Assertions.Assert
               (Parse_U64 (To_String (C.Result), Expected), "result");
             AUnit.Assertions.Assert
@@ -407,21 +413,37 @@ package body Compat_Count is
       end loop;
    end Check_Nth_Prime_Approx;
 
+   --  Rows with N >= 10**10 start from the real.c table; each call is
+   --  timed and printed. Chebyshev_Theta (10**12) sieves from the table
+   --  point 996432412672 and must end in less than 60 seconds.
    procedure Check_Chebyshev_Theta (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "chebyshev_theta");
       N : U64;
-      Expected : Long_Float;
+      Expected, Actual : Long_Float;
+      Start : Ada.Calendar.Time;
+      Seconds : Duration;
    begin
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
          if not C.Undef then
             Expected := Long_Float'Value (To_String (C.Result));
+            Start := Ada.Calendar.Clock;
+            Actual := Pc.Chebyshev_Theta (N);
+            Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+            if N >= 10_000_000_000 then
+               Ada.Text_IO.Put_Line
+                 ("chebyshev_theta (" & U64'Image (N) & " ) seconds:"
+                  & Seconds'Image);
+            end if;
+            if N = 1_000_000_000_000 then
+               AUnit.Assertions.Assert
+                 (Seconds < 60.0, "chebyshev_theta (10**12) under 60 s");
+            end if;
             AUnit.Assertions.Assert
-              (abs (Pc.Chebyshev_Theta (N) - Expected) <=
+              (abs (Actual - Expected) <=
                  1.0E-12 * Long_Float'Max (1.0, Expected),
                "chebyshev_theta row" & Positive'Image (C.Line_Number));
          end if;
@@ -433,16 +455,24 @@ package body Compat_Count is
       Cases : constant Case_Vectors.Vector :=
         For_Function (Load ("count"), "chebyshev_psi");
       N : U64;
-      Expected : Long_Float;
+      Expected, Actual : Long_Float;
+      Start : Ada.Calendar.Time;
    begin
       for C of Cases loop
          AUnit.Assertions.Assert
            (Parse_U64 (To_String (C.Args (1)), N), "argument");
-         --  Extended precision and large Chebyshev table replay pending.
          if not C.Undef then
             Expected := Long_Float'Value (To_String (C.Result));
+            Start := Ada.Calendar.Clock;
+            Actual := Pc.Chebyshev_Psi (N);
+            if N >= 10_000_000_000 then
+               Ada.Text_IO.Put_Line
+                 ("chebyshev_psi (" & U64'Image (N) & " ) seconds:"
+                  & Duration'Image
+                      (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
+            end if;
             AUnit.Assertions.Assert
-              (abs (Pc.Chebyshev_Psi (N) - Expected) <=
+              (abs (Actual - Expected) <=
                  1.0E-12 * Long_Float'Max (1.0, Expected),
                "chebyshev_psi row" & Positive'Image (C.Line_Number));
          end if;

@@ -200,13 +200,16 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  per integer up to N.
    --  Bounds. C: n in 1 .. UV_MAX - 1 (n = UV_MAX croaks; n = 0 only
    --  frees the cache), limited in practice by the table of n + 32_768
-   --  bytes, so a 2 GB budget would allow about 2 * 10**9 (the Ada
-   --  growth step briefly holds the old and new table, about 1 * 10**9).
-   --  Ada: 1 .. 50_000_000. Reason: the table fill is superlinear
-   --  (the C loops of expand_ic are ported unchanged); 50_000_000 took
-   --  4.7 s on the checked worker, so any larger N misses the 5 second
-   --  test budget long before memory matters. The limit stays.
-   Integer_Complexity_Limit : constant U64 := 50_000_000;
+   --  bytes, so a 2 GB budget would allow about 2 * 10**9.
+   --  Ada: 1 .. Integer_Complexity_Limit = 2**28 - 32_768 = 268_402_688.
+   --  Reason: a memory budget of 512 MiB (2**29 bytes) for the table.
+   --  The table for N has N + 32_768 bytes, and a growth step briefly
+   --  holds the old and the new table, so the peak is below
+   --  2 * (N + 32_768) <= 2**29 bytes. The time is no bound of the
+   --  contract (the test rule is 60 seconds); the C loops of expand_ic
+   --  are ported unchanged, and a fresh table for 2 * 10**8 is measured
+   --  and printed by the test "native integer_complexity 2e8".
+   Integer_Complexity_Limit : constant U64 := 2 ** 28 - 32_768;
    function Integer_Complexity (N : U64) return U64
      with Pre => N >= 1 and then N <= Integer_Complexity_Limit,
           Post => Integer_Complexity'Result >= 1;
@@ -248,20 +251,39 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    function Frobenius_Number (A : Number_Array) return Optional_I128
      with Pre => (for all X of A => X > 0) and then Coprime_Set (A);
 
-   --  congruent_numbers.c: is_congruent_number. Tunnell's counting of
-   --  ternary quadratic solutions on the square-free part of N (weak
-   --  BSD, proven below 10**6); the MPU pre-filters are only shortcuts.
-   --  N = 0 gives False.
-   --  Bounds. C: n in 0 .. UV_MAX; the pre-filters of congruent_numbers.c
-   --  decide many large n at once, and only the rest reach the Tunnell
-   --  count, which does about n**1.5 / 8 square tests. Ada: 0 .. 2**32-1
-   --  (Tunnell only, no pre-filters). Reason: the count is the whole cost:
-   --  805_306_367 took 3.1 s and 1_000_000_007 took 3.8 s, while
-   --  4_294_967_291 took 18 s, so inputs above about 1.3 * 10**9 miss the
-   --  5 second budget in the worst case; 2**32-1 stays the contract
-   --  because U64 arithmetic in the count is exact there. Not raised.
+   --  congruent_numbers.c: is_congruent_number. True when N is the area
+   --  of a right triangle with rational sides (A003273). N = 0 gives
+   --  False. The square-free part S of N decides: S below 13 is true for
+   --  5 .. 7; else the three filters of congruent_numbers.c (proven
+   --  theorems: Genocchi, Bastien, Lagrange, Monsky, Serf, Iskra, Feng,
+   --  Reinholz, Cheng and Guo, Das, Evink, and the ACK rule S = 5, 6, 7
+   --  mod 8) decide many S at once, and the rest go to Tunnell's count of
+   --  ternary quadratic solutions (weak BSD, proven below 10**6).
+   --  Bounds. C and Ada: N in 0 .. 2**64-1, the whole U64. The count
+   --  does about S / 4 square tests (4_294_967_291 took 18 s on the
+   --  checked worker) and is exact for every S: each term is below S
+   --  and the two solution sums are U128. The time is no bound of the
+   --  contract; the test prints the measured times.
    function Is_Congruent_Number (N : U64) return Boolean
-     with Pre => N <= 2 ** 32 - 1;
+     with Pre => True,
+          Post => (if N >= 5 and then N <= 7
+                   then Is_Congruent_Number'Result
+                   elsif N < 5 then not Is_Congruent_Number'Result);
+
+   --  congruent_numbers.c: is_congruent_number_filter. The filters alone:
+   --  1 (congruent) or 0 (not congruent) when the square-free part of N
+   --  is below 13 or a filter decides it, else -1 (unknown, Tunnell's
+   --  count decides). N = 0 gives 0.
+   subtype Congruent_Filter_Result is Integer range -1 .. 1;
+   function Is_Congruent_Number_Filter (N : U64)
+     return Congruent_Filter_Result
+     with Pre => True;
+
+   --  congruent_numbers.c: is_congruent_number_tunnell. Tunnell's count
+   --  alone on the square-free part of N (no filter), for a check of the
+   --  filters. N = 0 gives False. About S / 4 square tests.
+   function Is_Congruent_Number_Tunnell (N : U64) return Boolean
+     with Pre => True;
 
    --  util.c: hclassno. 12 * H(N), the Hurwitz class number times 12.
    --  Undefined for N = 0 (MPU returns UV_MAX) and on overflow.

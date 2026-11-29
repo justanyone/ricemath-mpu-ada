@@ -561,6 +561,118 @@ package body Math_Prime_Util.Random_Primes with SPARK_Mode => On is
       Random_Nbit_Prime (G, Bits, Value);
    end Random_Shawe_Taylor_Prime;
 
+   procedure Random_Nbit_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 2 .. 64 then
+         Random_Nbit_Prime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Nbit_Prime_Checked;
+
+   procedure Random_Ndigit_Prime_Checked
+     (G : in out Generator; Digit_Count : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Digit_Count in 1 .. 19 then
+         Random_Ndigit_Prime (G, Digit_Count, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Ndigit_Prime_Checked;
+
+   procedure Random_Safe_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 3 .. 64 then
+         Random_Safe_Prime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Safe_Prime_Checked;
+
+   procedure Random_Semiprime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 4 .. 64 then
+         Random_Semiprime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Semiprime_Checked;
+
+   procedure Random_Unrestricted_Semiprime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 3 .. 64 then
+         Random_Unrestricted_Semiprime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Unrestricted_Semiprime_Checked;
+
+   procedure Random_Maurer_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 2 .. 64 then
+         Random_Maurer_Prime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Maurer_Prime_Checked;
+
+   procedure Random_Proven_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 2 .. 64 then
+         Random_Proven_Prime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Proven_Prime_Checked;
+
+   procedure Random_Shawe_Taylor_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+   is
+      V : U64;
+   begin
+      if Bits in 2 .. 64 then
+         Random_Shawe_Taylor_Prime (G, Bits, V);
+         Value := (Defined => True, Value => V);
+      else
+         Value := (Defined => False);
+      end if;
+   end Random_Shawe_Taylor_Prime_Checked;
+
    procedure Random_Shawe_Taylor_Prime_With_Cert
      (G : in out Generator; Bits : Natural; Value : out U64;
       Certificate : out Prime_Certificate)

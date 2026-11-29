@@ -380,13 +380,15 @@ package body Compat_Big_Digits is
       Assert (Raised, "integer_complexity above 2**63 - 1 raises");
       Raised := False;
       begin
-         Assert (Cb.Integer_Complexity (Big_Of (50_000_001)).Defined,
+         Assert (Cb.Integer_Complexity
+                   (To_Big (Math_Prime_Util.U64'Succ
+                              (Nc.Integer_Complexity_Limit))).Defined,
                  "above the table");
       exception
          when Constraint_Error => Raised := True;
       end;
       Assert (Raised, "integer_complexity above the table limit raises");
-      --  Is_Congruent_Number against the native Tunnell count; the primes
+      --  Is_Congruent_Number against the native filters and count; the primes
       --  of 1 mod 8 here run the square root of two modulo the prime.
       for N in 0 .. 2000 loop
          Assert (Cb.Is_Congruent_Number (Big_Of (N))

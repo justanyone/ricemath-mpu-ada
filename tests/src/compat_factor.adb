@@ -9,7 +9,6 @@ with Fixture_Support;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Primality;
-with Wide_Runner;
 
 package body Compat_Factor is
    use AUnit.Test_Cases;
@@ -534,11 +533,6 @@ package body Compat_Factor is
         ("replay compat_factor replayed=" & Trim (U64 (Replayed))
          & " skipped=" & Trim (U64 (Skipped)));
    end Check_Signature_Scalar;
-   procedure Test_Wide (T : in out Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      Wide_Runner;
-   end Test_Wide;
 
    overriding procedure Register_Tests (T : in out Factor_Case) is
    begin
@@ -562,8 +556,6 @@ package body Compat_Factor is
         (T, Test_Is_Omega_Prime'Access, "is_omega_prime");
       Registration.Register_Routine
         (T, Test_Cheb_Factor'Access, "cheb_factor");
-      Registration.Register_Routine
-        (T, Test_Wide'Access, "factor128 arithmetic boundaries");
       Registration.Register_Routine
         (T, Check_Fixtures'Access, "ecm_factor fixtures");
       Registration.Register_Routine

@@ -1,6 +1,7 @@
 with Ada.Unchecked_Deallocation;
 with Interfaces;
 with Math_Prime_Util.Factor;
+with Math_Prime_Util.Modular;
 package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    use Math_Prime_Util.Int;
    use type Interfaces.Unsigned_8;
@@ -1308,32 +1309,644 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
    --  congruent_numbers.c
    ---------------------------------------------------------------------
 
-   --  The square-free part of N (congruent_numbers.c: remove_square_part).
-   function Square_Free_Part (N : U64) return U64;
+   --  congruent_numbers.c: factorintp and remove_square_part. S is the
+   --  square-free part of N >= 1 and F holds its primes (ascending, each
+   --  with exponent 1). For a square-free N, F is the factorization of N.
+   procedure Square_Free (N : U64; F : out Factor_Table; S : out U64);
 
-   function Square_Free_Part (N : U64) return U64
+   procedure Square_Free (N : U64; F : out Factor_Table; S : out U64)
      with SPARK_Mode => Off
    is
-      F : Factor_Table;
-      R : U64 := 1;
+      All_F : Factor_Table;
    begin
-      Factorize (N, F);
-      for I in 1 .. F.Count loop
-         if F.E (I) mod 2 = 1 then
-            R := R * F.P (I);
+      Factorize (N, All_F);
+      F := (others => <>);
+      S := 1;
+      for I in 1 .. All_F.Count loop
+         if All_F.E (I) mod 2 = 1 then
+            S := S * All_F.P (I);
+            F.Count := F.Count + 1;
+            F.P (F.Count) := All_F.P (I);
+            F.E (F.Count) := 1;
          end if;
       end loop;
-      return R;
-   end Square_Free_Part;
+   end Square_Free;
 
-   --  congruent_numbers.c: _is_congruent_number_tunnell.
+   --  Odd prime factors in a work array (index from zero, as in C).
+   type Prime_Array is array (Natural range <>) of U64;
+
+   --  util.c: kronecker_uu.
+   function Kr (A, B : U64) return Integer;
+
+   function Kr (A, B : U64) return Integer is
+     (Modular.Kronecker (Modular.I128 (A), Modular.I128 (B)));
+
+   --  congruent_numbers.c: _can_order_kronecker2.
+   function Can_Order2 (P, Q : U64) return Boolean;
+
+   function Can_Order2 (P, Q : U64) return Boolean is
+     (Kr (P, Q) = -1 or else Kr (Q, P) = -1);
+
+   --  congruent_numbers.c: _can_order_kronecker3.
+   function Can_Order3 (P, Q, R : U64) return Boolean;
+
+   function Can_Order3 (P, Q, R : U64) return Boolean is
+     ((Kr (P, R) = -1 and then Kr (Q, R) = -1 and then Can_Order2 (P, Q))
+      or else (Kr (P, Q) = -1 and then Kr (R, Q) = -1
+               and then Can_Order2 (P, R))
+      or else (Kr (Q, P) = -1 and then Kr (R, P) = -1
+               and then Can_Order2 (Q, R)));
+
+   --  congruent_numbers.c: _can_order_kronecker4.
+   function Can_Order4 (P, Q, R, S : U64) return Boolean;
+
+   function Can_Order4 (P, Q, R, S : U64) return Boolean is
+     ((Kr (P, S) = -1 and then Kr (Q, S) = -1 and then Kr (R, S) = -1
+       and then Can_Order3 (P, Q, R))
+      or else (Kr (P, R) = -1 and then Kr (Q, R) = -1
+               and then Kr (S, R) = -1 and then Can_Order3 (P, Q, S))
+      or else (Kr (P, Q) = -1 and then Kr (R, Q) = -1
+               and then Kr (S, Q) = -1 and then Can_Order3 (P, R, S))
+      or else (Kr (Q, P) = -1 and then Kr (R, P) = -1
+               and then Kr (S, P) = -1 and then Can_Order3 (Q, R, S)));
+
+   --  congruent_numbers.c: _can_orderk_r. True when the first Nfac
+   --  entries of Fac can be ordered so that each entry has the symbol -1
+   --  over every entry before it. Fac is permuted and restored.
+   function Can_Orderk_R (Fac : in out Prime_Array; Nfac : Natural)
+     return Boolean;
+
+   function Can_Orderk_R (Fac : in out Prime_Array; Nfac : Natural)
+     return Boolean
+   is
+      Last : constant Natural := Fac'First + Nfac - 1;
+      Orderk : Boolean := False;
+      J : Natural;
+      procedure Swap (I : Natural);
+      procedure Swap (I : Natural) is
+         T : constant U64 := Fac (I);
+      begin
+         Fac (I) := Fac (Last);
+         Fac (Last) := T;
+      end Swap;
+   begin
+      if Nfac <= 1 then
+         return True;
+      elsif Nfac = 2 then
+         return Can_Order2 (Fac (Fac'First), Fac (Fac'First + 1));
+      end if;
+      for I in Fac'First .. Last loop
+         exit when Orderk;
+         Swap (I);
+         J := Fac'First;
+         while J < Last and then Kr (Fac (J), Fac (Last)) = -1 loop
+            J := J + 1;
+         end loop;
+         if J = Last and then Can_Orderk_R (Fac, Nfac - 1) then
+            Orderk := True;
+         end if;
+         Swap (I);
+      end loop;
+      return Orderk;
+   end Can_Orderk_R;
+
+   --  congruent_numbers.c: _can_orderk (MPU_MAX_DFACTORS is 15).
+   function Can_Orderk (Fac : Prime_Array) return Boolean;
+
+   function Can_Orderk (Fac : Prime_Array) return Boolean is
+      Work : Prime_Array := Fac;
+   begin
+      if Fac'Length > 15 then
+         return False;
+      end if;
+      return Can_Orderk_R (Work, Fac'Length);
+   end Can_Orderk;
+
+   --  congruent_numbers.c: _is_congruent_number_filter1. F holds the
+   --  primes of the square-free N >= 13. Returns -1 when no filter
+   --  decides, else 0 or 1.
+   function Congruent_Filter1 (F : Factor_Table; N : U64) return Integer;
+
+   function Congruent_Filter1 (F : Factor_Table; N : U64) return Integer
+     with SPARK_Mode => Off
+   is
+      Is_Odd : constant Boolean := N mod 2 = 1;
+      Is_Even : constant Boolean := not Is_Odd;
+      Fac : Prime_Array (0 .. 3) := [others => 0];
+      Nfac : Natural := 0;
+   begin
+      --  The ACK conjecture (Alter, Curtz and Kubota 1972), also from
+      --  the weak BSD conjecture: n = 5, 6, 7 mod 8 is congruent.
+      if N mod 8 >= 5 then
+         return 1;
+      end if;
+      --  No filter here handles more than 4 odd factors.
+      if F.Count - Boolean'Pos (Is_Even) > 4 then
+         return -1;
+      end if;
+      --  The odd factors, in mod 8 order.
+      for M in U64 range 0 .. 3 loop
+         for I in 1 .. F.Count loop
+            if F.P (I) mod 8 = 2 * M + 1 then
+               Fac (Nfac) := F.P (I);
+               Nfac := Nfac + 1;
+            end if;
+         end loop;
+      end loop;
+      declare
+         P : constant U64 := Fac (0);
+         Q : constant U64 := Fac (1);
+         R : constant U64 := Fac (2);
+         S : constant U64 := Fac (3);
+         P8 : constant U64 := P mod 8;
+         Q8 : constant U64 := Q mod 8;
+         R8 : constant U64 := R mod 8;
+         S8 : constant U64 := S mod 8;
+         Kpq : constant Integer := Kr (P, Q);
+         Kqp : constant Integer := Kr (Q, P);
+         Kpr : constant Integer := Kr (P, R);
+         Kqr : constant Integer := Kr (Q, R);
+         Krp : constant Integer := Kr (R, P);
+         Krq : constant Integer := Kr (R, Q);
+         Kps : constant Integer := Kr (P, S);
+         Kqs : constant Integer := Kr (Q, S);
+         Krs : constant Integer := Kr (R, S);
+         Ksq : constant Integer := Kr (S, Q);
+         Ksr : constant Integer := Kr (S, R);
+         Cond1 : constant Boolean :=
+           Kpq = Kpr or else Kqr = Kqp or else Krp = Krq;
+         Cond2 : constant Boolean :=
+           (Kpq = 1 and then Kpr = 1) or else (Kqr = 1 and then Kqp = 1)
+           or else (Krp = 1 and then Krq = 1);
+         Cond3 : constant Boolean :=
+           (Kpq = -1 and then Kpr = -1) or else (Kqr = -1 and then Kqp = -1)
+           or else (Krp = -1 and then Krq = -1);
+      begin
+         if Is_Odd and then Nfac = 1 then
+            --  n = p. Genocchi 1855.
+            if P8 = 3 then
+               return 0;
+            end if;
+            --  Evink 2021, Prop 2.1.2.
+            declare
+               Root : constant Optional_U64 := Modular.Sqrtmod (2, P);
+            begin
+               if Root.Defined and then Kr (1 + Root.Value, P) = -1 then
+                  return 0;
+               end if;
+            end;
+         elsif Is_Even and then Nfac = 1 then
+            --  n = 2p.
+            if P8 = 3 or else P8 = 7 then
+               return 1;
+            elsif P8 = 5 then
+               return 0;                    --  Genocchi 1855
+            elsif P mod 16 = 9 then
+               return 0;                    --  Bastien 1915
+            end if;
+         elsif Is_Odd and then Nfac = 2 then
+            --  n = pq. Genocchi 1855, Lagrange 1974.
+            if (P8 = 3 and then Q8 = 3)
+              or else (P8 = 1 and then Q8 = 3 and then Kpq = -1)
+              or else (P8 = 5 and then Q8 = 7 and then Kpq = -1)
+            then
+               return 0;
+            end if;
+         elsif Is_Even and then Nfac = 2 then
+            --  n = 2pq. Genocchi 1855, Lagrange 1974. The products are
+            --  taken modulo 2**64, which keeps them modulo 16.
+            if (P8 = 5 and then Q8 = 5)
+              or else (P8 = 3 and then Q8 = 3)
+              or else (P8 = 1 and then Q8 = 5 and then Kpq = -1)
+              or else (P8 = 3 and then Q8 = 7 and then Kpq = -1)
+              or else (P8 = 7 and then Q8 = 7 and then Kpq = 1
+                       and then Q mod 16 = 7)
+              or else (P8 = 1 and then Q8 = 1 and then Kpq = -1
+                       and then (P * Q) mod 16 = 9)
+            then
+               return 0;
+            end if;
+         elsif Is_Odd and then Nfac = 3 then
+            --  n = pqr. Lagrange 1974.
+            if (P8 = 1 and then Q8 = 3 and then R8 = 3 and then Kpq = -Kpr)
+              or else (P8 = 3 and then Q8 = 5 and then R8 = 7
+                       and then Kqr = -1)
+              or else (P8 = 3 and then Q8 = 7 and then R8 = 7
+                       and then Kpq = -Kpr and then Kpq = Kqr)
+              or else (P8 = 1 and then Q8 = 1 and then R8 = 3 and then Cond3)
+              or else (P8 = 1 and then Q8 = 5 and then R8 = 7 and then Cond3)
+              or else (P8 = 3 and then Q8 = 5 and then R8 = 5 and then Cond3)
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 3 and then Cond1)
+            then
+               return 0;
+            end if;
+            if P8 = 1 and then Q8 = 1 and then R8 = 1 and then Cond3 then
+               declare
+                  C : constant Modular.Cornacchia_Result :=
+                    Modular.Cornacchia (8, N);
+               begin
+                  if C.Defined and then C.Y mod 2 = 1 then
+                     return 0;
+                  end if;
+               end;
+            end if;
+         elsif Is_Even and then Nfac = 3 then
+            --  n = 2pqr. Lagrange 1974 (its 1 3 7 case is wrong: 13706 is
+            --  congruent), Cheng and Guo 2018 Theorem 1.3.6.
+            if (P8 = 1 and then Q8 = 3 and then R8 = 3 and then Kpq = -Kpr)
+              or else (P8 = 1 and then Q8 = 5 and then R8 = 5
+                       and then Kpq = -Kpr)
+              or else (P8 = 3 and then Q8 = 5 and then R8 = 7
+                       and then Krp = Krq)
+              or else (P8 = 1 and then Q8 = 1 and then R8 = 1 and then Cond3
+                       and then (P * Q * R) mod 16 = 9)
+              or else (P8 = 5 and then Q8 = 7 and then R8 = 7
+                       and then Kqp = Kqr and then Kqp = -Krp)
+              or else (P8 = 1 and then Q8 = 1 and then R8 = 5 and then Cond3)
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 5 and then Cond1)
+              or else (P8 = 5 and then Q8 = 5 and then R8 = 5 and then Cond2)
+              or else (P8 = 1 and then Q8 = 3 and then R8 = 7
+                       and then Kpq = -1 and then Kpr = -1
+                       and then Kqr = -1)
+            then
+               return 0;
+            end if;
+         elsif Is_Odd and then Nfac = 4 then
+            --  n = pqrs. Serf 1991, Cheng and Guo 2018 Theorems 1.3.1,
+            --  1.2.5 and 1.1.2, Iskra 1996, Das 2020.
+            if (P8 = 5 and then Q8 = 5 and then R8 = 7 and then S8 = 7
+                and then ((Kpr = 1 and then Kqr = -1 and then Kps = -1)
+                          or else (Kpr = -1 and then Kps = 1
+                                   and then Kqs = -1)
+                          or else (Kpr = -1 and then Kps = -1
+                                   and then Kqr = -Kqs)))
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 5 and then S8 = 7
+                       and then (Kpq = -1 or else Kqp = -1)
+                       and then Kpr = -1 and then Kqr = -1 and then Kps = -1
+                       and then Kqs = -1 and then Krs = -1)
+              or else (P8 = 1 and then Q8 = 3 and then R8 = 3 and then S8 = 3
+                       and then Kpq = -1 and then Kpr = -1 and then Kps = -1
+                       and then Can_Order3 (Q, R, S))
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 3 and then S8 = 3
+                       and then Can_Order4 (P, Q, R, S))
+              or else (P8 = 1 and then Q8 = 3 and then R8 = 5 and then S8 = 7
+                       and then (Kqs = -1 or else Ksq = -1)
+                       and then Kpr = 1 and then Krp = 1 and then Kps = 1
+                       and then Krq = 1 and then Kpq = -1 and then Krs = -1)
+              or else (P8 = 1 and then Q8 = 1 and then R8 = 3 and then S8 = 3
+                       and then (Krs = -1 or else Ksr = -1)
+                       and then Kpq = 1 and then Kqp = 1
+                       and then ((Kpr = -1 and then Kqs = -1
+                                  and then Kps = 1 and then Kqr = 1)
+                                 or else (Kqr = -1 and then Kps = -1
+                                          and then Kqs = 1
+                                          and then Kpr = 1)))
+            then
+               return 0;
+            end if;
+         elsif Is_Even and then Nfac = 4 then
+            --  n = 2pqrs. Serf 1991, Cheng and Guo 2018 Theorems 1.3.2,
+            --  1.3.8, 1.2.3, 1.2.6, 1.1.1, 1.1.3 and 1.2.1.
+            if (P8 = 1 and then Q8 = 1 and then R8 = 3 and then S8 = 3
+                and then ((Kpq = 1 and then Kpr = -Kps and then Kqr = -Kqs)
+                          or else (Kpq = -1 and then Kpr = Kps
+                                   and then Kqr = -Kqs)
+                          or else (Kpq = -1 and then Kpr = -Kps)))
+              or else (P8 = 3 and then Q8 = 5 and then R8 = 5 and then S8 = 7
+                       and then (Kqr = -1 or else Krq = -1)
+                       and then Kpq = -1 and then Kpr = -1 and then Kps = -1
+                       and then Kqs = -1 and then Krs = -1)
+              or else (P8 = 1 and then Q8 = 3 and then R8 = 3 and then S8 = 5
+                       and then (Kqr = -1 or else Krq = -1)
+                       and then Kpq = -1 and then Kpr = -1 and then Kps = -1
+                       and then Kqs = -1 and then Krs = -1)
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 3 and then S8 = 7
+                       and then Kps = -1 and then Kqs = -1 and then Krs = -1
+                       and then Can_Order3 (P, Q, R))
+              or else (P8 = 1 and then Q8 = 5 and then R8 = 5 and then S8 = 5
+                       and then Kpq = -1 and then Kpr = -1 and then Kps = -1
+                       and then Can_Order3 (Q, R, S))
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 3 and then S8 = 3
+                       and then Can_Order4 (P, Q, R, S))
+              or else (P8 = 5 and then Q8 = 5 and then R8 = 5 and then S8 = 5
+                       and then Can_Order4 (P, Q, R, S))
+              or else (P8 = 3 and then Q8 = 3 and then R8 = 5 and then S8 = 5
+                       and then (Kpq = -1 or else Kqp = -1)
+                       and then (Krs = -1 or else Ksr = -1)
+                       and then Kpr = -1 and then Kqr = -1 and then Kps = -1
+                       and then Kqs = -1)
+            then
+               return 0;
+            end if;
+         end if;
+      end;
+      return -1;
+   end Congruent_Filter1;
+
+   --  congruent_numbers.c: _is_congruent_number_filter2 (Iskra 1996 for
+   --  odd n, Cheng and Guo 2019 Theorem 1.1.1 for even n).
+   function Congruent_Filter2 (F : Factor_Table) return Integer;
+
+   function Congruent_Filter2 (F : Factor_Table) return Integer
+     with SPARK_Mode => Off
+   is
+      Off : constant Natural := Boolean'Pos (F.P (1) = 2);
+      Odd : Prime_Array (0 .. F.Count - Off - 1);
+   begin
+      for I in Odd'Range loop
+         Odd (I) := F.P (I + Off + 1);
+      end loop;
+      if (for all X of Odd => X mod 8 = 3) and then Can_Orderk (Odd) then
+         return 0;
+      end if;
+      return -1;
+   end Congruent_Filter2;
+
+   --  congruent_numbers.c: _is_congruent_number_filter3 (Reinholz,
+   --  Spearman and Yang 2013; Cheng and Guo 2018 and 2019; Das and
+   --  Saikia 2020), on the ascending factor order as in C.
+   function Congruent_Filter3 (F : Factor_Table; N : U64) return Integer;
+
+   function Congruent_Filter3 (F : Factor_Table; N : U64) return Integer
+     with SPARK_Mode => Off
+   is
+      Is_Odd : constant Boolean := N mod 2 = 1;
+      Nfactors : constant Natural := F.Count;
+      Fac : Prime_Array (0 .. Nfactors - 1);
+      Off : constant Natural := (if Is_Odd then 0 else 1);
+      Nodd : constant Natural := Nfactors - Off;
+      All_Mod3 : Boolean := True;
+      function Odd (I : Natural) return U64;
+      function Odd (I : Natural) return U64 is (Fac (I + Off));
+   begin
+      for I in Fac'Range loop
+         Fac (I) := F.P (I + 1);
+      end loop;
+      for I in 0 .. Nodd - 1 loop
+         if Odd (I) mod 8 /= 3 then
+            All_Mod3 := False;
+         end if;
+      end loop;
+      --  Reinholz, Spearman and Yang 2013.
+      if All_Mod3 and then Is_Odd then
+         declare
+            M : Natural := 2;
+            Reinholz : Boolean;
+         begin
+            while M <= Nfactors loop
+               Reinholz := True;
+               for I in 1 .. Nfactors - 1 loop
+                  for J in 0 .. I - 1 loop
+                     if J = 0 and then I = M - 1 then
+                        Reinholz := Reinholz
+                          and then Kr (Fac (J), Fac (I)) = 1;
+                     else
+                        Reinholz := Reinholz
+                          and then Kr (Fac (J), Fac (I)) = -1;
+                     end if;
+                  end loop;
+               end loop;
+               if Reinholz then
+                  return 0;
+               end if;
+               M := M + 2;
+            end loop;
+         end;
+      end if;
+      --  Cheng and Guo 2019, "Some new families of non-congruent numbers".
+      if All_Mod3 then
+         for K in 2 .. Nodd loop
+            for L in 1 .. K - 1 loop
+               if (K - L) mod 2 = 1 then
+                  declare
+                     Cheng : Boolean := True;
+                  begin
+                     for I in 2 .. Nodd loop
+                        for J in 1 .. I - 1 loop
+                           if I = K and then J = L then
+                              Cheng := Cheng
+                                and then Kr (Odd (J - 1), Odd (I - 1)) = -1;
+                           else
+                              Cheng := Cheng
+                                and then Kr (Odd (J - 1), Odd (I - 1)) = 1;
+                           end if;
+                        end loop;
+                     end loop;
+                     if Cheng then
+                        return 0;
+                     end if;
+                  end;
+               end if;
+            end loop;
+         end loop;
+      end if;
+      --  Cheng and Guo 2018, "The non-congruent numbers via Monsky's
+      --  formula", Theorems 1.1 to 1.4.
+      declare
+         type Class_Lists is array (U64 range 0 .. 7) of Prime_Array (0 .. 19);
+         Lists : Class_Lists := [others => [others => 0]];
+         G : array (U64 range 0 .. 7) of Natural := [others => 0];
+         Eps : constant Natural := (if Is_Odd then 1 else 2);
+         Quad : Boolean := True;
+         --  Every pair within class A (A = B) or across classes A and B
+         --  has the symbol -1 (the symbol of the class A entry over the
+         --  class B entry).
+         function Pairs (A, B : U64) return Boolean;
+         function Pairs (A, B : U64) return Boolean is
+            Ok : Boolean := True;
+         begin
+            if A = B then
+               for I in 2 .. G (A) loop
+                  for J in 1 .. I - 1 loop
+                     Ok := Ok and then
+                       Kr (Lists (A) (J - 1), Lists (A) (I - 1)) = -1;
+                  end loop;
+               end loop;
+            else
+               for I in 1 .. G (B) loop
+                  for J in 1 .. G (A) loop
+                     Ok := Ok and then
+                       Kr (Lists (A) (J - 1), Lists (B) (I - 1)) = -1;
+                  end loop;
+               end loop;
+            end if;
+            return Ok;
+         end Pairs;
+         function Even (V : Natural) return Boolean;
+         function Even (V : Natural) return Boolean is (V mod 2 = 0);
+         function Odd_Count (V : Natural) return Boolean;
+         function Odd_Count (V : Natural) return Boolean is (V mod 2 = 1);
+      begin
+         for I in 0 .. Nodd - 1 loop
+            declare
+               M : constant U64 := Odd (I) mod 8;
+            begin
+               Lists (M) (G (M)) := Odd (I);
+               G (M) := G (M) + 1;
+            end;
+         end loop;
+         Quad := Pairs (1, 1) and then Pairs (3, 3) and then Pairs (5, 5)
+           and then Pairs (7, 7) and then Pairs (1, 3) and then Pairs (1, 5)
+           and then Pairs (1, 7) and then Pairs (3, 5) and then Pairs (3, 7)
+           and then Pairs (5, 7);
+         if Quad then
+            declare
+               G1 : constant Natural := G (1);
+               G3 : constant Natural := G (3);
+               G5 : constant Natural := G (5);
+               G7 : constant Natural := G (7);
+            begin
+               --  Theorem 1.1.
+               if (G1 = 0 and then G5 = 0 and then G7 = 0 and then Eps = 2
+                   and then Even (G3))
+                 or else (G1 = 0 and then G5 = 0 and then G7 = 0
+                          and then Eps = 1)
+                 or else (G1 = 0 and then G3 = 0 and then G7 = 0
+                          and then Eps = 2 and then Even (G5))
+               then
+                  return 0;
+               end if;
+               --  Theorem 1.2.
+               if (G1 = 0 and then G7 = 0 and then Eps = 1
+                   and then Odd_Count (G3) and then G5 >= 1
+                   and then Even (G5))
+                 or else (G1 = 0 and then G7 = 0 and then Eps = 2
+                          and then G3 >= 1 and then G5 >= 1
+                          and then Even (G3) and then Even (G5))
+                 or else (G1 = 0 and then G7 = 0 and then Eps = 2
+                          and then G3 >= 1 and then G5 = 1
+                          and then Even (G3))
+                 or else (G1 = 0 and then G5 = 0 and then Eps = 2
+                          and then G7 = 1 and then Odd_Count (G3))
+                 or else (G1 = 0 and then G3 = 0 and then Eps = 1
+                          and then G5 = 1 and then G7 = 1)
+                 or else (G5 = 0 and then G7 = 0 and then Eps = 1
+                          and then G1 > 1 and then Even (G1)
+                          and then Odd_Count (G3))
+                 or else (G5 = 0 and then G7 = 0 and then Eps = 1
+                          and then G1 = 1 and then Odd_Count (G3))
+                 or else (G3 = 0 and then G7 = 0 and then Eps = 2
+                          and then G1 = 1 and then Odd_Count (G5))
+                 or else (G3 = 0 and then G7 = 0 and then Eps = 2
+                          and then G5 = 1 and then G1 > 1
+                          and then Even (G1))
+               then
+                  return 0;
+               end if;
+               --  Theorem 1.3.
+               if (G1 = 0 and then Eps = 1 and then G5 = 1 and then G7 = 1
+                   and then G3 >= 1)
+                 or else (G1 = 0 and then Eps = 1 and then G5 >= 2
+                          and then G7 = 1 and then Odd_Count (G3)
+                          and then Odd_Count (G5))
+                 or else (G1 = 0 and then Eps = 2 and then G5 >= 1
+                          and then G7 = 1 and then Odd_Count (G3)
+                          and then Even (G5))
+                 or else (G3 = 0 and then Eps = 1 and then G7 = 1
+                          and then Odd_Count (G1) and then Odd_Count (G5))
+                 or else (G3 = 0 and then Eps = 2 and then G5 = 1
+                          and then G7 = 1 and then Odd_Count (G1))
+                 or else (G5 = 0 and then Eps = 1 and then G1 >= 1
+                          and then G3 >= 1 and then G7 = 1
+                          and then Even (G1) and then Even (G3))
+                 or else (G5 = 0 and then Eps = 2 and then G1 >= 1
+                          and then G3 >= 1 and then G7 = 1
+                          and then Odd_Count (G1) and then Odd_Count (G3))
+                 or else (G7 = 0 and then Eps = 1 and then G1 >= 1
+                          and then G5 >= 1 and then Even (G1)
+                          and then Even (G5) and then Odd_Count (G3))
+                 or else (G7 = 0 and then Eps = 2 and then G1 = 1
+                          and then G3 >= 1 and then Even (G3)
+                          and then Odd_Count (G5))
+                 or else (G7 = 0 and then Eps = 2 and then G1 >= 1
+                          and then G3 >= 1 and then G5 = 1
+                          and then Even (G1) and then Even (G3))
+               then
+                  return 0;
+               end if;
+               --  Theorem 1.4.
+               if (Eps = 1 and then G1 >= 1 and then G7 = 1
+                   and then Even (G1) and then Odd_Count (G3)
+                   and then Odd_Count (G5))
+                 or else (Eps = 1 and then G3 >= 1 and then G7 = 1
+                          and then Odd_Count (G1) and then Odd_Count (G5)
+                          and then Even (G3))
+               then
+                  return 0;
+               end if;
+            end;
+         end if;
+      end;
+      --  Das and Saikia 2020, extending Lagrange 1974 and Serf 1989.
+      if Is_Odd and then Nfactors mod 2 = 0 and then Nfactors >= 4
+        and then Nfactors <= 20
+      then
+         declare
+            Cnt : array (U64 range 0 .. 7) of Natural := [others => 0];
+         begin
+            for I in Fac'Range loop
+               Cnt (Fac (I) mod 8) := Cnt (Fac (I) mod 8) + 1;
+            end loop;
+            if Cnt (1) = Cnt (3) and then Cnt (5) = Cnt (7) then
+               declare
+                  Npairs : constant Natural := Nfactors / 2;
+                  Pf, Qf : Prime_Array (0 .. 9) := [others => 0];
+                  Pi1 : Natural := 0;
+                  Pi5 : Natural := Cnt (1);
+                  Qi3 : Natural := 0;
+                  Qi7 : Natural := Cnt (1);
+                  Das : Boolean := True;
+               begin
+                  for I in Fac'Range loop
+                     case Fac (I) mod 8 is
+                        when 1 =>
+                           Pf (Pi1) := Fac (I);
+                           Pi1 := Pi1 + 1;
+                        when 5 =>
+                           Pf (Pi5) := Fac (I);
+                           Pi5 := Pi5 + 1;
+                        when 3 =>
+                           Qf (Qi3) := Fac (I);
+                           Qi3 := Qi3 + 1;
+                        when others =>
+                           Qf (Qi7) := Fac (I);
+                           Qi7 := Qi7 + 1;
+                     end case;
+                  end loop;
+                  for I in 0 .. Npairs - 1 loop
+                     Das := Das and then Kr (Pf (I), Qf (I)) = -1;
+                  end loop;
+                  for I in 0 .. Npairs - 1 loop
+                     for J in 0 .. Npairs - 1 loop
+                        if (I > J and then Kr (Qf (J), Qf (I)) /= -1)
+                          or else (I /= J and then Kr (Pf (I), Pf (J)) /= 1)
+                          or else (I /= J and then Kr (Pf (I), Qf (J)) /= 1)
+                        then
+                           Das := False;
+                        end if;
+                     end loop;
+                  end loop;
+                  if Das then
+                     return 0;
+                  end if;
+               end;
+            end if;
+         end;
+      end if;
+      return -1;
+   end Congruent_Filter3;
+
+   --  congruent_numbers.c: _is_congruent_number_tunnell. N must be
+   --  square-free. Every term is at most N (8 * Z * Z <= N, 2 * Y * Y and
+   --  X * X <= N8z), so U64 is exact; a sum over Z is at most 8 * (Limy +
+   --  1) < 2**36, and the two totals are U128, so no sum can wrap.
    function Tunnell (N : U64) return Boolean;
 
    function Tunnell (N : U64) return Boolean
      with SPARK_Mode => Off
    is
       X, Y, Z, Limz, Limy, Limx, N8z, Zsols : U64;
-      Sols : array (0 .. 1) of U64 := [0, 0];
+      Sols : array (0 .. 1) of U128 := [0, 0];
    begin
       if N mod 2 = 1 then
          Limz := Sqrtint (N / 8);
@@ -1351,7 +1964,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
                end if;
                Y := Y + 1;
             end loop;
-            Sols (Natural (Z mod 2)) := Sols (Natural (Z mod 2)) + Zsols;
+            Sols (Natural (Z mod 2)) :=
+              Sols (Natural (Z mod 2)) + U128 (Zsols);
             Z := Z + 1;
          end loop;
       else
@@ -1370,26 +1984,70 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
                end if;
                X := X + 2;
             end loop;
-            Sols (Natural (Z mod 2)) := Sols (Natural (Z mod 2)) + Zsols;
+            Sols (Natural (Z mod 2)) :=
+              Sols (Natural (Z mod 2)) + U128 (Zsols);
             Z := Z + 1;
          end loop;
       end if;
       return Sols (0) = Sols (1);
    end Tunnell;
 
-   function Is_Congruent_Number (N : U64) return Boolean
+   --  congruent_numbers.c: is_congruent_number_filter. The verdict of the
+   --  three filters on the square-free part of N, -1 when none decides.
+   function Is_Congruent_Number_Filter (N : U64)
+     return Congruent_Filter_Result
      with SPARK_Mode => Off
    is
+      F : Factor_Table;
+      S : U64;
+      Res : Integer;
+   begin
+      if N = 0 then
+         return 0;
+      end if;
+      Square_Free (N, F, S);
+      if S < 13 then
+         return Boolean'Pos (S >= 5 and then S <= 7);
+      end if;
+      Res := Congruent_Filter1 (F, S);
+      if Res /= -1 then
+         return Res;
+      end if;
+      Res := Congruent_Filter2 (F);
+      if Res /= -1 then
+         return Res;
+      end if;
+      return Congruent_Filter3 (F, S);
+   end Is_Congruent_Number_Filter;
+
+   function Is_Congruent_Number_Tunnell (N : U64) return Boolean
+     with SPARK_Mode => Off
+   is
+      F : Factor_Table;
       S : U64;
    begin
       if N = 0 then
          return False;
       end if;
-      S := Square_Free_Part (N);
+      Square_Free (N, F, S);
       if S < 13 then
          return S >= 5 and then S <= 7;
       end if;
       return Tunnell (S);
+   end Is_Congruent_Number_Tunnell;
+
+   --  congruent_numbers.c: is_congruent_number. The filters first, then
+   --  Tunnell's count for the square-free part that no filter decides.
+   function Is_Congruent_Number (N : U64) return Boolean
+     with SPARK_Mode => Off
+   is
+      Res : constant Congruent_Filter_Result :=
+        Is_Congruent_Number_Filter (N);
+   begin
+      if Res /= -1 then
+         return Res = 1;
+      end if;
+      return Is_Congruent_Number_Tunnell (N);
    end Is_Congruent_Number;
 
    ---------------------------------------------------------------------

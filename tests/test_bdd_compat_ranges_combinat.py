@@ -35,7 +35,7 @@ def check_results(completed, outcome):
         if outcome == "every applicable combinatorial fixture row is accounted for":
             # Ada independently totals the applicable rows and checks equality.
             for line in (
-                "fixture tests/fixtures/combinat.tsv replayed=994 skipped=2 total=996",
+                "fixture tests/fixtures/combinat.tsv replayed=1006 skipped=2 total=1008",
                 "fixture tests/fixtures/arith.tsv replayed=74 skipped=0 total=74",
             ):
                 assert line in output
@@ -56,12 +56,12 @@ def check_bounds(sources):
     for term in [
         "UV_MAX",
         "IV_MAX",
-        "50_000_000",
-        "4.7 s",
-        "2**32-1",
+        "2**28 - 32_768",
+        "512 MiB",
+        "0 .. 2**64-1",
         "18 s",
         "2**36 took 3.0 s",
-        "5 second",
+        "60 seconds",
     ]:
         assert term in spec
 
