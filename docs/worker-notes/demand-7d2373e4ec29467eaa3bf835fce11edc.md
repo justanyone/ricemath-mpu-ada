@@ -1,3 +1,4 @@
 I will trace Axler_Count and the existing fixed-point precision controls.
 I will add a generated fixture row set and a compatibility assertion that reproduces the reported drift.
 Then I will raise working precision only where the bounds need it, preserve the 40-digit rule, and run focused tests plus the project gate.
+- 2026-11-29T15:26:55Z launcher: no commit for 65 s; 456 s elapsed. Files changed so far: docs/worker-notes/demand-7d2373e4ec29467eaa3bf835fce11edc.md, src/math_prime_util-big-counts.adb, src/math_prime_util-big-fixed.adb, src/math_prime_util-big-fixed.ads, tests/src/compat_big_counts.adb, tools/fixtures/bigint_counts.pl.
