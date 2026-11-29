@@ -12,3 +12,4 @@ Added BDD scenarios for the exact replay, export inventory, and README package/f
 Both BDD metadata scenario bodies pass when run directly; pytest-bdd is unavailable, so pytest skips the bridge. Regenerated only obj/STATUS.md: 427 completed inventory names, including all 416 MPU exports.
 Correction: the metadata check exposed 45 files and 286980 rows on this checkout, not the packet's 44/286958. README now distinguishes the 44-file arithmetic/random corpus from the additional 22 configuration rows; the previous note claiming both bodies passed was premature.
 Both metadata scenario bodies now pass against the actual branch fixture counts. Development/release builds and standalone status/prove/cover wrapper checks pass; the gate's complete AUnit run is still running.
+The gate's full test process has not yet emitted its buffered verdict; waiting for replay summaries and the final test counts, with no library or fixture changes.
