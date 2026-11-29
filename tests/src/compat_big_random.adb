@@ -11,6 +11,7 @@ with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Big.Proving;
 with Math_Prime_Util.Big.Random;
 with Math_Prime_Util.Random;
 package body Compat_Big_Random is
@@ -28,11 +29,17 @@ package body Compat_Big_Random is
    package R renames Math_Prime_Util.Random;
    --  Data rows of bigint_random.tsv: 24 are replayed and one is skipped.
    Expected_Rows : constant := 25;
+   --  Data rows of bigint_random_proven.tsv: all 42 are replayed.
+   Proven_Rows : constant := 42;
+   --  The one summary line counts the rows of both random fixtures.
+   Total_Rows : constant := Expected_Rows + Proven_Rows;
    --  The bound only guards against a hang and is no performance claim;
    --  the measured time is printed on every run.
    Time_Limit : constant := 60.0;
    --  tools/fixtures/bigint_random.pl: every row seeds with this string.
    Seed_Text : constant String := "bigint-random-fixed-seed-2026";
+   --  tools/fixtures/bigint_random_proven.pl: the seed of every proven row.
+   Proven_Seed_Text : constant String := "bigint-random-proven-seed-2026";
    type Random_Case is new Test_Case with null record;
    overriding function Name (T : Random_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Random_Case);
@@ -102,6 +109,63 @@ package body Compat_Big_Random is
       when Constraint_Error | Ada.Assertions.Assertion_Error =>
          return "ERROR";
    end Compute;
+   LF : constant Character := ASCII.LF;
+   --  The certificate of a _with_cert row. The fixture holds the prime only
+   --  (tools/fixtures/bigint_random_proven.pl does not emit the
+   --  certificate), so the certificate must verify with Big.Proving, name
+   --  the prime of the row and open with the proof kind of its method.
+   function Certificate_Holds
+     (Item : Rb.Certified_Prime; Kind : String) return Boolean;
+   function Certificate_Holds
+     (Item : Rb.Certified_Prime; Kind : String) return Boolean
+   is
+      Head : constant String :=
+        "Proof for:" & LF & "N " & Image (Item.Value) & LF & LF
+        & "Type " & Kind & LF;
+   begin
+      return Math_Prime_Util.Big.Proving.Verify_Prime (Item.Certificate)
+        and then Ada.Strings.Fixed.Index (Item.Certificate, Head) > 0;
+   end Certificate_Holds;
+   --  Compute one row of bigint_random_proven.tsv from a freshly seeded
+   --  generator. A _with_cert row gives its prime when its certificate
+   --  holds and a text that matches no fixture value when it does not.
+   function Compute_Proven (C : Fixture_Support.Case_Record) return String;
+   function Compute_Proven (C : Fixture_Support.Case_Record) return String is
+      F : constant String := To_String (C.Func);
+      Bits : constant Natural := Bits_Arg (C);
+      G : R.Generator;
+   begin
+      Seed (G, Proven_Seed_Text);
+      if F = "random_maurer_prime" then
+         return Image (Rb.Random_Maurer_Prime (G, Bits));
+      elsif F = "random_proven_prime" then
+         return Image (Rb.Random_Proven_Prime (G, Bits));
+      elsif F = "random_shawe_taylor_prime" then
+         return Image (Rb.Random_Shawe_Taylor_Prime (G, Bits));
+      elsif F = "random_maurer_prime_with_cert"
+        or else F = "random_proven_prime_with_cert"
+        or else F = "random_shawe_taylor_prime_with_cert"
+      then
+         declare
+            Item : constant Rb.Certified_Prime :=
+              (if F = "random_maurer_prime_with_cert" then
+                 Rb.Random_Maurer_Prime_With_Cert (G, Bits)
+               elsif F = "random_proven_prime_with_cert" then
+                 Rb.Random_Proven_Prime_With_Cert (G, Bits)
+               else Rb.Random_Shawe_Taylor_Prime_With_Cert (G, Bits));
+            Kind : constant String :=
+              (if F = "random_shawe_taylor_prime_with_cert" then "Pocklington"
+               else "BLS3");
+         begin
+            return (if Certificate_Holds (Item, Kind) then Image (Item.Value)
+                    else "certificate of " & Image (Item.Value) & " fails");
+         end;
+      end if;
+      raise Program_Error with "unreplayed function " & F;
+   exception
+      when Constraint_Error | Ada.Assertions.Assertion_Error =>
+         return "ERROR";
+   end Compute_Proven;
    --  Skip bigint_random.tsv:23 (MPU075_PP_SAFE_INTERNAL): MPU 0.75 pure
    --  Perl random_safe_prime (65) croaks "random safe prime internal
    --  failure" because it compares a bigint with a float (finding
@@ -123,15 +187,22 @@ package body Compat_Big_Random is
       Assert (Pr.Is_Prime (P) /= 0, "safe prime P is prime");
       Assert (Pr.Is_Prime (Half) /= 0, "safe prime (P - 1) / 2 is prime");
    end Check_Safe_Form;
-   --  Every row of the fixture is accounted: 24 are replayed and compared
-   --  with the oracle bit for bit, one is skipped by name.
+   function Count_Image (N : Natural) return String is
+     (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
+   --  Every row of both fixtures is accounted: of bigint_random.tsv 24 are
+   --  replayed and compared with the oracle bit for bit and one is skipped
+   --  by name; all 42 rows of bigint_random_proven.tsv are replayed.
    procedure Replay (T : in out Test_Case'Class);
    procedure Replay (T : in out Test_Case'Class) is
       Rows : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.Load ("bigint_random");
+      Proven : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.Load ("bigint_random_proven");
       Skipped : Natural := 0;
       Replayed : Natural := 0;
+      Proven_Replayed : Natural := 0;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Proven_Start : Ada.Calendar.Time;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named random replay");
@@ -149,13 +220,32 @@ package body Compat_Big_Random is
             Replayed := Replayed + 1;
          end if;
       end loop;
+      Ada.Text_IO.Put_Line
+        ("count bigint_random.tsv replayed=" & Count_Image (Replayed)
+         & " skipped=" & Count_Image (Skipped));
+      Proven_Start := Ada.Calendar.Clock;
+      for C of Proven loop
+         Check_Row ("bigint_random_proven.tsv", C, Compute_Proven (C));
+         Proven_Replayed := Proven_Replayed + 1;
+      end loop;
+      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Proven_Start);
+      Ada.Text_IO.Put_Line
+        ("count bigint_random_proven.tsv replayed="
+         & Count_Image (Proven_Replayed) & " skipped=0");
+      Ada.Text_IO.Put_Line
+        ("timing proven replay seconds=" & Duration'Image (Seconds));
       Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_random.tsv are selected");
+      Assert (Natural (Proven.Length) = Proven_Rows,
+              "all rows of bigint_random_proven.tsv are selected");
       Assert (Seconds < Time_Limit, "the replay stays under one minute");
-      Report ("compat_big_random", Replayed, Skipped, Expected_Rows);
+      Assert (Replayed + Proven_Replayed + Skipped = Total_Rows,
+              "replayed and skipped rows add up to 67");
+      Report ("compat_big_random", Replayed + Proven_Replayed, Skipped,
+              Total_Rows);
    end Replay;
    function Is_Prime (N : BI.Big_Integer) return Boolean is
      (Pr.Is_Prime (N) /= 0);
@@ -292,6 +382,47 @@ package body Compat_Big_Random is
          when Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Assert (Raised, "one bit accepted");
+      --  Proven primes up to 64 bits take the native routines and carry a
+      --  Type Small certificate; the bigint form repeats with its seed.
+      for Bits in 2 .. 3 loop
+         Assert (Has_Bits (Rb.Random_Maurer_Prime (G, Bits), Bits)
+                 and then Has_Bits (Rb.Random_Proven_Prime (G, Bits), Bits)
+                 and then Has_Bits (Rb.Random_Shawe_Taylor_Prime (G, Bits),
+                                    Bits), "tiny proven primes");
+      end loop;
+      declare
+         Maurer : constant Rb.Certified_Prime :=
+           Rb.Random_Maurer_Prime_With_Cert (G, 64);
+         Proven : constant Rb.Certified_Prime :=
+           Rb.Random_Proven_Prime_With_Cert (G, 40);
+         Shawe : constant Rb.Certified_Prime :=
+           Rb.Random_Shawe_Taylor_Prime_With_Cert (G, 33);
+      begin
+         Assert (Certificate_Holds (Maurer, "Small")
+                 and then Has_Bits (Maurer.Value, 64), "native Maurer");
+         Assert (Certificate_Holds (Proven, "Small")
+                 and then Has_Bits (Proven.Value, 40), "native proven");
+         Assert (Certificate_Holds (Shawe, "Small")
+                 and then Has_Bits (Shawe.Value, 33), "native Shawe-Taylor");
+      end;
+      Seed (G, "proven");
+      Seed (H, "proven");
+      declare
+         Chain : constant Rb.Certified_Prime :=
+           Rb.Random_Shawe_Taylor_Prime_With_Cert (G, 140);
+      begin
+         Assert (Rb.Random_Shawe_Taylor_Prime (H, 140) = Chain.Value
+                 and then Certificate_Holds (Chain, "Pocklington")
+                 and then Has_Bits (Chain.Value, 140), "Shawe-Taylor repeats");
+      end;
+      Raised := False;
+      begin
+         Assert (Rb.Random_Proven_Prime_With_Cert (G, 1).Value = 0,
+                 "one proven bit");
+      exception
+         when Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Assert (Raised, "one proven bit accepted");
    end Properties;
    overriding function Name (T : Random_Case) return AUnit.Message_String is
      (AUnit.Format ("Big random"));

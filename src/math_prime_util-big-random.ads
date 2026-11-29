@@ -122,4 +122,72 @@ package Math_Prime_Util.Big.Random with SPARK_Mode => Off is
       return Boolean
      with Pre => R.Is_Seeded (G) and then K > 0,
           Post => (if N < 2 then not Miller_Rabin_Random'Result);
+   --  A proven prime and its MPU 1.0 certificate (LF line ends), as the
+   --  pair that the _with_cert functions of MPU return.
+   type Certified_Prime (Certificate_Length : Natural) is record
+      Value : BI.Big_Integer;
+      Certificate : String (1 .. Certificate_Length);
+   end record;
+   --  RandomPrimes.pm: random_maurer_prime_with_cert, Maurer's FastPrime.
+   --  A random prime Q of about F * Bits bits (F from Drand draws), then
+   --  N = 2 R Q + 1 with R drawn by Urandomm until BLS75 theorem 3 proves N
+   --  with a base from 2, 3, 5, 7, 11, 13. The certificate is a chain of
+   --  Type BLS3 proofs down to the first factor below 2**64 (Type Small for
+   --  a result below 2**64). Up to 64 bits the native routine is used.
+   function Random_Maurer_Prime_With_Cert
+     (G : in out R.Generator; Bits : Natural) return Certified_Prime
+     with Pre => R.Is_Seeded (G) and then Bits >= 2,
+          Post => Random_Maurer_Prime_With_Cert'Result.Value
+                    >= 2 ** (Bits - 1)
+            and then Random_Maurer_Prime_With_Cert'Result.Value < 2 ** Bits
+            and then Random_Maurer_Prime_With_Cert'Result.Certificate_Length
+                       > 0;
+   --  PP.pm: random_maurer_prime. The prime of Random_Maurer_Prime_With_Cert
+   --  after its certificate is verified (the same draws); up to 64 bits the
+   --  native routine is used.
+   function Random_Maurer_Prime (G : in out R.Generator; Bits : Natural)
+      return BI.Big_Integer
+     with Pre => R.Is_Seeded (G) and then Bits >= 2,
+          Post => Random_Maurer_Prime'Result >= 2 ** (Bits - 1)
+            and then Random_Maurer_Prime'Result < 2 ** Bits;
+   --  PP.pm: random_proven_prime_with_cert. MPU's policy is Maurer's
+   --  method: the same draws and result as Random_Maurer_Prime_With_Cert.
+   function Random_Proven_Prime_With_Cert
+     (G : in out R.Generator; Bits : Natural) return Certified_Prime
+     with Pre => R.Is_Seeded (G) and then Bits >= 2,
+          Post => Random_Proven_Prime_With_Cert'Result.Value
+                    >= 2 ** (Bits - 1)
+            and then Random_Proven_Prime_With_Cert'Result.Value < 2 ** Bits
+            and then Random_Proven_Prime_With_Cert'Result.Certificate_Length
+                       > 0;
+   --  PP.pm: random_proven_prime, the same result as Random_Maurer_Prime.
+   function Random_Proven_Prime (G : in out R.Generator; Bits : Natural)
+      return BI.Big_Integer
+     with Pre => R.Is_Seeded (G) and then Bits >= 2,
+          Post => Random_Proven_Prime'Result >= 2 ** (Bits - 1)
+            and then Random_Proven_Prime'Result < 2 ** Bits;
+   --  RandomPrimes.pm: random_shawe_taylor_prime_with_cert, FIPS 186-4.
+   --  One 64-byte seed is read from G; all later values come from SHA-256
+   --  of that seed. The certificate is a chain of Type Pocklington proofs
+   --  down to the first factor below 2**64. Up to 64 bits the native routine
+   --  is used. Generation_Error of Math_Prime_Util.Random_Primes at the
+   --  FIPS retry limit, where MPU croaks.
+   function Random_Shawe_Taylor_Prime_With_Cert
+     (G : in out R.Generator; Bits : Natural) return Certified_Prime
+     with Pre => R.Is_Seeded (G) and then Bits >= 2,
+          Post => Random_Shawe_Taylor_Prime_With_Cert'Result.Value
+                    >= 2 ** (Bits - 1)
+            and then Random_Shawe_Taylor_Prime_With_Cert'Result.Value
+                       < 2 ** Bits
+            and then
+              Random_Shawe_Taylor_Prime_With_Cert'Result.Certificate_Length
+                > 0;
+   --  PP.pm: random_shawe_taylor_prime. The prime of
+   --  Random_Shawe_Taylor_Prime_With_Cert after its certificate is verified;
+   --  up to 64 bits the native routine is used.
+   function Random_Shawe_Taylor_Prime
+     (G : in out R.Generator; Bits : Natural) return BI.Big_Integer
+     with Pre => R.Is_Seeded (G) and then Bits >= 2,
+          Post => Random_Shawe_Taylor_Prime'Result >= 2 ** (Bits - 1)
+            and then Random_Shawe_Taylor_Prime'Result < 2 ** Bits;
 end Math_Prime_Util.Big.Random;
