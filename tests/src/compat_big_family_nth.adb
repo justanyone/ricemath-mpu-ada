@@ -11,11 +11,13 @@ with AUnit.Test_Cases;
 with Big_Fixture_Support;
 with Fixture_Support;
 with Math_Prime_Util.Big;
+with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Families;
 with Math_Prime_Util.Big.Family_Counts;
 with Math_Prime_Util.Big.Family_Nth;
 with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Int;
 with Math_Prime_Util.Vec;
 package body Compat_Big_Family_Nth is
    use AUnit.Test_Cases;
@@ -31,6 +33,8 @@ package body Compat_Big_Family_Nth is
    package Pd renames Math_Prime_Util.Big.Predicates;
    package Pr renames Math_Prime_Util.Big.Primality;
    package Fc renames Math_Prime_Util.Big.Family_Counts;
+   package Ba renames Math_Prime_Util.Big.Arith;
+   package Mi renames Math_Prime_Util.Int;
    --  Data rows of bigint_family_nth.tsv (the file holds 73 rows and eight
    --  comment lines). A row whose value needs a count above U64 that no
    --  stated algorithm reaches within its bound is skipped and named; the
@@ -325,6 +329,72 @@ package body Compat_Big_Family_Nth is
         ("timing past native seconds="
          & Duration'Image (Seconds_Since (Start)));
    end Past_Native;
+   --  Justification: an exact count of the K-powerful integers in 1 .. X
+   --  for X below 2**65 that shares no code with Nth_Powerful (the count of
+   --  Big.Family_Counts walks every integer above U64). Each K-powerful
+   --  integer is a**K * M for one M, the product of B (J)**J over the J of
+   --  K + 1 .. 2K - 1, each B (J) squarefree and the B (J) prime in pairs.
+   --  The count is the sum over these M of the floor K-th root of X / M,
+   --  taken with native roots; only M of one needs a Big root.
+   function Powerful_Through (X : BI.Big_Integer; K : Positive)
+      return BI.Big_Integer
+     with Pre => X >= 1 and then X < BI.To_Big_Integer (2) ** 65
+                 and then K >= 2;
+   function Powerful_Through (X : BI.Big_Integer; K : Positive)
+      return BI.Big_Integer
+   is
+      use type Math_Prime_Util.U128;
+      subtype U128 is Math_Prime_Util.U128;
+      Xn : constant U128 := To_U128 (X);
+      Limit : constant Positive :=
+        Positive (BI.To_Integer (Ba.Rootint (X, BI.To_Big_Integer (K + 1))));
+      type Flags is array (1 .. Limit) of Boolean with Pack;
+      --  Free (B) is true for the squarefree B in 1 .. Limit.
+      Free : Flags := [others => True];
+      Sum : U128 := 0;
+      function Coprime (A, B : U128) return Boolean;
+      function Coprime (A, B : U128) return Boolean is
+         P : U128 := A;
+         Q : U128 := B;
+         R : U128;
+      begin
+         while Q /= 0 loop
+            R := P mod Q;
+            P := Q;
+            Q := R;
+         end loop;
+         return P = 1;
+      end Coprime;
+      procedure Walk (M : U128; J : Natural);
+      procedure Walk (M : U128; J : Natural) is
+         Bound : constant U128 := Xn / M;
+         B : U128 := 1;
+      begin
+         if J = K then
+            Sum := Sum
+              + (if M = 1
+                 then To_U128 (Ba.Rootint (X, BI.To_Big_Integer (K)))
+                 else U128 (Mi.Rootint (Math_Prime_Util.U64 (Bound),
+                                        Math_Prime_Util.U64 (K))));
+            return;
+         end if;
+         while B ** J <= Bound loop
+            if Free (Positive (B)) and then Coprime (B, M) then
+               Walk (M * B ** J, J - 1);
+            end if;
+            B := B + 1;
+         end loop;
+      end Walk;
+   begin
+      for P in 2 .. Limit loop
+         exit when P > Limit / P;
+         for Q in 1 .. Limit / (P * P) loop
+            Free (Q * P * P) := False;
+         end loop;
+      end loop;
+      Walk (1, 2 * K - 1);
+      return To_Big (Sum);
+   end Powerful_Through;
    --  Justification: verify the requested large powerful indexes by an
    --  independent exact count on each side of the returned value.
    procedure Powerful_Past_Native (T : in out Test_Case'Class);
@@ -341,17 +411,21 @@ package body Compat_Big_Family_Nth is
          declare
             Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
             R : constant Optional_Big := Fn.Nth_Powerful (Item.N, Item.K);
+            Kn : constant Positive := Positive (BI.To_Integer (Item.K));
+            Nth_Seconds : constant Duration := Seconds_Since (Row_Start);
          begin
             Assert (R.Defined, "large powerful index is defined");
             Assert (Pd.Is_Powerful (R.Value, Item.K),
                     "large powerful result has the requested exponents");
-            Assert (Fc.Powerful_Count (Item.K, 1, R.Value) = Item.N,
+            Assert (Powerful_Through (R.Value, Kn) = Item.N,
                     "count reaches the requested index");
-            Assert (Fc.Powerful_Count (Item.K, 1, R.Value - 1) = Item.N - 1,
+            Assert (Powerful_Through (R.Value - 1, Kn) = Item.N - 1,
                     "count below the result is one less");
             Ada.Text_IO.Put_Line
               ("timing powerful past native " & Image (Item.N) & " K="
-               & Image (Item.K) & " seconds="
+               & Image (Item.K) & " value=" & Image (R.Value)
+               & " nth seconds="
+               & Duration'Image (Nth_Seconds) & " seconds="
                & Duration'Image (Seconds_Since (Row_Start)));
          end;
       end loop;
