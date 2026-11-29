@@ -1,150 +1,161 @@
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Factor;
-with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Primality;
-package body Math_Prime_Util.Big.Iter with SPARK_Mode => Off is
+package body Math_Prime_Util.Big.Iter is
    package Ar renames Math_Prime_Util.Big.Arith;
    package Fa renames Math_Prime_Util.Big.Factor;
-   package Pd renames Math_Prime_Util.Big.Predicates;
    package Pr renames Math_Prime_Util.Big.Primality;
    subtype Big is BI.Big_Integer;
-   function Active_Context return Loop_Context is
-     (Active => True, Stop => False);
-   function Larger (A, B : Big) return Big is (if A < B then B else A);
    procedure Lastfor (Context : in out Loop_Context) is
    begin
       if not Context.Active then
-         raise Constraint_Error with "lastfor called outside a loop";
+         raise Constraint_Error with "Lastfor outside an active loop";
       end if;
       Context.Stop := True;
    end Lastfor;
-   --  Visit each N of [Low, High] for which Test holds, in order, until a
-   --  callback asks to stop. The test and the visit see the same N.
-   procedure Scan
+   --  Visit each integer N of [Low, High] for which Want is true.
+   procedure Walk
      (Low, High : Big;
-      Test : not null access function (N : Big) return Boolean;
+      Want : not null access function (N : Big) return Boolean;
       Visit : not null access procedure
-        (Value : Big; Context : in out Loop_Context));
-   procedure Scan
+        (N : Big; Context : in out Loop_Context));
+   procedure Walk
      (Low, High : Big;
-      Test : not null access function (N : Big) return Boolean;
+      Want : not null access function (N : Big) return Boolean;
       Visit : not null access procedure
-        (Value : Big; Context : in out Loop_Context))
+        (N : Big; Context : in out Loop_Context))
    is
+      Context : Loop_Context := (Active => True, Stop => False);
       N : Big := Low;
-      Context : Loop_Context := Active_Context;
    begin
       while N <= High loop
-         if Test (N) then
+         if Want (N) then
             Visit (N, Context);
             exit when Context.Stop;
          end if;
          N := N + 1;
       end loop;
-   end Scan;
-   procedure Forprimes
-     (Low, High : BI.Big_Integer;
+   end Walk;
+   function Any (N : Big) return Boolean is (N >= 0);
+   function Is_Squarefree (N : Big) return Boolean is
+     (Fa.Is_Square_Free (N));
+   --  PP.pm _foralmostprimes: K of zero or above log2 (High) visits none,
+   --  and the lower bound is raised to 2 ** K.
+   procedure Almost
+     (K, Low, High : Big;
       Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context))
+        (Value : Big; Context : in out Loop_Context));
+   procedure Almost
+     (K, Low, High : Big;
+      Process : not null access procedure
+        (Value : Big; Context : in out Loop_Context))
    is
-      P : Big := (if Low <= 2 then BI.To_Big_Integer (2)
-                  else Pr.Next_Prime (Low - 1));
-      Context : Loop_Context := Active_Context;
+      Count : Natural;
+      Start : Big;
+      Context : Loop_Context := (Active => True, Stop => False);
+      function Has_K (N : Big) return Boolean is
+        (Fa.Prime_Bigomega (N) = Count);
+      procedure Visit (N : Big; C : in out Loop_Context);
+      procedure Visit (N : Big; C : in out Loop_Context) is
+      begin
+         Process (N, C);
+      end Visit;
    begin
-      while P <= High loop
-         Process (P, Context);
-         exit when Context.Stop;
-         P := Pr.Next_Prime (P);
-      end loop;
-   end Forprimes;
-   procedure Forprimes
-     (High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
-   begin
-      Forprimes (BI.To_Big_Integer (2), High, Process);
-   end Forprimes;
-   --  PP.pm _forcomp_sub: the composites are the gaps between the primes
-   --  met on the way up, so only one next_prime call per prime is needed.
-   procedure Forcomposites
-     (Low, High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context))
-   is
-      Beg : Big := Larger (Low, BI.To_Big_Integer (4));
-      P : Big := Pr.Next_Prime (Beg - 1);
-      Context : Loop_Context := Active_Context;
-   begin
-      while Beg <= High loop
-         while Beg < P and then Beg <= High loop
-            Process (Beg, Context);
-            exit when Context.Stop;
-            Beg := Beg + 1;
-         end loop;
-         exit when Context.Stop;
-         Beg := Beg + 1;
-         P := Pr.Next_Prime (P);
-      end loop;
-   end Forcomposites;
-   procedure Forcomposites
-     (High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
-   begin
-      Forcomposites (BI.To_Big_Integer (4), High, Process);
-   end Forcomposites;
-   procedure Forsemiprimes
-     (Low, High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context))
-   is
-      function Test (N : Big) return Boolean is (Pd.Is_Semiprime (N));
-   begin
-      Scan (Larger (Low, BI.To_Big_Integer (4)), High, Test'Access, Process);
-   end Forsemiprimes;
-   procedure Forsemiprimes
-     (High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
-   begin
-      Forsemiprimes (BI.To_Big_Integer (4), High, Process);
-   end Forsemiprimes;
-   procedure Foralmostprimes
-     (K : Natural; Low, High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context))
-   is
-      Index : constant Big := BI.To_Big_Integer (K);
-      function Test (N : Big) return Boolean is
-        (Pd.Is_Almost_Prime (Index, N));
-   begin
-      if K = 0 or else High < 1 or else K > Ar.Logint (High, 2) then
+      if K = 0 or else High < 1
+        or else K > BI.To_Big_Integer (Ar.Logint (High, 2))
+      then
          return;
       end if;
-      Scan (Larger (Low, 2 ** K), High, Test'Access, Process);
+      Count := Natural (BI.To_Integer (K));
+      Start := (if Low > 2 ** Count then Low else 2 ** Count);
+      if K = 1 then
+         --  Primes: step with Next_Prime instead of testing every integer.
+         declare
+            P : Big := Pr.Next_Prime (Start - 1);
+         begin
+            while P <= High loop
+               Process (P, Context);
+               exit when Context.Stop;
+               P := Pr.Next_Prime (P);
+            end loop;
+         end;
+      else
+         Walk (Start, High, Has_K'Access, Visit'Access);
+      end if;
+   end Almost;
+   procedure Forsemiprimes
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Almost (2, Low, High, Process);
+   end Forsemiprimes;
+   procedure Forsemiprimes
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Almost (2, 4, High, Process);
+   end Forsemiprimes;
+   procedure Foralmostprimes
+     (K, Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Almost (K, Low, High, Process);
    end Foralmostprimes;
    procedure Foralmostprimes
-     (K : Natural; High : BI.Big_Integer;
+     (K, High : BI.Big_Integer;
       Process : not null access procedure
         (Value : BI.Big_Integer; Context : in out Loop_Context)) is
    begin
-      Foralmostprimes (K, BI.To_Big_Integer (1), High, Process);
+      Almost (K, 1, High, Process);
    end Foralmostprimes;
+   --  Shared walk for the two loops that pass the factor list.
+   procedure Factored_Walk
+     (Low, High : Big; Squarefree_Only : Boolean;
+      Process : not null access procedure
+        (Value : Big; Factors : Int_Vector;
+         Context : in out Loop_Context));
+   procedure Factored_Walk
+     (Low, High : Big; Squarefree_Only : Boolean;
+      Process : not null access procedure
+        (Value : Big; Factors : Int_Vector;
+         Context : in out Loop_Context))
+   is
+      procedure Visit (N : Big; C : in out Loop_Context);
+      procedure Visit (N : Big; C : in out Loop_Context) is
+      begin
+         Process (N, Fa.Factor (N), C);
+      end Visit;
+   begin
+      Walk ((if Low > 1 then Low else 1), High,
+            (if Squarefree_Only then Is_Squarefree'Access else Any'Access),
+            Visit'Access);
+   end Factored_Walk;
+   procedure Forfactored
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Factors : Int_Vector;
+         Context : in out Loop_Context)) is
+   begin
+      Factored_Walk (Low, High, False, Process);
+   end Forfactored;
+   procedure Forfactored
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Factors : Int_Vector;
+         Context : in out Loop_Context)) is
+   begin
+      Factored_Walk (1, High, False, Process);
+   end Forfactored;
    procedure Forsquarefree
      (Low, High : BI.Big_Integer;
       Process : not null access procedure
         (Value : BI.Big_Integer; Factors : Int_Vector;
-         Context : in out Loop_Context))
-   is
-      function Test (N : Big) return Boolean is (Pd.Is_Powerfree (N));
-      procedure Visit (Value : Big; Context : in out Loop_Context);
-      procedure Visit (Value : Big; Context : in out Loop_Context) is
-      begin
-         Process (Value, Fa.Factor (Value), Context);
-      end Visit;
+         Context : in out Loop_Context)) is
    begin
-      Scan (Larger (Low, BI.To_Big_Integer (1)), High, Test'Access,
-            Visit'Access);
+      Factored_Walk (Low, High, True, Process);
    end Forsquarefree;
    procedure Forsquarefree
      (High : BI.Big_Integer;
@@ -152,66 +163,163 @@ package body Math_Prime_Util.Big.Iter with SPARK_Mode => Off is
         (Value : BI.Big_Integer; Factors : Int_Vector;
          Context : in out Loop_Context)) is
    begin
-      Forsquarefree (BI.To_Big_Integer (1), High, Process);
+      Factored_Walk (1, High, True, Process);
    end Forsquarefree;
    procedure Forsquarefreeint
      (Low, High : BI.Big_Integer;
       Process : not null access procedure
-        (Value : BI.Big_Integer; Context : in out Loop_Context))
-   is
-      function Test (N : Big) return Boolean is (Pd.Is_Powerfree (N));
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
    begin
-      Scan (Larger (Low, BI.To_Big_Integer (1)), High, Test'Access, Process);
+      Walk ((if Low > 1 then Low else 1), High, Is_Squarefree'Access, Process);
    end Forsquarefreeint;
    procedure Forsquarefreeint
      (High : BI.Big_Integer;
       Process : not null access procedure
         (Value : BI.Big_Integer; Context : in out Loop_Context)) is
    begin
-      Forsquarefreeint (BI.To_Big_Integer (1), High, Process);
+      Walk (1, High, Is_Squarefree'Access, Process);
    end Forsquarefreeint;
-   procedure Forfactored
-     (Low, High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Factors : Int_Vector;
-         Context : in out Loop_Context))
-   is
-      function Test (N : Big) return Boolean is (N >= 1);
-      procedure Visit (Value : Big; Context : in out Loop_Context);
-      procedure Visit (Value : Big; Context : in out Loop_Context) is
-      begin
-         Process (Value, Fa.Factor (Value), Context);
-      end Visit;
-   begin
-      Scan (Larger (Low, BI.To_Big_Integer (1)), High, Test'Access,
-            Visit'Access);
-   end Forfactored;
-   procedure Forfactored
-     (High : BI.Big_Integer;
-      Process : not null access procedure
-        (Value : BI.Big_Integer; Factors : Int_Vector;
-         Context : in out Loop_Context)) is
-   begin
-      Forfactored (BI.To_Big_Integer (1), High, Process);
-   end Forfactored;
    procedure Fordivisors
      (N : BI.Big_Integer;
       Process : not null access procedure
         (Value : BI.Big_Integer; Context : in out Loop_Context))
    is
-      Divisors : constant Int_Vector := Fa.Divisors (N);
-      Context : Loop_Context := Active_Context;
+      List : constant Int_Vector := Fa.Divisors (N);
+      Context : Loop_Context := (Active => True, Stop => False);
    begin
-      for D of Divisors loop
-         Process (D, Context);
+      for I in List.First_Index .. List.Last_Index loop
+         Process (List.Element (I), Context);
          exit when Context.Stop;
       end loop;
    end Fordivisors;
+   --  PP.pm: forprimes. Walk with Next_Prime; no sieve, no cutoff.
+   procedure Forprimes
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+   is
+      Context : Loop_Context := (Active => True, Stop => False);
+      P : Big;
+   begin
+      if Low > High or else High < 2 then
+         return;
+      end if;
+      P := (if Low <= 2 then BI.To_Big_Integer (2)
+            else Pr.Next_Prime (Low - 1));
+      while P <= High loop
+         Process (P, Context);
+         exit when Context.Stop or else P = High;
+         P := Pr.Next_Prime (P);
+      end loop;
+   end Forprimes;
+   procedure Forprimes
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Forprimes (2, High, Process);
+   end Forprimes;
+   --  PP.pm: forcomposites, _forcomp_sub. The composites are the gaps
+   --  between the primes met on the way up: one Next_Prime call for each
+   --  prime of the range. Step is one for all composites, two for the odd
+   --  composites (First is odd then, and so is every prime above two).
+   procedure Gaps
+     (First, High, Step : Big;
+      Process : not null access procedure
+        (Value : Big; Context : in out Loop_Context));
+   procedure Gaps
+     (First, High, Step : Big;
+      Process : not null access procedure
+        (Value : Big; Context : in out Loop_Context))
+   is
+      Context : Loop_Context := (Active => True, Stop => False);
+      C : Big := First;
+      P : Big;
+   begin
+      if First > High then
+         return;
+      end if;
+      P := Pr.Next_Prime (First - 1);
+      while C <= High loop
+         if C < P then
+            Process (C, Context);
+            exit when Context.Stop;
+         else
+            exit when C = High;
+            P := Pr.Next_Prime (P);
+         end if;
+         C := C + Step;
+      end loop;
+   end Gaps;
+   procedure Forcomposites
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Gaps ((if Low > 4 then Low else 4), High, 1, Process);
+   end Forcomposites;
+   procedure Forcomposites
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Gaps (4, High, 1, Process);
+   end Forcomposites;
+   procedure Foroddcomposites
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+   is
+      First : Big := (if Low > 9 then Low else 9);
+   begin
+      if First mod 2 = 0 then
+         First := First + 1;
+      end if;
+      Gaps (First, High, 2, Process);
+   end Foroddcomposites;
+   procedure Foroddcomposites
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context)) is
+   begin
+      Gaps (9, High, 2, Process);
+   end Foroddcomposites;
+   --  PrimeIterator.pm: the smallest prime of Start or more.
+   function First_Prime (Start : Big) return Big is
+     (if Start <= 2 then BI.To_Big_Integer (2) else Pr.Next_Prime (Start - 1));
    function Prime_Iterator (Start : BI.Big_Integer := 2) return Prime_Cursor is
-     (Bound => (if Start <= 2 then BI.To_Big_Integer (1) else Start - 1));
+     (Pending => First_Prime (Start));
    procedure Next (Cursor : in out Prime_Cursor; Value : out BI.Big_Integer) is
    begin
-      Value := Pr.Next_Prime (Cursor.Bound);
-      Cursor.Bound := Value;
+      Value := Cursor.Pending;
+      Cursor.Pending := Pr.Next_Prime (Cursor.Pending);
    end Next;
+   function Prime_Iterator_Object
+     (Start : BI.Big_Integer := 2) return Prime_Object is
+     (Current => First_Prime (Start));
+   function Value (Cursor : Prime_Object) return BI.Big_Integer is
+     (Cursor.Current);
+   function Peek (Cursor : Prime_Object) return BI.Big_Integer is
+     (Pr.Next_Prime (Cursor.Current));
+   procedure Next (Cursor : in out Prime_Object) is
+   begin
+      Cursor.Current := Peek (Cursor);
+   end Next;
+   procedure Prev (Cursor : in out Prime_Object) is
+   begin
+      if Cursor.Current > 2 then
+         Cursor.Current := Pr.Prev_Prime (Cursor.Current).Value;
+      end if;
+   end Prev;
+   procedure Rewind (Cursor : in out Prime_Object; Start : BI.Big_Integer := 2)
+   is
+   begin
+      Cursor.Current := First_Prime (Start);
+   end Rewind;
+   procedure Iterate
+     (Cursor : in out Prime_Object; Result : out BI.Big_Integer) is
+   begin
+      Result := Cursor.Current;
+      Next (Cursor);
+   end Iterate;
 end Math_Prime_Util.Big.Iter;
