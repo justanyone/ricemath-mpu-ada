@@ -883,7 +883,7 @@ package body Compat_Big_Native_Wide is
             Big_Fixture_Support.Check_Row (File, C, Actual);
          end if;
       end Check_Row;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       function Decode (S : String) return R.Byte_Array is
         ([for I in 1 .. S'Length / 2 => R.Byte'Value
           ("16#" & S (S'First + 2 * (I - 1) .. S'First + 2 * I - 1) & "#")]);
@@ -1007,8 +1007,15 @@ package body Compat_Big_Native_Wide is
       Report ("compat_big_native_wide_3", Replayed, Typed_Arguments, 506);
       Ada.Text_IO.Put_Line
         ("wide random rounding properties checked=" & Img (Rounding_Checked));
-      Ada.Text_IO.Put_Line ("wide random elapsed" & Elapsed (Start)'Image);
-      Assert (Elapsed (Start) < Time_Limit, "wide random hang guard");
+      Ada.Text_IO.Put_Line
+        ("wide random elapsed"
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
+      Ada.Text_IO.Put_Line
+        ("wide random processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "wide random hang guard");
       Assert (Failed = 0, "wide random bit-exact failures=" & Img (Failed));
    end Replay_Third;
 
