@@ -9,7 +9,6 @@ import time
 
 import pytest
 
-
 bdd = pytest.importorskip("pytest_bdd", reason="BDD checks require pytest-bdd")
 foundation = importlib.import_module("test_bdd_big_foundation")
 bdd.scenarios("features/big_family_nth.feature")
