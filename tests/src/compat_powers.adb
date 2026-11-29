@@ -75,6 +75,7 @@ package body Compat_Powers is
          AUnit.Assertions.Assert (T.Name /= null, "named test case");
          --  families.tsv class: unsigned API inputs outside U64 (including
          --  negative primality inputs) cannot be passed to the native API.
+         --  Wide rows are replayed by compat_big_native_wide_2.
          --  Perfect-power predicates/neighbors instead use Power_Domain.
          if F in Is_Perfect_Power | Next_Perfect_Power | Prev_Perfect_Power
          then

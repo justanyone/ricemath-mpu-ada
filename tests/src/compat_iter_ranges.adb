@@ -80,7 +80,7 @@ package body Compat_Iter_Ranges is
               and then Fits;
          end if;
          --  iter.tsv lines 94, 96, 108-109, 132, 164-165, 167-168,
-         --  212-213 exceed U64 and belong to the bigint tier.
+         --  212-213 exceed U64; replayed by compat_big_native_wide_2.
          --  Lines 214-215 are negative/text errors excluded by Ada's type.
          if Fits and then not C.Error then
             if Func = "fordivisors" then
