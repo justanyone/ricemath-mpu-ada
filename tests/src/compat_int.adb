@@ -422,8 +422,9 @@ package body Compat_Int is
                   Expected.Verbose_Value :=
                     To_Unbounded_String (To_String (Row.Result));
                   Expected.Verbose :=
-                    (if To_String (Row.Result)'Length > 9 then Natural'Last
-                     else Natural'Value (To_String (Row.Result)));
+                    (if To_String (Row.Result)'Length > 10 then Natural'Last
+                     else Natural'Min
+                       (Natural'Last, Natural'Value (To_String (Row.Result))));
                else
                   Expected.Assume_RH := Row.Result = "1";
                end if;
