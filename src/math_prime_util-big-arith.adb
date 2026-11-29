@@ -172,17 +172,20 @@ package body Math_Prime_Util.Big.Arith is
          return X;
       end;
    end Rootint;
-   --  PP.pm: _logint; squaring the base halves the recursion depth.
+   --  PP.pm: _logint; estimate from bit lengths and compare bounded powers.
    function Logint (N, B : BI.Big_Integer) return Natural is
+      Estimate : Natural := 0;
+      Power : BI.Big_Integer := B;
    begin
       if N < B then
          return 0;
       end if;
-      declare
-         E : constant Natural := 2 * Logint (N, B * B);
-      begin
-         return (if N / B ** E >= B then E + 1 else E);
-      end;
+      while Power <= N / B loop
+         Power := Power * B;
+         Estimate := Estimate + 1;
+      end loop;
+      --  Power is the first power above N, so its predecessor is the answer.
+      return Estimate;
    end Logint;
    --  PP.pm: is_power with no exponent; test each exponent from the top.
    function Is_Power_Exp (N : BI.Big_Integer) return Natural is
