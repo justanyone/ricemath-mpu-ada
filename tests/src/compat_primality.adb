@@ -372,10 +372,71 @@ package body Compat_Primality is
       Assert (not Proving.Verify_Prime (Bls ("101", "101",
               "Q[1" & LF & "----")), "malformed field");
    end Test_Certificates;
+   type Base_Kind is (Fermat, Euler, Strong);
+   --  Run one of the three base-taking tests; -1 stands for a failed
+   --  precondition, 0 and 1 for the Boolean result.
+   function Run_Base_Test (K : Base_Kind; N, A : U64) return Integer is
+      Value : Boolean;
+   begin
+      case K is
+         when Fermat => Value := Is_Pseudoprime (N, A);
+         when Euler => Value := Is_Euler_Pseudoprime (N, A);
+         when Strong => Value := Is_Strong_Pseudoprime (N, A);
+      end case;
+      return Boolean'Pos (Value);
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         return -1;
+   end Run_Base_Test;
+   procedure Test_Small_N_Base (T : in out Test_Case'Class);
+   procedure Test_Small_N_Base (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      use AUnit.Assertions;
+   begin
+      --  Criterion 1: N < 3 accepts any base; only N = 2 is a pseudoprime,
+      --  which agrees with Is_Prime on this range.
+      for K in Base_Kind loop
+         for N in U64 range 0 .. 2 loop
+            for A in U64 range 0 .. 1 loop
+               Assert (Run_Base_Test (K, N, A)
+                       = Boolean'Pos (Is_Prime (N) = 2),
+                       K'Image & " small N" & N'Image & " base" & A'Image);
+            end loop;
+         end loop;
+      end loop;
+      --  Criterion 2: an even N gives False for the euler and strong
+      --  forms before the base is read; 4 and 6 are composite.
+      Assert (Is_Prime (4) = 0 and then Is_Prime (6) = 0,
+              "even test inputs are composite");
+      for K in Euler .. Strong loop
+         for N in U64'(4) .. 6 loop
+            for A in U64 range 0 .. 1 loop
+               if N mod 2 = 0 then
+                  Assert (Run_Base_Test (K, N, A) = 0,
+                          K'Image & " even N" & N'Image & " base" & A'Image);
+               end if;
+            end loop;
+         end loop;
+      end loop;
+      --  Criterion 3: for other N a base below 2 fails the precondition.
+      for K in Base_Kind loop
+         Assert (Run_Base_Test (K, 9, 1) = -1,
+                 K'Image & " N 9 base 1 must fail the precondition");
+         Assert (Run_Base_Test (K, 9, 0) = -1,
+                 K'Image & " N 9 base 0 must fail the precondition");
+         Assert (Run_Base_Test (K, 3, 1) = -1,
+                 K'Image & " N 3 base 1 must fail the precondition");
+      end loop;
+      --  The Fermat form checks the base for every N >= 3, even or odd.
+      Assert (Run_Base_Test (Fermat, 4, 1) = -1,
+              "Fermat N 4 base 1 must fail the precondition");
+   end Test_Small_N_Base;
    overriding procedure Register_Tests (T : in out Primality_Case) is
    begin
       Registration.Register_Routine
         (T, Test_Certificates'Access, "native certificates and BLS5");
+      Registration.Register_Routine
+        (T, Test_Small_N_Base'Access, "pseudoprime base small n");
       Registration.Register_Routine
         (T, Test_Proving'Access, "AKS and native proving fixtures");
       Registration.Register_Routine
