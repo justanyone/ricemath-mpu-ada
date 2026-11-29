@@ -25,3 +25,4 @@ The independent runner remains active. Its complete in-memory capture will be su
 Prepared the final accounting approach: whole-file totals where existing counters justify them, explicitly labeled subsets elsewhere, and no arithmetic across overlapping native suites. The reduced-output replay is still running.
 Retained historical performance misses and equivalent mutation survivors as measured; no performance or source changes are in scope. Continued waiting for the one counter-preserving runner repeat.
 Reviewed the gate-step wording and kept all twelve executed steps plus the green verdict explicit. The independent replay remains pending; the successful full gate verdict is already recorded.
+The counter-preserving replay is still active and has not returned a verdict. All required document sections exist; final work remains the complete observed counters, per-file accounting labels, and final checks.

@@ -262,7 +262,188 @@ Fixture owners (literal `Load ("stem")` or fixture filename references; register
 | `sieve.tsv` | `compat_big_native_wide`, `compat_sieve` |
 | `vec.tsv` | `compat_vec` |
 
-Replay counters from the gate will be inserted here.
+Independent replay command (fresh run after the green gate; output filtered in memory, never read from a logfile):
+
+```sh
+cd tests && nice -n 10 ./bin/test_runner
+```
+
+Output (all replay counter lines, row summaries and AUnit verdict; non-counter progress lines omitted):
+
+```text
+replay compat_ranges replayed=2506 skipped=9
+replay compat_range_helpers replayed=31 skipped=0
+replay big-foundation replayed=2 skipped=1
+replay big-foundation-empty replayed=0 skipped=0
+replay big-foundation-invalid replayed=1 skipped=1
+replay big-foundation-invalid replayed=4 skipped=0
+replay big-foundation-invalid replayed=2147483647 skipped=1
+replay big-modular replayed=130 skipped=0
+replay big-euclidean replayed=105 skipped=0
+replay big-symbols replayed=94 skipped=0
+replay big-arith replayed=329 skipped=0
+replay big-arith-all replayed=769 skipped=0
+replay compat_big_primality replayed=2545 skipped=5
+replay compat_big_factor replayed=1132 skipped=0
+replay compat_big_iter replayed=43 skipped=0
+replay compat_big_functions replayed=197 skipped=0
+replay compat_big_predicates replayed=2679 skipped=0
+replay compat_big_goldbach replayed=78 skipped=0
+replay compat_big_sets replayed=1530 skipped=52
+replay compat_big_counts replayed=227 skipped=0
+replay compat_big_family_counts replayed=139 skipped=0
+replay compat_big_family_nth replayed=70 skipped=0
+replay compat_big_family_bounds replayed=659 skipped=59
+replay compat_big_rational replayed=44 skipped=0
+replay compat_big_families replayed=30 skipped=0
+replay compat_big_combinat replayed=221 skipped=0
+replay compat_big_digits replayed=885 skipped=92
+replay compat_big_sequences replayed=275 skipped=0
+rows foundation bigint_modular=589 bigint_modhelpers=18
+rows wide Big.Arith=3568 Big.Modular=2667 excluded_u64=371
+rows roots bigint_modular=556 bigint_modhelpers=30 wide_modular=22 excluded_u64=1100
+rows composite40 sqrtmod=36 rootmod=46 skipped=0
+rows groups bigint_modular=422 bigint_modhelpers=3 wide_modular=7
+rows wide modular.tsv total=1290 replayed=1290 skipped=0
+rows composite40 znlog=0 znorder=16 skipped=0
+rows composite20 znlog=9 znorder=64 skipped=0
+replay compat_big_modular replayed=7882 skipped=38
+replay compat_big_native_wide replayed=558 skipped=2
+replay compat_big_random replayed=66 skipped=1
+skip classes Bignum_Limit=0
+replay compat_big_proving replayed=273 skipped=0
+replay compat_random replayed=737 skipped=798
+replay compat_top_lucky replayed=10 skipped=0
+replay compat_iter replayed=50 skipped=22
+replay compat_config replayed=23 skipped=0
+replay compat_config_memfree config_assertions_ignored replayed=23 skipped=0
+replay compat_arith euler_phi replayed=24 skipped=0
+replay compat_arith moebius replayed=23 skipped=0
+replay compat_arith replayed=189 skipped=68
+replay compat_modular replayed=5155 skipped=550
+replay compat_combinat replayed=401 skipped=2
+replay compat_sieve replayed=2095 skipped=22
+replay compat_digits replayed=571 skipped=95
+replay compat_rational replayed=24 skipped=2
+replay compat_modular replayed=5155 skipped=550
+replay compat_real replayed=255 skipped=17
+replay compat_factor replayed=445 skipped=3
+replay compat_random replayed=737 skipped=798
+replay compat_factor_classes replayed=2265 skipped=9
+replay compat_arith euler_phi replayed=24 skipped=0
+replay compat_arith moebius replayed=23 skipped=0
+replay compat_arith replayed=189 skipped=68
+replay Compat_Powers replayed=5258 skipped=18
+replay Compat_Proving replayed=14 skipped=130
+replay bigint_primality replayed= 198 skipped= 186
+replay factor replayed= 33 skipped= 19
+replay pisano_period replayed= 194 skipped= 0
+replay compat_none_shapes replayed=1237 skipped=76
+Total Tests Run:   649
+Successful Tests:  649
+Failed Assertions: 0
+Unexpected Errors: 0
+exit 0
+```
+
+Named runtime skip reasons (line numbers normalized; count is printed occurrences, not unique fixture rows):
+
+```text
+34 x named skip bigint_modular.tsv:<row> binomialmod finding 8 of docs/upstream-findings.md: Math::BigInt bnok fails in PP.pm; the exact binomial modulo m is asserted
+1 x skip Approx_Differs real.tsv:<row> nth_prime_approx got 870566678483616000000 oracle 870566678483615000000
+1 x skip Approx_Differs real.tsv:<row> prime_count_approx got 2220819602556027016 oracle 2220819602556027015
+45 x skip bigint_digits.tsv:<row> todigits: length above the Digit_Operations.Bigints contract limit 128
+45 x skip bigint_digits.tsv:<row> todigitstring: length above the Digit_Operations.Bigints contract limit 128
+2 x skip bigint_digits.tsv:<row> toint: toint with a decimal exponent of 39 or more, which Digit_Operations.Bigints.Toint does not accept
+2 x skip bigint_family_bounds.tsv:<row> lucky_count_approx xs-nth_lucky-of-lucky_numbers.c-below-2**64
+2 x skip bigint_family_bounds.tsv:<row> lucky_count_lower xs-nth_lucky-of-lucky_numbers.c-below-2**64
+1 x skip bigint_family_bounds.tsv:<row> nth_perfect_power_approx xs-calls-perfect_powers.c-up-to-the-native-index
+1 x skip bigint_family_bounds.tsv:<row> nth_perfect_power_lower xs-calls-perfect_powers.c-up-to-the-native-index
+1 x skip bigint_family_bounds.tsv:<row> nth_perfect_power_upper xs-calls-perfect_powers.c-up-to-the-native-index
+3 x skip bigint_family_bounds.tsv:<row> nth_twin_prime_approx xs-ei-of-real.c-not-pure-perl
+15 x skip bigint_family_bounds.tsv:<row> prime_power_count_approx xs-prime_count-of-u64-roots-is-c-not-pure-perl
+15 x skip bigint_family_bounds.tsv:<row> prime_power_count_lower xs-prime_count-of-u64-roots-is-c-not-pure-perl
+12 x skip bigint_family_bounds.tsv:<row> prime_power_count_upper xs-prime_count-of-u64-roots-is-c-not-pure-perl
+7 x skip bigint_family_bounds.tsv:<row> twin_prime_count_approx xs-ei-of-real.c-not-pure-perl
+2 x skip bigint_modular.tsv:<row> allsqrtmod finding 19 of docs/upstream-findings.md: PP.pm overflow gives a wrong oracle root; the correct value is asserted
+2 x skip bigint_modular.tsv:<row> rootmod finding 19 of docs/upstream-findings.md: PP.pm overflow gives a wrong oracle root; the correct value is asserted
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1094033372628072863367169 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1094033372628072863367171 is at least 2**64
+4 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1117456533946135408918133 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1118915063334783464456260376518773316753859543041 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1118915063334783464456260376518773316753859543043 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 11387970034628277124243382940342691078134725451816339293720158326836031481940789502826499032825724929 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 11387970034628277124243382940342691078134725451816339293720158326836031481940789502826499032825724931 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1147678473675931507423 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1147678473675931507425 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1178824299489515577613007 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 11915184168626287094230605881963674747749013444576355512047755436911555215956767686355036928379497497488292226756120113718610259265156847297570876170436609 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 11915184168626287094230605881963674747749013444576355512047755436911555215956767686355036928379497497488292226756120113718610259265156847297570876170436611 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1327524358056047527670971759665644527204056740762740521435137 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 1327524358056047527670971759665644527204056740762740521435139 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 159311055900682916646222893 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 159311055900682916646222895 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 169689802478758651711 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 169689802478758651713 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 170141183460469231731687303715884105727 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 170141183460469231731687303715884105729 is at least 2**64
+5 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 18446744073709551629 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 18446744073709551631 is at least 2**64
+5 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 206331016729305354883 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 2126417457160109844271062757949474268564215280865831800923879397201216597268280829635909708033005289183716328707213754369 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 2126417457160109844271062757949474268564215280865831800923879397201216597268280829635909708033005289183716328707213754371 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 21380897465847883753 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 21380897465847883755 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 24971170458154078997 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 26535006032166934963 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 282844543932854202905312686346751087349 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 282844543932854202905312686346751087351 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 2943047254954439573089 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 2943047254954439573091 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 3058901912529524160467 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 3058901912529524160469 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 307240356553577383815956208353963103179 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 307240356553577383815956208353963103181 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 335214948858333319169644354328716115969 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 335214948858333319169644354328716115971 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 34986919591692730369 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 34986919591692730371 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 41673264439620994722558902273 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 41673264439620994722558902275 is at least 2**64
+5 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 42841712290260385741 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 43294562512945083586394312447 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 43294562512945083586394312449 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 4346420315774840250138779131322167 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 4346420315774840250138779131322169 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 54996663526242602233 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 54996663526242602235 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 63663963320135025660667947780414649026293393384465376126427120113712679036142678017854292437487374344398990946901337487221616505406628201420643763611127437061232591290411908814115070428793075088228353 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 63663963320135025660667947780414649026293393384465376126427120113712679036142678017854292437487374344398990946901337487221616505406628201420643763611127437061232591290411908814115070428793075088228355 is at least 2**64
+5 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 72856301509304581721 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 77736556957494052546598272094434479488025267355099241783333496852830415224833 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 77736556957494052546598272094434479488025267355099241783333496852830415224835 is at least 2**64
+3 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 837999015497891066937041 is at least 2**64
+1 x skip bigint_proving.tsv:<row> MPUADA-BIG-PROVING-AND-RANDOM: integer 837999015497891066937043 is at least 2**64
+1 x skip bigint_random.tsv:<row> random_safe_prime MPU075_PP_SAFE_INTERNAL (finding of docs/upstream-findings.md: MPU croaks, form checked)
+6 x skip bigint_sets.tsv:<row> setcontains: oracle takes its set arguments as sorted and unique
+27 x skip bigint_sets.tsv:<row> setinsert: oracle takes its set arguments as sorted and unique
+19 x skip bigint_sets.tsv:<row> setinvert: oracle takes its set arguments as sorted and unique
+1 x skip classes Bignum_Limit=0
+1 x skip combinat.tsv:<row> integer_complexity n = 0 only frees the C cache; Ada has no result
+1 x skip combinat.tsv:<row> is_congruent_number C croaks on a negative argument; Ada takes U64
+2 x skip count.tsv:<row> nth_prime_approx above Nth_Prime_Limit; MPU gives an estimate, Checked is undefined by design
+4 x skip count.tsv:<row> nth_prime_approx estimate above 1e14 needs extended precision; Checked equals the plain form
+2 x skip count.tsv:<row> nth_prime_lower above Nth_Prime_Limit; MPU gives an estimate, Checked is undefined by design
+4 x skip count.tsv:<row> nth_prime_lower estimate above 1e14 needs extended precision; Checked equals the plain form
+4 x skip count.tsv:<row> nth_prime_upper estimate above 1e14 needs extended precision; Checked equals the plain form
+2 x skip count.tsv:<row> nth_prime_upper result is wider than U64
+56 x skip random.tsv:<row> urandomr Low or High is signed or wider than U64
+1 x skip rational.tsv:<row> calkin_wilf_n argument is signed or wider than U64
+7 x skip rational.tsv:<row> next_farey Perl fallback accepts a fraction outside F_N; C next_farey returns false for a reduced denominator above n
+1 x skip rational.tsv:<row> stern_brocot_n argument is signed or wider than U64
+```
+
+Independent replay elapsed wall time: 428.23 seconds.
 
 Counter interpretation: `big-foundation*` exercises synthetic accounting rather than fixture coverage; `big-arith` and its subgroup counters overlap `big-arith-all`. Duplicate `Compat_Arith` and `Compat_Modular` registrations repeat their counts. Other counters cover selected function families or combine several files. A skipped native row can be replayed by a bigint unit. Consequently the raw lines alone cannot establish unique replayed/skipped totals for every fixture. Missing per-file counters remain an audit limitation, not zero skips.
 
