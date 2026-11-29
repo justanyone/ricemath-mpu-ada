@@ -340,7 +340,7 @@ package body Compat_Big_Family_Nth is
       for Item of Samples loop
          declare
             Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
-            R : constant Fn.Optional_Big := Fn.Nth_Powerful (Item.N, Item.K);
+            R : constant Optional_Big := Fn.Nth_Powerful (Item.N, Item.K);
          begin
             Assert (R.Defined, "large powerful index is defined");
             Assert (Pd.Is_Powerful (R.Value, Item.K),
