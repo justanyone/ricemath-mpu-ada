@@ -28,7 +28,8 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
   `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tests/bin/test_runner`, with verdict checks),
   `status-tests` (`python3 -I tools/test_status.py`), `status-generate`
   (`python3 -I tools/status.py --output obj/STATUS.md`), `status-check`
-  (`python3 -I tools/status.py --output obj/STATUS.md --check`), `prove-tests`
+  (`python3 -I tools/status.py --output obj/STATUS.md --check`), `bigint-coverage`
+  (`python3 -I tools/check_bigint_coverage.py`, then the same with `--self-test`), `prove-tests`
   (`python3 -I tools/test_prove.py`), and `cover-tests` (`python3 -I tools/test_cover.py`). The gate checks a
   build copy; the factory regenerates the tracked `STATUS.md` after merge. `tools/prove.sh`, `tools/cover.sh`
   and `tools/docs.sh` are not gate steps: each joins the gate after its standalone run with the real tool is

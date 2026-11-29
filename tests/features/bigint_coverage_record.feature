@@ -19,3 +19,9 @@ Feature: Bigint coverage record, all exports
     Given the coverage record docs/bigint-coverage.md
     Then each total of its top equals the count of its lines
     And the totals add up to the number of exports
+
+  Scenario: The gate checks the record with a tool
+    Given the coverage record docs/bigint-coverage.md
+    Then the tool tools/check_bigint_coverage.py ends with exit code 0 and prints the totals
+    And the self-test of the tool ends with exit code 0 after it found three faults
+    And tools/gate.sh has one step that runs the tool and then its self-test
