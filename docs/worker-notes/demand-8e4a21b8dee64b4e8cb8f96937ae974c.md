@@ -1,4 +1,5 @@
-I will inspect the Ada smoothness implementation, its compatibility replay, and the existing upstream finding.
-I will add the regression first, then correct the native function and any matching Big implementation fault.
-I will add seeded factorization comparisons, update finding references, and run focused tests plus the project gate if available.
-- 2026-11-29T15:38:01Z launcher: no commit for 61 s; 154 s elapsed. Files changed so far: docs/upstream-findings.md, docs/worker-notes/demand-8e4a21b8dee64b4e8cb8f96937ae974c.md, src/math_prime_util-factor-classes.adb, tests/src/compat_factor_classes.adb.
+I inspected native and Big smoothness; Big already factors fully and has no matching fault.
+I added direct regression checks, a named fixture skip, and seeded factorization comparisons above 2^32.
+The Ada implementation now returns M <= K for prime remainders; finding 1 names the Ada source and test.
+Development build passed with task-local XDG_RUNTIME_DIR; test crate resolution timed out and the runner is absent.
+Next I will tighten the generated test setup and run focused tests and the gate if dependencies are available.
