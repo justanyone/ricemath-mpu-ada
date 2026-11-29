@@ -7,9 +7,15 @@ import re
 import subprocess
 import time
 
+import pytest
+
+# These optional bridges require the dependencies in tests/requirements.txt.
+# Check before shared step imports, which also depend on pytest-bdd.
+bdd = pytest.importorskip("pytest_bdd", reason="install tests/requirements.txt")
+given, scenarios, then, when = bdd.given, bdd.scenarios, bdd.then, bdd.when
+
 import test_bdd_big_foundation as foundation
 from bdd_steps import run_selected
-from pytest_bdd import given, scenarios, then, when
 
 scenarios("features/bigint_prime_loops.feature")
 SPEC = foundation.ROOT / "src/math_prime_util-big-iter.ads"
