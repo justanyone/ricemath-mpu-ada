@@ -27,7 +27,7 @@ FUNCTIONS = (
     "Is_Aks_Prime", "Is_Provable_Prime", "Is_Provable_Prime_With_Cert",
     "Prime_Certificate", "Verify_Prime",
 )
-TESTS = 3
+TESTS = 4
 
 
 # Justification: register the existing foundation Given step without duplicating it.
@@ -96,7 +96,8 @@ def kinds(completed):
     output = passed(completed)
     match = re.search(
         r"^kinds proven small=(\d+) bls3=(\d+) bls5=(\d+) bls15=(\d+) "
-        r"pocklington=(\d+) lucas=(\d+)$", output, re.MULTILINE)
+        r"pocklington=(\d+) lucas=(\d+) ecpp=(\d+) ecpp3=(\d+)$", output,
+        re.MULTILINE)
     assert match, output
     assert all(int(x) > 0 for x in match.groups()), match.groups()
     match = re.search(
@@ -107,15 +108,14 @@ def kinds(completed):
 
 
 # Justification: the ECPP rows are found from the fixture text, not from the unit.
-@then("the certificates of an ECPP kind report Unsupported")
-def ecpp_unsupported(completed):
+@then("the certificates of an ECPP kind are replayed and none is skipped")
+def ecpp_replayed(completed):
     output = passed(completed)
     lines = ecpp_lines()
     assert lines, "the fixture holds ECPP certificates"
     skipped = [int(m.group(1)) for m in re.finditer(
-        r"^skip bigint_proving\.tsv:(\d+) ECPP: .*status Unsupported checked$",
-        output, re.MULTILINE)]
-    assert skipped == lines, (skipped, lines)
+        r"^skip bigint_proving\.tsv:(\d+) ", output, re.MULTILINE)]
+    assert not set(skipped) & set(lines), (skipped, lines)
 
 
 # Justification: the accounting is recomputed from the fixture file itself.
@@ -128,7 +128,7 @@ def accounted(completed):
     assert "Expected_Rows : constant := 273;" in source
     assert "for I in 1 .. Natural (Cases.Length) loop" in source
     assert "Cases.Length) = Expected_Rows" in source
-    assert "skip classes ECPP=" in output, output
+    assert "skip classes Bignum_Limit=" in output, output
 
 
 # Justification: each named skip carries its path, line number and reason.
@@ -136,10 +136,9 @@ def accounted(completed):
 def skips(completed):
     output = passed(completed)
     lines = [x for x in output.splitlines() if x.startswith("skip bigint_")]
-    assert lines, output
     for line in lines:
         assert re.match(
-            r"skip bigint_proving\.tsv:\d+ (ECPP|Bignum_Limit): \S", line), line
+            r"skip bigint_proving\.tsv:\d+ Bignum_Limit: \S", line), line
     source = (ROOT / "tests/src/compat_big_proving.adb").read_text()
     assert "Fixture_Name & \":\"" in source
 
@@ -157,7 +156,6 @@ def accounting(completed):
     assert replayed + skipped == 273
     named = re.findall(r"^skip bigint_proving\.tsv:", output, re.MULTILINE)
     assert len(named) == skipped, (len(named), skipped)
-    assert skipped >= len(ecpp_lines())
 
 
 # Justification: criterion 4 bounds the unit run to one minute and prints the time.

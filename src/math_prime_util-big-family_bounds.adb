@@ -1,11 +1,17 @@
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Numerics.Long_Long_Elementary_Functions;
+with Math_Prime_Util.Arith;
+with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Counts;
 with Math_Prime_Util.Families;
+with Math_Prime_Util.Powers;
 package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
    use type U64;
    package Bc renames Math_Prime_Util.Big.Counts;
    package Nf renames Math_Prime_Util.Families;
+   package Ba renames Math_Prime_Util.Big.Arith;
+   package Na renames Math_Prime_Util.Arith;
+   package Np renames Math_Prime_Util.Powers;
    package Ef renames Ada.Numerics.Long_Elementary_Functions;
    package Wf renames Ada.Numerics.Long_Long_Elementary_Functions;
    subtype Big is BI.Big_Integer;
@@ -741,4 +747,353 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
       return Optional_Big is (Nth_Value (Low_Bound, K, N));
    function Nth_Almost_Prime_Upper (K, N : BI.Big_Integer)
       return Optional_Big is (Nth_Value (High_Bound, K, N));
+   --  The perfect powers and the prime powers.
+   --  PP.pm: _perfect_power_count, the exact count above U64:
+   --  1 + sum over K from 2 to log2 N of -moebius (K) * (rootint (N, K) - 1).
+   function Perfect_Power_Total (N : Big) return Big;
+   function Perfect_Power_Total (N : Big) return Big is
+      Total : Big := 1;
+      M : Integer;
+   begin
+      for K in 2 .. Ba.Logint (N, Two) loop
+         M := Na.Moebius (Int.I128 (K));
+         if M /= 0 then
+            Total := Total
+              - BI.To_Big_Integer (M) * (Ba.Rootint (N, Small (K)) - 1);
+         end if;
+      end loop;
+      return Total;
+   end Perfect_Power_Total;
+   type Count_Kind is (Count_Approx, Count_Lower, Count_Upper);
+   function Perfect_Power_Count (Kind : Count_Kind; N : Big) return Big;
+   function Perfect_Power_Count (Kind : Count_Kind; N : Big) return Big is
+   begin
+      if Fits_U64 (N) then
+         return To_Big
+           (case Kind is
+               when Count_Approx => Np.Perfect_Power_Count_Approx (To_U64 (N)),
+               when Count_Lower => Np.Perfect_Power_Count_Lower (To_U64 (N)),
+               when Count_Upper => Np.Perfect_Power_Count_Upper (To_U64 (N)));
+      end if;
+      return Perfect_Power_Total (N);
+   end Perfect_Power_Count;
+   --  PP.pm: prime_power_count_approx, _lower and _upper above U64: the sum
+   --  of the prime count function of the integer roots, through the MPU
+   --  dispatch (Big.Counts).
+   function Prime_Power_Count (Kind : Count_Kind; N : Big) return Big;
+   function Prime_Power_Count (Kind : Count_Kind; N : Big) return Big is
+      Total : Big := 0;
+      R : Big;
+   begin
+      if Fits_U64 (N) then
+         return To_Big
+           (case Kind is
+               when Count_Approx => Np.Prime_Power_Count_Approx (To_U64 (N)),
+               when Count_Lower => Np.Prime_Power_Count_Lower (To_U64 (N)),
+               when Count_Upper => Np.Prime_Power_Count_Upper (To_U64 (N)));
+      end if;
+      for K in 1 .. Ba.Logint (N, Two) loop
+         R := Ba.Rootint (N, Small (K));
+         Total := Total
+           + (case Kind is
+                 when Count_Approx => Bc.Prime_Count_Approx (R),
+                 when Count_Lower => Bc.Prime_Count_Lower (R),
+                 when Count_Upper => Bc.Prime_Count_Upper (R));
+      end loop;
+      return Total;
+   end Prime_Power_Count;
+   function Perfect_Power_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer is (Perfect_Power_Count (Count_Approx, N));
+   function Perfect_Power_Count_Lower (N : BI.Big_Integer)
+      return BI.Big_Integer is (Perfect_Power_Count (Count_Lower, N));
+   function Perfect_Power_Count_Upper (N : BI.Big_Integer)
+      return BI.Big_Integer is (Perfect_Power_Count (Count_Upper, N));
+   function Prime_Power_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer is (Prime_Power_Count (Count_Approx, N));
+   function Prime_Power_Count_Lower (N : BI.Big_Integer)
+      return BI.Big_Integer is (Prime_Power_Count (Count_Lower, N));
+   function Prime_Power_Count_Upper (N : BI.Big_Integer)
+      return BI.Big_Integer is (Prime_Power_Count (Count_Upper, N));
+   --  A Math::BigFloat value without accuracy: the decimal
+   --  Mant / 10**Scale. Sums are exact, as in PP.pm. The exact products of
+   --  the nth_perfect_power_approx branch grow to thousands of decimals,
+   --  past the size limit of Ada.Numerics.Big_Numbers: a product keeps
+   --  Max_Scale decimals (truncated), and the error stays below 10**-200
+   --  of the result before it is truncated to an integer.
+   type Decimal is record
+      Mant : Big;
+      Scale : Natural := 0;
+   end record;
+   Max_Scale : constant := 300;
+   function Whole (N : Big) return Decimal is ((Mant => N, Scale => 0));
+   function Capped (X : Decimal) return Decimal is
+     (if X.Scale <= Max_Scale then X
+      else (Mant => X.Mant / Ten ** (X.Scale - Max_Scale),
+            Scale => Max_Scale));
+   function "*" (X, Y : Decimal) return Decimal is
+     (Capped ((Mant => X.Mant * Y.Mant, Scale => X.Scale + Y.Scale)));
+   function "+" (X, Y : Decimal) return Decimal is
+     (if X.Scale <= Y.Scale
+      then (Mant => X.Mant * Ten ** (Y.Scale - X.Scale) + Y.Mant,
+            Scale => Y.Scale)
+      else (Mant => X.Mant + Y.Mant * Ten ** (X.Scale - Y.Scale),
+            Scale => X.Scale));
+   function "-" (X : Decimal) return Decimal is
+     ((Mant => -X.Mant, Scale => X.Scale));
+   function "-" (X, Y : Decimal) return Decimal is (X + (-Y));
+   function "**" (X : Decimal; K : Positive) return Decimal;
+   function "**" (X : Decimal; K : Positive) return Decimal is
+      Result : Decimal := X;
+   begin
+      for I in 2 .. K loop
+         Result := Result * X;
+      end loop;
+      return Result;
+   end "**";
+   --  Math::BigFloat as_int and PP.pm toint of a Math::BigFloat: the
+   --  integer part, truncated toward zero.
+   function Truncate (X : Decimal) return Big is (X.Mant / Ten ** X.Scale);
+   --  Math::BigFloat->new of a Perl double: the value of its 15-digit text.
+   function Text_Of (D : Double) return Decimal
+     with Pre => D > 0.0;
+   function Text_Of (D : Double) return Decimal is
+      Num, Den : Big;
+      Result : Decimal;
+   begin
+      Text_Value (D, Num, Den);
+      Result.Mant := Num;
+      while Den > 1 loop
+         Den := Den / 10;
+         Result.Scale := Result.Scale + 1;
+      end loop;
+      return Result;
+   end Text_Of;
+   --  The fractional powers of Math::BigFloat bpow and broot without an
+   --  accuracy: the value rounded to Big_Digits significant digits (ties to
+   --  even). They are computed in fixed point with Work_Digits decimals,
+   --  far below the rounding unit of the result.
+   Big_Digits : constant := 40;
+   Work_Digits : constant := 90;
+   Work_Unit : constant Big := Ten ** Work_Digits;
+   --  2 * atanh (Z) for a fixed-point Z in [0, 1/3]: the series of ln.
+   function Atanh_Twice (Z : Big) return Big;
+   function Atanh_Twice (Z : Big) return Big is
+      Z2 : constant Big := Z * Z / Work_Unit;
+      Term : Big := Z;
+      Sum : Big := Z;
+      I : Natural := 1;
+   begin
+      loop
+         Term := Term * Z2 / Work_Unit;
+         exit when Term = 0;
+         I := I + 2;
+         Sum := Sum + Term / Small (I);
+      end loop;
+      return 2 * Sum;
+   end Atanh_Twice;
+   function Ln_Two return Big is (Atanh_Twice (Work_Unit / 3));
+   --  ln (A / B) in fixed point, for positive A and B with A >= B.
+   function Ln_Ratio (A, B : Big) return Big
+     with Pre => A > 0 and then B > 0 and then A >= B;
+   function Ln_Ratio (A, B : Big) return Big is
+      K : Natural := Bit_Length (A) - Bit_Length (B);
+      R : Big;
+   begin
+      if A < B * Two ** K then
+         K := K - 1;
+      end if;
+      --  A / (B * 2**K) lies in [1, 2).
+      R := A * Work_Unit / (B * Two ** K);
+      return Small (K) * Ln_Two
+        + Atanh_Twice ((R - Work_Unit) * Work_Unit / (R + Work_Unit));
+   end Ln_Ratio;
+   --  exp (T) for a fixed-point T >= 0, as the fixed-point Mantissa times
+   --  2**Shift.
+   procedure Exp_Fixed (T : Big; Mantissa : out Big; Shift : out Natural)
+     with Pre => T >= 0;
+   procedure Exp_Fixed (T : Big; Mantissa : out Big; Shift : out Natural) is
+      L2 : constant Big := Ln_Two;
+      R, Term : Big;
+      I : Natural := 0;
+   begin
+      Shift := Nat (T / L2);
+      R := T - Small (Shift) * L2;
+      Term := Work_Unit;
+      Mantissa := Work_Unit;
+      loop
+         I := I + 1;
+         Term := Term * R / (Work_Unit * Small (I));
+         exit when Term = 0;
+         Mantissa := Mantissa + Term;
+      end loop;
+   end Exp_Fixed;
+   --  X ** (Num / Den) rounded to Big_Digits significant digits, for X of
+   --  at least one and a positive exponent.
+   function Power (X : Decimal; Num, Den : Big) return Decimal
+     with Pre => X.Mant >= Ten ** X.Scale and then Num > 0 and then Den > 0;
+   function Power (X : Decimal; Num, Den : Big) return Decimal is
+      Mantissa, Q, R, Half : Big;
+      Shift, Length : Natural;
+      E : Integer;
+   begin
+      Exp_Fixed (Ln_Ratio (X.Mant, Ten ** X.Scale) * Num / Den,
+                 Mantissa, Shift);
+      Mantissa := Mantissa * Two ** Shift;
+      Length := Image (Mantissa)'Length;
+      if Length <= Big_Digits then
+         return (Mant => Mantissa, Scale => Work_Digits);
+      end if;
+      Q := Mantissa / Ten ** (Length - Big_Digits);
+      R := Mantissa - Q * Ten ** (Length - Big_Digits);
+      Half := 5 * Ten ** (Length - Big_Digits - 1);
+      if R > Half or else (R = Half and then Q mod 2 = 1) then
+         Q := Q + 1;
+      end if;
+      E := Length - Big_Digits - Work_Digits;
+      if E >= 0 then
+         return Whole (Q * Ten ** E);
+      end if;
+      return (Mant => Q, Scale => -E);
+   end Power;
+   --  N ** (P / Q) with the exponent the Perl double P / Q, as PP.pm
+   --  writes $n**(P/Q).
+   function Power_Of (N : Decimal; P, Q : Positive) return Decimal;
+   function Power_Of (N : Decimal; P, Q : Positive) return Decimal is
+      E : constant Decimal := Text_Of (Double (P) / Double (Q));
+   begin
+      return Power (N, E.Mant, Ten ** E.Scale);
+   end Power_Of;
+   function Const (D : Double) return Decimal renames Text_Of;
+   type Nth_Power_Kind is (Pp_Approx, Pp_Lower, Pp_Upper);
+   --  PP.pm: nth_perfect_power_approx, _lower and _upper for an index
+   --  above 2**32 (the Math::BigFloat branches).
+   function Perfect_Power_Formula (Kind : Nth_Power_Kind; Index : Big)
+      return Big;
+   function Perfect_Power_Formula (Kind : Nth_Power_Kind; Index : Big)
+      return Big is
+      N : constant Decimal := Whole (Index);
+      M2 : constant Decimal := Whole (-Two);
+      P2 : constant Decimal := Whole (Two);
+      Pp : Decimal;
+      R143, R105, N15, N13, N11, N7, N5, N3 : Decimal;
+   begin
+      if Kind /= Pp_Approx then
+         Pp := N * N + Const (13.0 / 3.0) * Power_Of (N, 4, 3)
+           + Const (32.0 / 15.0) * Power_Of (N, 16, 15);
+         Pp := Pp + (M2 * Power_Of (N, 5, 3) + M2 * Power_Of (N, 7, 5));
+         Pp := Pp + (M2 * Power_Of (N, 9, 7) + P2 * Power_Of (N, 12, 10));
+         if Kind = Pp_Lower then
+            Pp := Pp
+              + (M2 * Power_Of (N, 13, 11) + M2 * Power_Of (N, 15, 13));
+            Pp := Pp + Const (1.5);
+         else
+            Pp := Pp + P2 * Power_Of (N, 16, 14);
+            Pp := Pp - Const (3.5);
+         end if;
+         return Truncate (Pp);
+      end if;
+      --  broot (143) and broot (105), then exact integer powers.
+      R143 := Power (N, 1, Small (143));
+      R105 := Power (N, 1, Small (105));
+      N15 := R105 ** 7;
+      N13 := R143 ** 11;
+      N11 := R143 ** 13;
+      N7 := R105 ** 15;
+      N5 := R105 ** 21;
+      N3 := R105 ** 35;
+      Pp := N * N + Const (13.0 / 3.0) * N * N3
+        + Const (32.0 / 15.0) * N * N15;
+      Pp := Pp + (M2 * N * N3 ** 2 + M2 * N * N5 ** 2);
+      Pp := Pp + (M2 * N * N7 ** 2 + P2 * N * N5);
+      Pp := Pp + (M2 * N * N11 ** 2 + M2 * N * N13 ** 2);
+      Pp := Pp + (P2 * N * N7 + P2 * N * N15 ** 2);
+      declare
+         E : constant Decimal := Const (16.82352941176470588);
+      begin
+         Pp := Pp - Const (0.48) * N * Power (R143, E.Mant, Ten ** E.Scale);
+      end;
+      Pp := Pp - Const (1.5);
+      return Truncate (Pp);
+   end Perfect_Power_Formula;
+   function Nth_Perfect (Kind : Nth_Power_Kind; N : Big) return Optional_Big;
+   function Nth_Perfect (Kind : Nth_Power_Kind; N : Big) return Optional_Big
+   is
+      Native : Int.Optional_U64;
+   begin
+      --  XS.xs calls the C code for every index up to the native maximum,
+      --  so the small table of PP.pm is never reached.
+      if N = 0 then
+         return Undefined;
+      elsif N <= To_Big (Np.Max_Perfect_Power_Index) then
+         Native := (case Kind is
+                       when Pp_Approx =>
+                          Np.Nth_Perfect_Power_Approx (To_U64 (N)),
+                       when Pp_Lower =>
+                          Np.Nth_Perfect_Power_Lower (To_U64 (N)),
+                       when Pp_Upper =>
+                          Np.Nth_Perfect_Power_Upper (To_U64 (N)));
+         return Defined_Value (To_Big (Native.Value));
+      end if;
+      return Defined_Value (Perfect_Power_Formula (Kind, N));
+   end Nth_Perfect;
+   function Nth_Perfect_Power_Approx (N : BI.Big_Integer)
+      return Optional_Big is (Nth_Perfect (Pp_Approx, N));
+   function Nth_Perfect_Power_Lower (N : BI.Big_Integer)
+      return Optional_Big is (Nth_Perfect (Pp_Lower, N));
+   function Nth_Perfect_Power_Upper (N : BI.Big_Integer)
+      return Optional_Big is (Nth_Perfect (Pp_Upper, N));
+   --  PP.pm: nth_prime_power_approx, _lower and _upper above the native
+   --  index range. The search starts at
+   --  int (0.98 * nth_prime_lower (N) - 400), which is NaN when
+   --  nth_prime_lower (N) is a Math::BigInt, and ends at nth_prime_upper (N).
+   --  _binary_search returns one less than the least value whose count
+   --  reaches N.
+   function Nth_Prime_Pow (Kind : Count_Kind; N : Big) return Optional_Big;
+   function Nth_Prime_Pow (Kind : Count_Kind; N : Big) return Optional_Big
+   is
+      Native : Int.Optional_U64;
+      Low_Prime : Big;
+      Lo, Hi, Mid : Big;
+      Count_Of : Count_Kind;
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= To_Big (Np.Max_Prime_Index) then
+         Native := (case Kind is
+                       when Count_Approx =>
+                          Np.Nth_Prime_Power_Approx (To_U64 (N)),
+                       when Count_Lower =>
+                          Np.Nth_Prime_Power_Lower (To_U64 (N)),
+                       when Count_Upper =>
+                          Np.Nth_Prime_Power_Upper (To_U64 (N)));
+         return Defined_Value (To_Big (Native.Value));
+      end if;
+      Low_Prime := Bc.Nth_Prime_Lower (N).Value;
+      if not Is_Native (Low_Prime) then
+         raise Not_A_Number with "nth prime power: 0.98 * a Math::BigInt";
+      end if;
+      Lo := Perl_Int (0.98 * To_Double (Low_Prime) - 400.0);
+      Hi := Bc.Nth_Prime_Upper (N).Value;
+      --  The lower search uses the count upper bound and the reverse.
+      Count_Of := (case Kind is
+                      when Count_Approx => Count_Approx,
+                      when Count_Lower => Count_Upper,
+                      when Count_Upper => Count_Lower);
+      while Lo < Hi loop
+         Mid := Lo + (Hi - Lo) / 2;
+         if Prime_Power_Count (Count_Of, Mid) < N then
+            Lo := Mid + 1;
+         else
+            Hi := Mid;
+         end if;
+      end loop;
+      return Defined_Value
+        (if Kind = Count_Upper then Lo else Lo - 1);
+   end Nth_Prime_Pow;
+   function Nth_Prime_Power_Approx (N : BI.Big_Integer)
+      return Optional_Big is (Nth_Prime_Pow (Count_Approx, N));
+   function Nth_Prime_Power_Lower (N : BI.Big_Integer)
+      return Optional_Big is (Nth_Prime_Pow (Count_Lower, N));
+   function Nth_Prime_Power_Upper (N : BI.Big_Integer)
+      return Optional_Big is (Nth_Prime_Pow (Count_Upper, N));
 end Math_Prime_Util.Big.Family_Bounds;
