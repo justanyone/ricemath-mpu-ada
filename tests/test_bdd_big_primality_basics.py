@@ -21,8 +21,8 @@ when("the Big primality suite runs", target_fixture="completed")(run_primality)
 def assert_passed(completed):
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
-    assert "Total Tests Run:   3" in output, output
-    assert "Successful Tests:  3" in output, output
+    assert "Total Tests Run:   5" in output, output
+    assert "Successful Tests:  5" in output, output
     assert "Failed Assertions: 0" in output, output
     assert "Unexpected Errors: 0" in output, output
     return output
@@ -40,12 +40,12 @@ def replay(completed):
                  "is_euler_pseudoprime", "is_euler_plumb_pseudoprime"):
         assert f'"{name}"' in source, name
 # Justification: the single summary line carries the accounting of all rows.
-@then("one replay line shows replayed=1797 skipped=5 and they sum to 1802")
+@then("one replay line shows replayed=2305 skipped=5 and they sum to 2310")
 def accounting(completed):
     output = assert_passed(completed)
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == ["replay compat_big_primality replayed=1797 skipped=5"], lines
-    assert 1797 + 5 == 1802
+    assert lines == ["replay compat_big_primality replayed=2305 skipped=5"], lines
+    assert 2305 + 5 == 2310
 # Justification: each skipped fixture line must be named in the unit source.
 @then("every skipped row is named in a source comment with line and reason")
 def skip_comment():
@@ -53,8 +53,8 @@ def skip_comment():
     assert "bigint_primality.tsv lines 1164, 1180, 1196, 1212 and 1228" in source
     assert "upstream-findings.md item 14" in source
     assert len(re.findall(r"\b1_(?:164|180|196|212|228)\b", source)) == 5
-# Justification: the case timeout above bounds all three routines to one minute.
-@then("the three Big primality tests pass within one minute")
+# Justification: the case timeout above bounds all five routines to one minute.
+@then("the five Big primality tests pass within one minute")
 def gate_time(completed):
     assert_passed(completed)
 # Justification: only the working diff against the index is available offline.

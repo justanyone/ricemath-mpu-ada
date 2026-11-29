@@ -1,9 +1,7 @@
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Errors;
-with Math_Prime_Util.Primality;
 package body Math_Prime_Util.Big.Primality is
    package Ar renames Math_Prime_Util.Big.Arith;
-   use type Math_Prime_Util.Primality.Prime_Result;
    subtype Big is BI.Big_Integer;
    type Bit_Array is array (Positive range <>) of Boolean;
    function Powmod (A, K, N : Big) return Big;
@@ -15,6 +13,39 @@ package body Math_Prime_Util.Big.Primality is
    procedure Extra_Strong
      (N, Increment : Big; P : out Big; Divisor : out Boolean);
    function Effective (Bases : Int_Vector) return Int_Vector;
+   --  Primes below 1000, found by trial division when the unit elaborates.
+   Prime_Count : constant := 168;
+   Trial_Count : constant := 25;
+   type Prime_Table is array (1 .. Prime_Count) of Positive;
+   function Make_Primes return Prime_Table;
+   --  Candidates tested per screened window of Next_Prime and Prev_Prime.
+   Window : constant := 2_048;
+   type Flag_Table is array (1 .. Window) of Boolean;
+   function Core (N : Big) return Prime_Result;
+   procedure Screen (Base : Big; Up : Boolean; Composite : out Flag_Table);
+   function Make_Primes return Prime_Table is
+      Result : Prime_Table := [others => 2];
+      Count : Natural := 0;
+      Divisor : Positive;
+   begin
+      for C in 2 .. 997 loop
+         Divisor := 2;
+         while Divisor * Divisor <= C and then C mod Divisor /= 0 loop
+            Divisor := Divisor + 1;
+         end loop;
+         if Divisor * Divisor > C then
+            Count := Count + 1;
+            Result (Count) := C;
+         end if;
+      end loop;
+      return Result;
+   end Make_Primes;
+   Sieve_Primes : constant Prime_Table := Make_Primes;
+   U64_Max : constant Big := 18_446_744_073_709_551_615;
+   Window_Big : constant Big := BI.To_Big_Integer (Window);
+   --  Below this the searches test every candidate; above it the window
+   --  screen is safe because no candidate is one of the screening primes.
+   Direct_Limit : constant Big := 10_000;
    --  PP.pm: Mpowmod for a positive modulus.
    function Powmod (A, K, N : Big) return Big is (Ar.Powmod (A, K, N).Value);
    --  PP.pm: write M = D * 2**S with D odd; M must be positive.
@@ -399,4 +430,148 @@ package body Math_Prime_Util.Big.Primality is
          return False;
       end;
    end Is_Euler_Plumb_Pseudoprime;
+   --  PP.pm: _is_bpsw_prime after the small cases: strong test to base two,
+   --  then the Lucas test that the reference pairs with the size of N.
+   function Core (N : Big) return Prime_Result is
+   begin
+      if not Is_Strong_Pseudoprime (N) then
+         return 0;
+      elsif N <= U64_Max then
+         return
+           (if Is_Almost_Extra_Strong_Lucas_Pseudoprime (N) then 2 else 0);
+      end if;
+      return (if Is_Extra_Strong_Lucas_Pseudoprime (N) then 1 else 0);
+   end Core;
+   --  PP.pm: is_bpsw_prime.
+   function Is_BPSW_Prime (N : BI.Big_Integer) return Prime_Result is
+   begin
+      if N < 7 then
+         return (if N = 2 or else N = 3 or else N = 5 then 2 else 0);
+      elsif N mod 2 = 0 then
+         return 0;
+      end if;
+      return Core (N);
+   end Is_BPSW_Prime;
+   --  PP.pm: is_prime; the primes below 100 first, then BPSW.
+   function Is_Prime (N : BI.Big_Integer) return Prime_Result is
+   begin
+      if N < 2 then
+         return 0;
+      end if;
+      for I in 1 .. Trial_Count loop
+         declare
+            P : constant Big := BI.To_Big_Integer (Sieve_Primes (I));
+         begin
+            if N mod P = 0 then
+               return (if N = P then 2 else 0);
+            end if;
+         end;
+      end loop;
+      return (if N < 10_201 then 2 else Core (N));
+   end Is_Prime;
+   --  PP.pm: is_prob_prime is is_prime.
+   function Is_Prob_Prime (N : BI.Big_Integer) return Prime_Result is
+     (Is_Prime (N));
+   --  PP.pm: is_mersenne_prime.
+   function Is_Mersenne_Prime (P : BI.Big_Integer) return Boolean is
+   begin
+      if P < 2 then
+         return False;
+      elsif Fits_U64 (P) then
+         declare
+            Known : constant Math_Prime_Util.Primality.Mersenne_Result :=
+              Math_Prime_Util.Primality.Is_Mersenne_Prime (To_U64 (P));
+         begin
+            if Known.Defined then
+               return Known.Value;
+            end if;
+         end;
+      end if;
+      if Is_Prime (P) = 0 then
+         return False;
+      elsif P mod 4 = 3 and then P < 9_223_372_036_854_775_807
+        and then Is_Prime (2 * P + 1) /= 0
+      then
+         return False;
+      end if;
+      declare
+         Mp : constant Big := 2 ** BI.To_Integer (P) - 1;
+      begin
+         return Lucas_Sequence (Mp, 4, 1, Mp + 1).U = 0;
+      end;
+   end Is_Mersenne_Prime;
+   --  Flags the offsets 1 .. Window whose candidate (Base + offset when Up,
+   --  else Base - offset) has a factor among the primes below 1000.
+   procedure Screen (Base : Big; Up : Boolean; Composite : out Flag_Table) is
+   begin
+      Composite := [others => False];
+      for P of Sieve_Primes loop
+         declare
+            R : constant Natural :=
+              BI.To_Integer (Base mod BI.To_Big_Integer (P));
+            D : Integer := (if Up then P - R elsif R = 0 then P else R);
+         begin
+            while D <= Window loop
+               Composite (D) := True;
+               D := D + P;
+            end loop;
+         end;
+      end loop;
+   end Screen;
+   --  PP.pm: next_prime, with the window screen in place of the mod 30 step.
+   function Next_Prime (N : BI.Big_Integer) return BI.Big_Integer is
+      Base : Big := N;
+      Flags : Flag_Table;
+      C : Big;
+   begin
+      if N < 2 then
+         return 2;
+      elsif N < Direct_Limit then
+         C := N + 1;
+         while Is_Prime (C) = 0 loop
+            C := C + 1;
+         end loop;
+         return C;
+      end if;
+      loop
+         Screen (Base, True, Flags);
+         for D in Flags'Range loop
+            if not Flags (D) then
+               C := Base + BI.To_Big_Integer (D);
+               if Core (C) /= 0 then
+                  return C;
+               end if;
+            end if;
+         end loop;
+         Base := Base + Window_Big;
+      end loop;
+   end Next_Prime;
+   --  PP.pm: prev_prime, searching downward the same way.
+   function Prev_Prime (N : BI.Big_Integer) return Optional_Big is
+      Base : Big := N;
+      Flags : Flag_Table;
+      C : Big;
+   begin
+      if N <= 2 then
+         return Undefined;
+      elsif N < Direct_Limit then
+         C := N - 1;
+         while Is_Prime (C) = 0 loop
+            C := C - 1;
+         end loop;
+         return (Defined => True, Value => C);
+      end if;
+      loop
+         Screen (Base, False, Flags);
+         for D in Flags'Range loop
+            if not Flags (D) then
+               C := Base - BI.To_Big_Integer (D);
+               if Core (C) /= 0 then
+                  return (Defined => True, Value => C);
+               end if;
+            end if;
+         end loop;
+         Base := Base - Window_Big;
+      end loop;
+   end Prev_Prime;
 end Math_Prime_Util.Big.Primality;
