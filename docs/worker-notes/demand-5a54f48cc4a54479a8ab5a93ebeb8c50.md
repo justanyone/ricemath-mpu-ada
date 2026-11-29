@@ -1,0 +1,5 @@
+I will reproduce the reported test-runner failure and identify its cause.
+I will preserve the authorized branch and keep changes limited to the failing behavior.
+I will run focused checks and the declared project gate, without regenerating tracked STATUS.md.
+The launcher handles all git writes; this session will only change working files.
+The first gate attempt stopped before compiling: Alire could not create a temporary file in /run/user/1000. Retrying with XDG_RUNTIME_DIR under obj/.
