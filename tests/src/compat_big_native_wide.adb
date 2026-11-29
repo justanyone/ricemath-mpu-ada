@@ -241,6 +241,7 @@ package body Compat_Big_Native_Wide is
          return Flag (Pd.Is_Fundamental (Big_Arg (C, 1)));
       elsif F = "is_polygonal" then
          declare
+            A : constant BI.Big_Integer := Big_Arg (C, 1);
             K : constant BI.Big_Integer := Big_Arg (C, 2);
             Root : BI.Big_Integer;
             Found : constant Boolean := Cn.Is_Polygonal (A, K, Root);
@@ -866,11 +867,11 @@ package body Compat_Big_Native_Wide is
    end Replay_Second;
 
    procedure Signature_Values (T : in out Test_Case'Class) is
-      use type Math_Prime_Util.Int.U64;
+      use type Math_Prime_Util.U64;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
    begin
       Assert (T.Name /= null, "named scalar signatures");
-      for N in Math_Prime_Util.Int.U64 range 0 .. 100_000 loop
+      for N in Math_Prime_Util.U64 range 0 .. 100_000 loop
          declare
             Native : constant Math_Prime_Util.Int.Optional_U64 :=
               Math_Prime_Util.Factor.Prime_Signature_Value (N);
