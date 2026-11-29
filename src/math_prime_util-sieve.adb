@@ -47,6 +47,43 @@ package body Math_Prime_Util.Sieve is
       end loop;
    end Mark;
 
+   --  The same marking for one fixed window of bytes, without the checks
+   --  of the container: Bits (0) holds the residues of Base .. Base + 29.
+   --  For each residue R of the wheel, the multiples P * K with K = R
+   --  (mod 30) are 30 * P apart, so their bytes are P apart and carry the
+   --  same bit. The quotient bound avoids wraparound.
+   type Byte_Array is array (Natural range <>) of Byte;
+   procedure Mark_Window
+     (Bits : in out Byte_Array; Base, Last, P : U64);
+
+   procedure Mark_Window
+     (Bits : in out Byte_Array; Base, Last, P : U64)
+   is
+      Start : U64 := Base / P;
+      First, M : U64;
+      Mask : Byte;
+      I : Natural;
+   begin
+      if Base mod P /= 0 then
+         Start := Start + 1;
+      end if;
+      Start := U64'Max (Start, P);
+      for R of Wheel loop
+         First := Start + (R + 30 - Start mod 30) mod 30;
+         if First <= Last / P then
+            M := First * P;
+            Mask := Masks (M mod 30);
+            I := Natural ((M - Base) / 30);
+            loop
+               Bits (I) := Bits (I) or Mask;
+               exit when Last - M < 30 * P;
+               M := M + 30 * P;
+               I := I + Natural (P);
+            end loop;
+         end if;
+      end loop;
+   end Mark_Window;
+
    --  sieve.c: sieve_erat30. The primary mod-30 Eratosthenes sieve.
    function Build (N : U64) return Byte_Vectors.Vector;
 
@@ -198,8 +235,12 @@ package body Math_Prime_Util.Sieve is
 
    function Primes (Low, High : U64) return Prime_Vectors.Vector is
       Result : Prime_Vectors.Vector;
-      Primary, Segment : Byte_Vectors.Vector;
+      Primary : Byte_Vectors.Vector;
+      Segment : Byte_Array (0 .. Natural (Segment_Bytes));
+      Width : Natural;
       Base, Last, P, Candidate : U64;
+      Bits_Byte : Byte;
+      First_Wanted : constant U64 := U64'Max (Low, 7);
       Limit : constant U64 := Int.Sqrtint (High);
    begin
       if Low > High or else High < 2 then
@@ -230,31 +271,29 @@ package body Math_Prime_Util.Sieve is
       Base := (Low / 30) * 30;
       loop
          Last := Base + U64'Min (High - Base, Segment_Bytes * 30 - 1);
-         Segment.Set_Length
-           (Ada.Containers.Count_Type ((Last - Base) / 30 + 1));
-         for I in Segment.First_Index .. Segment.Last_Index loop
-            Segment.Replace_Element (I, 0);
-         end loop;
+         Width := Natural ((Last - Base) / 30);
+         Segment (0 .. Width) := [others => 0];
          for D in U64 range 0 .. Limit / 30 loop
             for R of Wheel loop
                P := D * 30 + R;
                if P >= 7 and then P <= Limit and then Clear (Primary, P) then
-                  Mark (Segment, Base, Last, P);
+                  Mark_Window (Segment (0 .. Width), Base, Last, P);
                end if;
             end loop;
          end loop;
-         for I in Segment.First_Index .. Segment.Last_Index loop
-            for R of Wheel loop
-               Candidate := U64 (I) * 30 + R;
-               if Candidate <= Last - Base then
-                  Candidate := Base + Candidate;
-                  if Candidate >= U64'Max (Low, 7) and then
-                    (Segment (I) and Masks (R)) = 0
-                  then
-                     Result.Append (Candidate);
+         for I in 0 .. Width loop
+            Bits_Byte := Segment (I);
+            if Bits_Byte /= 255 then
+               for J in Wheel'Range loop
+                  if (Bits_Byte and Masks (Wheel (J))) = 0 then
+                     Candidate := Base + U64 (I) * 30 + Wheel (J);
+                     if Candidate <= Last and then Candidate >= First_Wanted
+                     then
+                        Result.Append (Candidate);
+                     end if;
                   end if;
-               end if;
-            end loop;
+               end loop;
+            end if;
          end loop;
          exit when Last = High;
          Base := Last + 1;

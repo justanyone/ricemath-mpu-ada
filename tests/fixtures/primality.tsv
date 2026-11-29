@@ -38984,6 +38984,8 @@ is_catalan_pseudoprime	2047	0
 is_catalan_pseudoprime	3215031751	0
 is_catalan_pseudoprime	4294967291	1
 is_catalan_pseudoprime	4294967297	0
+is_catalan_pseudoprime	10000600009	0
+is_catalan_pseudoprime	18446743979220271189	0
 is_catalan_pseudoprime	1387	0
 is_catalan_pseudoprime	1541	0
 is_catalan_pseudoprime	1891	0
