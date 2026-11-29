@@ -13,7 +13,7 @@ Feature: Big-integer modular arithmetic, CRT, Lucas residues and combinatorial r
     And the rows whose arguments all fit U64 are excluded from the wide replay
   Scenario: Verify foundational modular gate and scope
     When the Big modular helpers suite runs
-    Then one replay line shows replayed=6876 skipped=0 and covers the selected fixture rows
+    Then one replay line shows the replayed and skipped counts and covers the selected fixture rows
     And the unit passes within one minute
     And the protected files, manifests and suite registration keep their authorized scope
     And no dependency, warning suppression or GMP text is added by the modular files

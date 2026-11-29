@@ -103,4 +103,70 @@ package Math_Prime_Util.Big.Modular with SPARK_Mode => Off is
    function Lucasvmod (P, Q, K, N : BI.Big_Integer) return Optional_Big
      with Pre => K >= 0,
           Post => Lucasvmod'Result.Defined = (N /= 0);
+   --  A solution of X**2 + D*Y**2 = N, or MPU undef.
+   type Cornacchia_Result (Defined : Boolean := False) is record
+      case Defined is
+         when True => X, Y : BI.Big_Integer;
+         when False => null;
+      end case;
+   end record;
+   --  Most roots that Allsqrtmod and Allrootmod return; a longer list
+   --  raises Math_Prime_Util.Errors.Maximum_Roots_Exceeded (MPU stops at
+   --  600000000; a list of that size cannot be held here).
+   Maximum_Roots : constant := 1_000_000;
+   --  PP.pm: sqrtmod. A square root of A modulo |N|, the smaller of the
+   --  root and its negative. Undefined when N is zero or A is not a
+   --  square modulo |N|; a modulus of one gives zero. A is reduced first.
+   function Sqrtmod (A, N : BI.Big_Integer) return Optional_Big
+     with Post => (if N = 0 then not Sqrtmod'Result.Defined)
+       and then (if Sqrtmod'Result.Defined then
+          Sqrtmod'Result.Value >= 0 and then Sqrtmod'Result.Value < abs N
+          and then (Sqrtmod'Result.Value * Sqrtmod'Result.Value - A)
+            mod abs N = 0);
+   --  PP.pm: allsqrtmod. Every square root of A modulo |N|, ascending;
+   --  empty when N is zero or A is not a square. A modulus of one gives
+   --  zero. More than Maximum_Roots roots raise Maximum_Roots_Exceeded.
+   function Allsqrtmod (A, N : BI.Big_Integer) return Int_Vector
+     with Post => (for all I in 1 .. Natural (Allsqrtmod'Result.Length) =>
+       Allsqrtmod'Result.Element (I) >= 0
+       and then Allsqrtmod'Result.Element (I) < abs N
+       and then (Allsqrtmod'Result.Element (I) * Allsqrtmod'Result.Element (I)
+                 - A) mod abs N = 0);
+   --  PP.pm: rootmod. One K-th root of A modulo |N|. A negative K first
+   --  inverts A; a zero K needs A = 1 modulo |N| and gives one; a square
+   --  root is the smaller of the root and its negative. Undefined when N is
+   --  zero, A has no root or no inverse, or A is zero and K is not positive.
+   --  A modulus of one gives zero. A discrete logarithm in a subgroup of
+   --  more than 10_000_000 elements raises Constraint_Error.
+   function Rootmod (A, K, N : BI.Big_Integer) return Optional_Big
+     with Post => (if N = 0 then not Rootmod'Result.Defined)
+       and then (if Rootmod'Result.Defined then
+          Rootmod'Result.Value >= 0 and then Rootmod'Result.Value < abs N);
+   --  PP.pm: allrootmod. Every K-th root of A modulo |N|, ascending, with
+   --  the sign rules of Rootmod. K = 0 lists every residue when A = 1 modulo
+   --  |N| and none otherwise. More than Maximum_Roots roots raise
+   --  Maximum_Roots_Exceeded.
+   function Allrootmod (A, K, N : BI.Big_Integer) return Int_Vector
+     with Post => (for all I in 1 .. Natural (Allrootmod'Result.Length) =>
+       Allrootmod'Result.Element (I) >= 0
+       and then Allrootmod'Result.Element (I) < abs N);
+   --  PP.pm: is_qr. True when A is a square modulo |N|. A modulus of one or
+   --  two gives True; a modulus of zero gives False (MPU undef).
+   function Is_Qr (A, N : BI.Big_Integer) return Boolean
+     with Post => (if N = 0 then not Is_Qr'Result);
+   --  PP.pm: qnr. The least prime that is a quadratic nonresidue of |N|;
+   --  one and two for moduli one and two, undefined for zero, and zero when
+   --  no such prime is found (as in PP.pm).
+   function Qnr (N : BI.Big_Integer) return Optional_Big
+     with Post => Qnr'Result.Defined = (N /= 0);
+   --  PP.pm: cornacchia. A solution (X, Y) of X**2 + D*Y**2 = N for
+   --  nonnegative D and N (contract error otherwise). N = 0 gives (0, 0).
+   --  Undefined when no solution exists. A composite N is searched over
+   --  Y up to sqrt (N / D); a range above 10_000_000 raises Constraint_Error.
+   function Cornacchia (D, N : BI.Big_Integer) return Cornacchia_Result
+     with Pre => D >= 0 and then N >= 0,
+          Post => (if Cornacchia'Result.Defined then
+            Cornacchia'Result.X >= 0 and then Cornacchia'Result.Y >= 0
+            and then Cornacchia'Result.X * Cornacchia'Result.X
+              + D * Cornacchia'Result.Y * Cornacchia'Result.Y = N);
 end Math_Prime_Util.Big.Modular;
