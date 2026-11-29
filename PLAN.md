@@ -37,6 +37,7 @@ user-level with `alr -n toolchain --select gnat_native gprbuild`; `Interfaces.Un
 Alire crates found: `aunit` 26.0.0, `gnatcov` 26.2.1, `gnatformat` 26.0.0, `gnatprove`, `gnatdoc`; no `gnatcheck`
 crate. Still VERIFY: gnatprove/gnatcov command lines, `alr publish` details, licence expression acceptance, oldest
 supported GNAT, setup-alire action version. Crate description limit is 72 characters.
+Finding 2026-11-28 (trillian, offline): `gnatprove` and `gnatcov` are not installed and could not be installed offline (neither is in the Alire cache); the scripts `tools/prove.sh` and `tools/cover.sh` exist and exit 2 with `tool missing: <tool>`; `tools/gate.sh` does not call them; the real run is open until the tool is installed (see docs/verification.md).
 
 ## 3. How Ada distributes libraries (CPAN / PyPI equivalent) and how to publish
 
@@ -83,6 +84,7 @@ pipeline; `0.x` while the API moves; `1.0.0` when STATUS.md shows 428/428 and th
   command runs with the crate's environment.
 - Install through Alire (never system-wide): `gnat_native`, `gprbuild`, plus the crates `aunit` (unit tests),
   `gnatcov`/GNATcoverage and `gnatprove` (**VERIFY** crate names: `alr search gnatcov gnatprove gnatformat`).
+  Finding 2026-11-28: the index lists `gnatprove` 16.1.0, `gnatcov` 26.2.1 and `gnatcov_bin` 26.2.1; the tools are not installed and neither could be installed offline. The scripts exist, exit 2 with `tool missing: <tool>`, the gate does not call them, and the real run is open until the tool is installed.
 - Pin the minimum supported compiler (the MSRV equivalent) in `alire.toml` `[[depends-on]] gnat = ">=13"` and have
   CI build with that oldest version as well as the newest.
 - Perl is not needed: the oracle is the Rust port's committed fixtures. Only if a fixture family is missing, use
@@ -162,6 +164,7 @@ The pytest-bdd wrappers were removed because the gate cannot run them offline an
    per package; the README carries the numbers. Exemptions need a written reason in the source
    (`pragma Annotate (Xcov, Exempt_On, "...")`). **VERIFY** the exact `gnatcov` command lines in phase 0 and
    record them in `tools/cover.sh`.
+   Finding 2026-11-28: `gnatcov` is not installed and could not be installed offline, so the command lines in `tools/cover.sh` are unverified (tested with a stand-in only); the script exits 2 with `tool missing: gnatcov`, the gate does not call it, and the real run is open until the tool is installed.
 6. **Static checks and sanitizers.** Compile with `-gnatwa -gnatwe -gnaty` (all warnings, warnings are errors,
    style checks), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
    runtime supports it. `gnatcheck` with a committed rules file; `gnatformat` (or `gnatpp`) must leave the tree
