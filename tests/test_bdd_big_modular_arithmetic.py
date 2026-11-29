@@ -11,6 +11,9 @@ scenarios("features/big_modular_arithmetic.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_modular.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-modular.ads"
 FIXTURES = foundation.ROOT / "tests/fixtures"
+# The binomialmod rows of bigint_modular.tsv that PP.pm cannot compute
+# (entry 8 of docs/upstream-findings.md) are named skips of the unit.
+BINOMIAL_SKIPS = 34
 OPERATIONS = (
     "Binomialmod", "Chinese", "Chinese2", "Factorialmod", "Lucasumod",
     "Lucasvmod", "Lucasuvmod", "Muladdmod", "Mulsubmod", "Negmod", "Submod",
@@ -48,17 +51,27 @@ def declared():
         assert re.search(rf"function {name}\b", spec), name
     assert "SPARK_Mode => Off" in spec
 # Justification: the accounting line and the fixture counts must agree.
-@then("the foundational rows of bigint_modular.tsv and bigint_modhelpers.tsv are all replayed with no skip")
+@then("the foundational rows of bigint_modular.tsv and bigint_modhelpers.tsv are replayed and the 34 binomialmod rows of finding 8 are named skips")
 def foundational(completed):
     output = assert_passed(completed)
     assert len(rows("bigint_modular.tsv", {
         "binomialmod", "chinese", "factorialmod", "lucasumod",
         "lucasvmod"})) == 623
+    errors = [p for p in rows("bigint_modular.tsv", {"binomialmod"})
+              if p[2:] == ["ERROR"]]
+    assert len(errors) == BINOMIAL_SKIPS
     assert len(rows("bigint_modhelpers.tsv", {
         "chinese2", "lucasuvmod", "muladdmod", "mulsubmod", "negmod",
         "submod"})) == 18
-    assert "rows foundation bigint_modular=623 bigint_modhelpers=18" in output
-    assert "skips foundation none" in output
+    assert (f"rows foundation bigint_modular={623 - BINOMIAL_SKIPS} "
+            "bigint_modhelpers=18") in output
+    assert (f"skips foundation binomialmod named {BINOMIAL_SKIPS} "
+            "(finding 8)") in output
+    named = [x for x in output.splitlines()
+             if x.startswith("named skip bigint_modular.tsv:")]
+    assert len(named) == BINOMIAL_SKIPS, named
+    assert all(" binomialmod finding 8 of docs/upstream-findings.md" in x
+               for x in named), named
 # Justification: the edge cases of the unit run in the same checked suite.
 @then("the signed and zero modulus edge cases pass")
 def edges(completed):
@@ -95,8 +108,9 @@ def accounting(completed):
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
     assert len(lines) == 1, lines
     counts = wide_counts()
-    foundation_rows = 623 + 18 + counts["arith"] + counts["owner"]
-    assert foundation_rows == 6876
+    foundation_rows = (623 - BINOMIAL_SKIPS + 18 + counts["arith"]
+                       + counts["owner"])
+    assert foundation_rows == 6842
     # Rows of the roots unit are counted by test_bdd_big_modular_roots.py.
     match = re.fullmatch(
         r"replay compat_big_modular replayed=(\d+) skipped=(\d+)", lines[0])
