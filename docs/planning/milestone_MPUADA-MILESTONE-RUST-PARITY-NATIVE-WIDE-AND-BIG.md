@@ -81,6 +81,9 @@ Output (step markers; exit 0):
 
 Both library builds and the tests build passed (136.23, 179.39 and 241.20 seconds respectively). The gate's status tests passed 8 tests, proof-script tests 4, and coverage-script tests 8; BDD checker tests passed 8 and its source check inspected 70 files. The full runner passed the gate verdict checks. Its captured output was shortened by the command transport, so the independent replay run in part 2 preserves its complete counters instead. These script tests do not constitute GNATprove or GNATcoverage measurements.
 
+Compression follow-up: the same gate command was rerun on 2026-11-29 after this documentation edit;
+all listed steps passed again (`== gate: green`, exit 0).
+
 ## 2. Fixture replay accounting
 
 The checkout contains 45 TSV files, including all 24 `bigint_*.tsv` files. Excluding `modular_speed.tsv`, `proving_bls15_lucas.tsv` and `proving_factor_bounds.tsv` gives the packet's 42; all three additional files are included in this audit. Counts below distinguish fixture data rows from suite counters; suites can select subsets, overlap, or combine files. No sum of overlapping counters is claimed as unique row coverage.
