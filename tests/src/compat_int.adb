@@ -395,6 +395,23 @@ package body Compat_Int is
       AUnit.Assertions.Assert (not C.Assume_RH, "assume_rh default");
    end Test_Prime_Get_Config;
 
+   function Expected_Verbose (Value : String) return Natural is
+      Result : Natural := 0;
+   begin
+      for C of Value loop
+         declare
+            Digit : constant Natural :=
+              Character'Pos (C) - Character'Pos ('0');
+         begin
+            if Result > (Natural'Last - Digit) / 10 then
+               return Natural'Last;
+            end if;
+            Result := Result * 10 + Digit;
+         end;
+      end loop;
+      return Result;
+   end Expected_Verbose;
+
    procedure Test_Prime_Set_Config (T : in out Test_Case'Class) is
       use Math_Prime_Util.Config;
       Count : Natural := 0;
@@ -422,8 +439,7 @@ package body Compat_Int is
                   Expected.Verbose_Value :=
                     To_Unbounded_String (To_String (Row.Result));
                   Expected.Verbose :=
-                    (if To_String (Row.Result)'Length > 9 then Natural'Last
-                     else Natural'Value (To_String (Row.Result)));
+                    Expected_Verbose (To_String (Row.Result));
                else
                   Expected.Assume_RH := Row.Result = "1";
                end if;

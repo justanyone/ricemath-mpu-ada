@@ -77,6 +77,22 @@ package body Compat_Config_Memfree is
          "invalid verbose value refused without changing settings");
       Ada.Text_IO.Put_Line ("replay compat_config_memfree verbose_digits ok");
    end Test_Verbose_Digit_Strings;
+   function Expected_Verbose (Value : String) return Natural is
+      Result : Natural := 0;
+   begin
+      for C of Value loop
+         declare
+            Digit : constant Natural :=
+              Character'Pos (C) - Character'Pos ('0');
+         begin
+            if Result > (Natural'Last - Digit) / 10 then
+               return Natural'Last;
+            end if;
+            Result := Result * 10 + Digit;
+         end;
+      end loop;
+      return Result;
+   end Expected_Verbose;
    --  Replay every row of config.tsv: an error row raises
    --  Configuration_Error and leaves the settings as they were.
    procedure Test_Config_Replay (T : in out Test_Case'Class) is
@@ -97,8 +113,7 @@ package body Compat_Config_Memfree is
                Expected.Verbose_Value :=
                  To_Unbounded_String (To_String (Row.Result));
                Expected.Verbose :=
-                 (if To_String (Row.Result)'Length > 9 then Natural'Last
-                  else Natural'Value (To_String (Row.Result)));
+                 Expected_Verbose (To_String (Row.Result));
             else
                Expected.Assume_RH := Row.Result = "1";
             end if;
