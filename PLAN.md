@@ -42,12 +42,13 @@ crate. Crate description limit is 72 characters. The `setup-alire` action at `@v
 below), and the items under "Open items for the owner and for a connected host".
 Finding 2026-11-28 (trillian, offline): `gnatprove` and `gnatcov` are not installed and could not be installed offline (neither is in the Alire cache); the scripts `tools/prove.sh` and `tools/cover.sh` exist and exit 2 with `tool missing: <tool>`; `tools/gate.sh` does not call them; the real run is open until the tool is installed (see docs/verification.md).
 Finding 2026-11-28 (trillian, offline, GNATdoc): `command -v gnatdoc` prints nothing (exit 1); `ls ~/.local/share/alire/releases` lists only `aunit_26.0.0_b882e96a`; `alr -n exec -- sh -c 'command -v gnatdoc'` fails (exit 1); `alr -n search gnatdoc` lists the index entries `gnatdoc` 26.0.0, `gnatdoc_bin` 26.0.0 and `libgnatdoc` 26.0.0 (exit 0, no prompt) but none is installed or in the Alire cache, so GNATdoc does not run offline. `tools/docs.sh` exists and exits 2 with `tool missing: gnatdoc`; `tools/gate.sh` has no docs step and `math_prime_util.gpr` has no `Documentation` package yet; add both after a standalone run of `tools/docs.sh` with the real tool is green. Its GNATdoc command line is unverified.
+Verification 2026-11-28 (trillian, offline, Alire matrix): `alr -n toolchain` lists `gnat_native` 16.1.0 and `gprbuild` 26.0.1 (both Default), and `~/.local/share/alire/toolchains` holds only `gnat_native_16.1.0_9f74f58a` and `gprbuild_26.0.1_e3f27f25`, so GNAT 16 is the only tested major. `alire.toml` therefore has `[[depends-on]] gnat = ">=16"` and records no older tested compiler; raise the matrix to an older major only after a connected host installs and tests it (owner step). The `[[actions]]` entry of type `test` runs `tools/test.sh`. Results on `task/mpuada-ci-matrix-and-release-archive-1-20261128-xo`: `alr -n build --release` finished successfully in 14 s with no warning lines, and `alr -n test` ended successfully (546 of 546 AUnit tests, 4 min 43 s) with the offline resolver; no network was needed, and no compiler or tool was downloaded. Limit: this checks GNAT 16.1.0 only, so no older GNAT and no CI matrix leg of an older compiler was verified. Publishing and tags stay owner steps.
 
 **Open items for the owner and for a connected host** (each needs a decision or a tool that this host does not have):
 - Licence acceptance: whether the Alire index accepts `GPL-1.0-or-later OR Artistic-1.0-Perl` (see the License row above).
 - Publish details: the exact `alr publish` flow of the installed `alr`, and the key that keeps `reference/` out of the release archive (see section 3).
 - GNATprove, GNATcoverage and GNATdoc: install them on a box (owner step); then run `tools/prove.sh`, `tools/cover.sh` and `tools/docs.sh` and add them to the gate.
-- The `gnatcov` command lines in `tools/cover.sh` (section 7, item 5) and the oldest supported GNAT (`[[depends-on]] gnat` is not set in `alire.toml`).
+- The `gnatcov` command lines in `tools/cover.sh` (section 7, item 5) and the oldest supported GNAT (`[[depends-on]] gnat = ">=16"` is set in `alire.toml`; GNAT 16 is the only tested major, see the 2026-11-28 Alire matrix verification above).
 - Publishing itself (token, tag `v0.1.0`, `alr publish`) is an owner-run step.
 
 ## 3. How Ada distributes libraries (CPAN / PyPI equivalent) and how to publish
@@ -96,7 +97,7 @@ pipeline; `0.x` while the API moves; `1.0.0` when STATUS.md shows 428/428 and th
 - Install through Alire (never system-wide): `gnat_native`, `gprbuild`, plus the crates `aunit` (unit tests),
   `gnatcov`/GNATcoverage and `gnatprove` (crate names confirmed with `alr -n search gnatprove`, `alr -n search gnatcov`, `alr -n search gnatformat` and `alr -n search gnatdoc`; all four are in the index).
   Finding 2026-11-28: the index lists `gnatprove` 16.1.0, `gnatcov` 26.2.1 and `gnatcov_bin` 26.2.1; the tools are not installed and neither could be installed offline. The scripts exist, exit 2 with `tool missing: <tool>`, the gate does not call them, and the real run is open until the tool is installed.
-- Pin the minimum supported compiler (the MSRV equivalent) in `alire.toml` `[[depends-on]] gnat = ">=13"` and have
+- Pin the minimum supported compiler (the MSRV equivalent) in `alire.toml` `[[depends-on]] gnat = ">=16"` (the oldest tested major; 16 is the only one tested so far) and have
   CI build with that oldest version as well as the newest.
 - Perl is not needed: the oracle is the Rust port's committed fixtures. Only if a fixture family is missing, use
   the Rust repo's `tools/perl-env.sh` + `tools/gen_fixtures.pl` there, then copy the new `.tsv` here.

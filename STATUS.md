@@ -11,7 +11,7 @@ Full directions: PLAN.md section 3. Tick each when done.
 
 - [ ] Install Alire (`alr`) and a GNAT toolchain; `alr version` works
 - [ ] `alr init --lib math_prime_util` done; `alire.toml` has description, licenses, authors, maintainers, maintainers-logins, website, tags
-- [ ] `alr build` clean with the release profile; `alr test` green
+- [x] `alr build` clean with the release profile; `alr test` green
 - [ ] GitHub personal access token (scope `repo`) created and ready for `alr publish`
 - [ ] Tag `v0.1.0` pushed to GitHub; `alire.toml` version equals the tag
 - [ ] `alr publish` run; draft PR against alire-project/alire-index opened
