@@ -1,5 +1,5 @@
 with Math_Prime_Util.Big.Arith;
-package body Math_Prime_Util.Big.Counts.Fixed is
+package body Math_Prime_Util.Big.Fixed is
    Ten : constant BI.Big_Integer := BI.To_Big_Integer (10);
    function Digit_Count (N : BI.Big_Integer) return Positive is
      (Image (BI.Big_Integer'(abs N))'Length);
@@ -125,7 +125,7 @@ package body Math_Prime_Util.Big.Counts.Fixed is
    end Ln;
    function Sqrt (F : Fixed) return Fixed is
      (Arith.Sqrtint (F * Unit));
-   function Li_Double_Text (R : BI.Big_Integer) return Fixed is
+   function Li (R : BI.Big_Integer) return Fixed is
       L : constant Fixed := Ln (From_Int (R));
       Term : Fixed := L;
       Sum : Fixed := L;
@@ -137,8 +137,10 @@ package body Math_Prime_Util.Big.Counts.Fixed is
          exit when Term = 0;
          Sum := Sum + Term / N;
       end loop;
-      return Round_Sig (Euler_Value + Ln (L) + Sum, 15);
-   end Li_Double_Text;
+      return Euler_Value + Ln (L) + Sum;
+   end Li;
+   function Li_Double_Text (R : BI.Big_Integer) return Fixed is
+     (Round_Sig (Li (R), 15));
    function Min_Acc (X, Y : Number) return Natural is
      (if X.Acc = 0 then Y.Acc
       elsif Y.Acc = 0 then X.Acc
@@ -223,4 +225,4 @@ package body Math_Prime_Util.Big.Counts.Fixed is
       Inv_X := R (Mul (Inv_X, Xw, Scale));
       Result := Make (Round_Sig (Inv_X, Final) / Shift, Final);
    end Li_Asymptotic;
-end Math_Prime_Util.Big.Counts.Fixed;
+end Math_Prime_Util.Big.Fixed;

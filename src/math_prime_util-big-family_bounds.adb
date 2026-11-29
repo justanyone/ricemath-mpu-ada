@@ -3,8 +3,10 @@ with Ada.Numerics.Long_Long_Elementary_Functions;
 with Math_Prime_Util.Arith;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Counts;
+with Math_Prime_Util.Big.Fixed;
 with Math_Prime_Util.Families;
 with Math_Prime_Util.Powers;
+with Math_Prime_Util.Real;
 package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
    use type U64;
    package Bc renames Math_Prime_Util.Big.Counts;
@@ -12,6 +14,8 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
    package Ba renames Math_Prime_Util.Big.Arith;
    package Na renames Math_Prime_Util.Arith;
    package Np renames Math_Prime_Util.Powers;
+   package Fx renames Math_Prime_Util.Big.Fixed;
+   package Nr renames Math_Prime_Util.Real;
    package Ef renames Ada.Numerics.Long_Elementary_Functions;
    package Wf renames Ada.Numerics.Long_Long_Elementary_Functions;
    subtype Big is BI.Big_Integer;
@@ -396,8 +400,11 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
    end Count_Bound;
    --  PP.pm: semiprime_count_approx and nth_semiprime_approx, as MPU
    --  dispatches them: the C forms in the native range.
-   function Semiprime_Count_Approx (N : Big) return Big;
-   function Semiprime_Count_Approx (N : Big) return Big is
+   --  constants.h: MPU_MAX_SEMI_PRIME_IDX, the last index XS.xs sends to
+   --  nth_semiprime_approx of semi_primes.c.
+   Max_Semiprime_Index : constant Big := 1_701_748_900_850_019_777;
+   function Semiprime_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer is
       X, L1, L2, Est : Double;
    begin
       if Fits_U64 (N) then
@@ -410,22 +417,23 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
                          + 0.44233207922 * L2 + 1.65236647896 * Ef.Log (L2));
       return Toint (Est + 0.5);
    end Semiprime_Count_Approx;
-   function Nth_Semiprime_Approx (N : Big) return Big;
-   function Nth_Semiprime_Approx (N : Big) return Big is
+   function Nth_Semiprime_Approx (N : BI.Big_Integer) return Optional_Big is
       Native : Int.Optional_U64;
       X, L1, L2, Est : Double;
    begin
-      if Fits_U64 (N) then
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Semiprime_Index then
          Native := Nf.Nth_Semiprime_Approx (To_U64 (N));
          if Native.Defined then
-            return To_Big (Native.Value);
+            return Defined_Value (To_Big (Native.Value));
          end if;
       end if;
       X := To_Double (N) + 0.000000001;
       L1 := Ef.Log (X);
       L2 := Ef.Log (L1);
       Est := 0.966 * X * L1 / L2;
-      return Toint (Est + 0.5);
+      return Defined_Value (Toint (Est + 0.5));
    end Nth_Semiprime_Approx;
    --  PP.pm: almost_prime_count_approx (the sub, for K of three or more
    --  and N of at least 2**K). The bounds come through the dispatch.
@@ -719,7 +727,7 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
          elsif Kn = 1 then
             return Bc.Nth_Prime_Approx (N);
          elsif Kn = 2 then
-            return Defined_Value (Nth_Semiprime_Approx (N));
+            return Nth_Semiprime_Approx (N);
          end if;
       elsif Kn = 0 then
          return Defined_Value (Small (if N = 1 then 1 else 0));
@@ -875,40 +883,17 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
    Big_Digits : constant := 40;
    Work_Digits : constant := 90;
    Work_Unit : constant Big := Ten ** Work_Digits;
-   --  2 * atanh (Z) for a fixed-point Z in [0, 1/3]: the series of ln.
-   function Atanh_Twice (Z : Big) return Big;
-   function Atanh_Twice (Z : Big) return Big is
-      Z2 : constant Big := Z * Z / Work_Unit;
-      Term : Big := Z;
-      Sum : Big := Z;
-      I : Natural := 1;
-   begin
-      loop
-         Term := Term * Z2 / Work_Unit;
-         exit when Term = 0;
-         I := I + 2;
-         Sum := Sum + Term / Small (I);
-      end loop;
-      return 2 * Sum;
-   end Atanh_Twice;
-   function Ln_Two return Big is (Atanh_Twice (Work_Unit / 3));
+   --  The logarithms are those of the shared fixed-point package
+   --  (Big.Fixed, 100 decimals), cut to the Work_Digits decimals.
+   Cut : constant Big := Ten ** (Fx.Scale_Digits - Work_Digits);
+   function Ln_Two return Big is (Fx.Ln (2 * Fx.Unit) / Cut);
    --  ln (A / B) in fixed point, for positive A and B with A >= B.
    function Ln_Ratio (A, B : Big) return Big
      with Pre => A > 0 and then B > 0 and then A >= B;
    function Ln_Ratio (A, B : Big) return Big is
-      K : Natural := Bit_Length (A) - Bit_Length (B);
-      R : Big;
-   begin
-      if A < B * Two ** K then
-         K := K - 1;
-      end if;
-      --  A / (B * 2**K) lies in [1, 2).
-      R := A * Work_Unit / (B * Two ** K);
-      return Small (K) * Ln_Two
-        + Atanh_Twice ((R - Work_Unit) * Work_Unit / (R + Work_Unit));
-   end Ln_Ratio;
+     (Fx.Ln (A * Fx.Unit / B) / Cut);
    --  exp (T) for a fixed-point T >= 0, as the fixed-point Mantissa times
-   --  2**Shift.
+   --  2**Shift. Big.Fixed has no exp: this is the only one of the Big units.
    procedure Exp_Fixed (T : Big; Mantissa : out Big; Shift : out Natural)
      with Pre => T >= 0;
    procedure Exp_Fixed (T : Big; Mantissa : out Big; Shift : out Natural) is
@@ -1096,4 +1081,363 @@ package body Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
       return Optional_Big is (Nth_Prime_Pow (Count_Lower, N));
    function Nth_Prime_Power_Upper (N : BI.Big_Integer)
       return Optional_Big is (Nth_Prime_Pow (Count_Upper, N));
+   --  The inverse of li, the lucky numbers, the Ramanujan primes and the
+   --  twin primes. constants.h: the last index XS.xs sends to the C code
+   --  of each nth function (64-bit build).
+   Max_Lucky_Index : constant Big := 395_236_168_661_920_929;
+   Max_Ramanujan_Index : constant Big := 12_975_810_317_986_308;
+   Max_Twin_Index : constant Big := 12_975_810_317_986_308;
+   --  XS.xs: inverse_li calls the C code up to 10**12.
+   Native_Inverse_Li_Limit : constant Big := 1_000_000_000_000;
+   --  Perl's int () of a non-negative double: an integer below 2**64,
+   --  else a double, which MPU prints by its 15-digit text.
+   function Perl_Int_Value (D : Double) return Big
+     with Pre => D >= 0.0;
+   function Perl_Int_Value (D : Double) return Big is
+     (if D < Two_64_Double then Perl_Int (D) else Toint (D));
+   --  Perl's int () of a double below 2**64 that may be negative.
+   function Signed_Int (D : Double) return Big
+     with Pre => D < Two_64_Double;
+   function Signed_Int (D : Double) return Big is
+     (if D >= 0.0 then Perl_Int (D) else -Perl_Int (-D));
+   type Value_Of is access function (X : Big) return Big;
+   type Early_Stop is (No_Stop, Native_Ratio, Float_Ratio);
+   --  PP.pm: _binary_search. Bisect [Lo, Hi] for the least X whose value
+   --  reaches N and return it less one. The early stop ($exitsub) returns
+   --  the midpoint where (Hi - Lo) / Lo is below 1e-15: Native_Ratio
+   --  divides two native integers in doubles (a Math::BigInt quotient is
+   --  an integer, and Math::BigInt compares it with 1e-15 as NaN, never
+   --  below); Float_Ratio divides two Math::BigFloat values (40 digits).
+   function Binary_Search
+     (N, Low, High : Big; Value : not null Value_Of;
+      Stop : Early_Stop := No_Stop) return Big;
+   function Binary_Search
+     (N, Low, High : Big; Value : not null Value_Of;
+      Stop : Early_Stop := No_Stop) return Big is
+      Tiny : constant Fx.Fixed := Fx.From_Text ("0.000000000000001");
+      Lo : Big := Low;
+      Hi : Big := High;
+      Mid : Big;
+      function Stopped return Boolean;
+      function Stopped return Boolean is
+         Ratio : Fx.Number;
+      begin
+         if Stop = Native_Ratio then
+            return Is_Native (Hi)
+              and then To_Double (Hi - Lo) / To_Double (Lo) < 1.0e-15;
+         elsif Stop = Float_Ratio then
+            Ratio := Fx."/" (Fx.Make (Fx.From_Int (Hi - Lo)),
+                             Fx.Make (Fx.From_Int (Lo)));
+            return Ratio.Val < Tiny;
+         end if;
+         return False;
+      end Stopped;
+   begin
+      while Lo < Hi loop
+         Mid := Lo + (Hi - Lo) / 2;
+         if Stopped then
+            return Mid;
+         elsif Value (Mid) < N then
+            Lo := Mid + 1;
+         else
+            Hi := Mid;
+         end if;
+      end loop;
+      return Lo - 1;
+   end Binary_Search;
+   --  The convergent li series of the shared fixed-point package reaches
+   --  N at T.
+   function Li_Reaches (T, N : Big) return Boolean is
+     (Fx.Li (T) >= Fx.From_Int (N));
+   function Inverse_Li (N : BI.Big_Integer) return BI.Big_Integer is
+      T, Move, Lo, Hi, Mid, Step : Big;
+   begin
+      if N <= Native_Inverse_Li_Limit then
+         return To_Big (U64 (Nr.Inverse_Li (To_Double (N))));
+      end if;
+      --  PP.pm: the double inverse (inverse_li_nv of real.c, as MPU calls
+      --  it), toint of it plus one half, at most ten Newton steps
+      --  T - trunc ((li (T) - N) * ln T), then a bracket that doubles its
+      --  step and a bisection to the least T with li (T) >= N.
+      T := Toint (Nr.Inverse_Li_Nv (To_Double (N)) + 0.5);
+      for I in 1 .. 10 loop
+         Move := Fx.To_Int (Fx.Mul (Fx.Li (T) - Fx.From_Int (N),
+                                    Fx.Ln (Fx.From_Int (T))));
+         exit when Move = 0;
+         T := T - Move;
+      end loop;
+      Step := 1;
+      if Li_Reaches (T, N) then
+         Hi := T;
+         Lo := T - Step;
+         while Li_Reaches (Lo, N) loop
+            Hi := Lo;
+            Step := 2 * Step;
+            Lo := T - Step;
+         end loop;
+      else
+         Lo := T;
+         Hi := T + Step;
+         while not Li_Reaches (Hi, N) loop
+            Lo := Hi;
+            Step := 2 * Step;
+            Hi := T + Step;
+         end loop;
+      end if;
+      while Hi - Lo > 1 loop
+         Mid := (Lo + Hi) / 2;
+         if Li_Reaches (Mid, N) then
+            Hi := Mid;
+         else
+            Lo := Mid;
+         end if;
+      end loop;
+      return Hi;
+   end Inverse_Li;
+   --  PP.pm: nth_lucky_approx above the native index (N above 10**7):
+   --  the double floor (N * (ln N + (0.5 + c) * (ln ln N)**2) + 0.5) with
+   --  c = -0.0440 (0.5 + c is the double 0.456, as Perl adds them).
+   Lucky_Mult : constant Double := 0.5 - 0.0440;
+   function Lucky_Estimate (N : Big) return Double;
+   function Lucky_Estimate (N : Big) return Double is
+      X : constant Double := To_Double (N);
+      Logn : constant Double := Ef.Log (X);
+      Loglogn : constant Double := Ef.Log (Logn);
+   begin
+      return Double'Floor
+        (X * (Logn + Lucky_Mult * Loglogn * Loglogn) + 0.5);
+   end Lucky_Estimate;
+   function Nth_Lucky_Approx (N : BI.Big_Integer) return Optional_Big is
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Lucky_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Lucky_Approx (To_U64 (N)).Value));
+      end if;
+      return Defined_Value (Perl_Int_Value (Lucky_Estimate (N)));
+   end Nth_Lucky_Approx;
+   function Nth_Lucky_Lower (N : BI.Big_Integer) return Optional_Big is
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Lucky_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Lucky_Lower (To_U64 (N)).Value));
+      end if;
+      return Defined_Value
+        (Perl_Int_Value (Double'Floor (0.996 * Lucky_Estimate (N))));
+   end Nth_Lucky_Lower;
+   function Nth_Lucky_Upper (N : BI.Big_Integer) return Optional_Big is
+      B : Double;
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Lucky_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Lucky_Upper (To_U64 (N)).Value));
+      end if;
+      --  1 + int (...): an integer sum below 2**64, else a double one.
+      B := Double'Floor (1.0033 * Lucky_Estimate (N) + 0.5);
+      return Defined_Value
+        (if B < Two_64_Double then Perl_Int (B) + 1 else Toint (B + 1.0));
+   end Nth_Lucky_Upper;
+   function Lucky_Approx_Value (X : Big) return Big is
+     (Nth_Lucky_Approx (X).Value);
+   function Lucky_Lower_Value (X : Big) return Big is
+     (Nth_Lucky_Lower (X).Value);
+   function Lucky_Upper_Value (X : Big) return Big is
+     (Nth_Lucky_Upper (X).Value);
+   --  PP.pm: lucky_count_approx, _lower and _upper above U64. The search
+   --  runs between int () of the simple count bounds of PP.pm (N above
+   --  10017000), which are doubles at 2**64 and more: Perl subtracts and
+   --  shifts such a bound as a double, and a search value of 2**64 or more
+   --  (or below zero) dies in validate_integer_nonneg of nth_lucky_*.
+   function Lucky_Count (Value : not null Value_Of; N : Big) return Big;
+   function Lucky_Count (Value : not null Value_Of; N : Big) return Big is
+      X : constant Double := To_Double (N);
+      L : constant Double := Ef.Log (X);
+      Lo_D : constant Double :=
+        Double'Floor ((1.03670 - L / 299.0) * X / L * 0.99);
+      Hi_D : constant Double :=
+        Double'Floor (X / (1.065 * L - 0.55 - 3.1 / L - 2.85 / (L * L)));
+      Hi_Double : Boolean := Hi_D >= Two_64_Double;
+      Lo, Hi, Mid : Big;
+      Span : Double;
+   begin
+      if Lo_D >= Two_64_Double then
+         if Hi_D > Lo_D then
+            Croak ("lucky count: a search value of 2**64 or more");
+         end if;
+         --  The loop does not run: $lo - 1 of a double.
+         return Toint (Lo_D - 1.0);
+      end if;
+      Lo := Signed_Int (Lo_D);
+      Hi := Lo;
+      if not Hi_Double then
+         Hi := Signed_Int (Hi_D);
+      end if;
+      while (if Hi_Double then Greater (Hi_D, Lo) else Lo < Hi) loop
+         if not Hi_Double then
+            Mid := Lo + (Hi - Lo) / 2;
+         else
+            --  ($hi - $lo) >> 1 of a double: its UV, at most U64'Last.
+            Span := Hi_D - Signed_Double (Lo);
+            Mid := To_Big (U64'Last);
+            if Span < Two_64_Double then
+               Mid := Perl_Int (Span);
+            end if;
+            Mid := Lo + Mid / 2;
+         end if;
+         if Mid < 0 or else Mid >= Two_64 then
+            Croak ("lucky count: a search value outside 0 .. 2**64-1");
+         elsif Value (Mid) < N then
+            Lo := Mid + 1;
+         else
+            Hi := Mid;
+            Hi_Double := False;
+         end if;
+      end loop;
+      return Lo - 1;
+   end Lucky_Count;
+   function Lucky_Count_Approx (N : BI.Big_Integer) return BI.Big_Integer is
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Lucky_Count_Approx (To_U64 (N)));
+      end if;
+      return Lucky_Count (Lucky_Approx_Value'Access, N);
+   end Lucky_Count_Approx;
+   function Lucky_Count_Lower (N : BI.Big_Integer) return BI.Big_Integer is
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Lucky_Count_Lower (To_U64 (N)));
+      end if;
+      return Lucky_Count (Lucky_Upper_Value'Access, N);
+   end Lucky_Count_Lower;
+   function Lucky_Count_Upper (N : BI.Big_Integer) return BI.Big_Integer is
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Lucky_Count_Upper (To_U64 (N)));
+      end if;
+      return 1 + Lucky_Count (Lucky_Lower_Value'Access, N);
+   end Lucky_Count_Upper;
+   --  PP.pm: nth_ramanujan_prime_lower and _upper above the native index
+   --  (N above 3.1e9 and 10**10): nth_prime_lower (2 * N) and
+   --  (346 * nth_prime_upper (3 * N)) >> 9, through the MPU dispatch of
+   --  Big.Counts.
+   function Ramanujan_Lower (N : Big) return Big is
+     (Bc.Nth_Prime_Lower (2 * N).Value);
+   function Ramanujan_Upper (N : Big) return Big is
+     (346 * Bc.Nth_Prime_Upper (3 * N).Value / 512);
+   function Nth_Ramanujan_Prime_Approx (N : BI.Big_Integer)
+      return Optional_Big is
+      Lo, Hi : Big;
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Ramanujan_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Ramanujan_Prime_Approx (To_U64 (N)).Value));
+      end if;
+      Lo := Ramanujan_Lower (N);
+      Hi := Ramanujan_Upper (N);
+      return Defined_Value (Lo + (Hi - Lo) / 2);
+   end Nth_Ramanujan_Prime_Approx;
+   function Nth_Ramanujan_Prime_Lower (N : BI.Big_Integer)
+      return Optional_Big is
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Ramanujan_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Ramanujan_Prime_Lower (To_U64 (N)).Value));
+      end if;
+      return Defined_Value (Ramanujan_Lower (N));
+   end Nth_Ramanujan_Prime_Lower;
+   function Nth_Ramanujan_Prime_Upper (N : BI.Big_Integer)
+      return Optional_Big is
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Ramanujan_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Ramanujan_Prime_Upper (To_U64 (N)).Value));
+      end if;
+      return Defined_Value (Ramanujan_Upper (N));
+   end Nth_Ramanujan_Prime_Upper;
+   function Ramanujan_Approx_Value (X : Big) return Big is
+     (Nth_Ramanujan_Prime_Approx (X).Value);
+   function Ramanujan_Lower_Value (X : Big) return Big is
+     (Nth_Ramanujan_Prime_Lower (X).Value);
+   function Ramanujan_Upper_Value (X : Big) return Big is
+     (Nth_Ramanujan_Prime_Upper (X).Value);
+   --  PP.pm: ramanujan_prime_count_* above U64 search between
+   --  prime_count_lower (N) / 3 and prime_count_upper (N) >> 1.
+   function Ramanujan_Prime_Count_Lower (N : BI.Big_Integer)
+      return BI.Big_Integer is
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Ramanujan_Prime_Count_Lower (To_U64 (N)));
+      end if;
+      return Binary_Search
+        (N, Bc.Prime_Count_Lower (N) / 3, Bc.Prime_Count_Upper (N) / 2,
+         Ramanujan_Upper_Value'Access);
+   end Ramanujan_Prime_Count_Lower;
+   function Ramanujan_Prime_Count_Upper (N : BI.Big_Integer)
+      return BI.Big_Integer is
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Ramanujan_Prime_Count_Upper (To_U64 (N)));
+      end if;
+      return 1 + Binary_Search
+        (N, Bc.Prime_Count_Lower (N) / 3, Bc.Prime_Count_Upper (N) / 2,
+         Ramanujan_Lower_Value'Access);
+   end Ramanujan_Prime_Count_Upper;
+   function Ramanujan_Prime_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer is
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Ramanujan_Prime_Count_Approx (To_U64 (N)));
+      end if;
+      return Binary_Search
+        (N, Ramanujan_Prime_Count_Lower (N), Ramanujan_Prime_Count_Upper (N),
+         Ramanujan_Approx_Value'Access, Native_Ratio);
+   end Ramanujan_Prime_Count_Approx;
+   function Twin_Prime_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer is
+      X, Logn, Li2 : Double;
+   begin
+      if Fits_U64 (N) then
+         return To_Big (Nf.Twin_Prime_Count_Approx (To_U64 (N)));
+      end if;
+      --  PP.pm above 32e6, without the empirical correction factor.
+      X := To_Double (N);
+      Logn := Ef.Log (X);
+      Li2 := Nr.Exponentialintegral (Logn) + 2.8853900817779268147198494
+        - X / Logn;
+      return Perl_Int_Value (1.32032363169373914785562422 * Li2 + 0.5);
+   end Twin_Prime_Count_Approx;
+   function Twin_Count_Value (X : Big) return Big is
+     (Twin_Prime_Count_Approx (X));
+   function Nth_Twin_Prime_Approx (N : BI.Big_Integer) return Optional_Big
+   is
+      Logn, Scaled : Fx.Number;
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N <= Max_Twin_Index then
+         return Defined_Value
+           (To_Big (Nf.Nth_Twin_Prime_Approx (To_U64 (N)).Value));
+      end if;
+      --  PP.pm above 1e16: N is a Math::BigFloat, ln N is rounded to 40
+      --  digits, and the products N * ln N * ln N, 0.7 * and 1.1 * it are
+      --  exact; int () truncates.
+      Logn := Fx.Ln (Fx.Make (Fx.From_Int (N)));
+      Scaled := Fx."*" (Fx."*" (Fx.Make (Fx.From_Int (N)), Logn), Logn);
+      return Defined_Value
+        (Binary_Search
+           (N, Fx.To_Int (Fx."*" (Fx.Num ("0.7"), Scaled).Val),
+            Fx.To_Int (Fx."*" (Fx.Num ("1.1"), Scaled).Val),
+            Twin_Count_Value'Access, Float_Ratio));
+   end Nth_Twin_Prime_Approx;
 end Math_Prime_Util.Big.Family_Bounds;
