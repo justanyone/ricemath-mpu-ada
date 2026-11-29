@@ -325,6 +325,42 @@ package body Compat_Big_Family_Nth is
         ("timing past native seconds="
          & Duration'Image (Seconds_Since (Start)));
    end Past_Native;
+   --  Justification: verify the requested large powerful indexes by an
+   --  independent exact count on each side of the returned value.
+   procedure Powerful_Past_Native (T : in out Test_Case'Class);
+   procedure Powerful_Past_Native (T : in out Test_Case'Class) is
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      type Sample is record
+         N, K : BI.Big_Integer;
+      end record;
+      Samples : constant array (1 .. 2) of Sample :=
+        [(V ("12938036"), V ("3")), (V ("9331124696"), V ("2"))];
+   begin
+      Assert (T.Name /= null, "named powerful past native checks");
+      for Item of Samples loop
+         declare
+            Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+            R : constant Fn.Optional_Big := Fn.Nth_Powerful (Item.N, Item.K);
+         begin
+            Assert (R.Defined, "large powerful index is defined");
+            Assert (Pd.Is_Powerful (R.Value, Item.K),
+                    "large powerful result has the requested exponents");
+            Assert (Fc.Powerful_Count (Item.K, 1, R.Value) = Item.N,
+                    "count reaches the requested index");
+            Assert (Fc.Powerful_Count (Item.K, 1, R.Value - 1) = Item.N - 1,
+                    "count below the result is one less");
+            Ada.Text_IO.Put_Line
+              ("timing powerful past native " & Image (Item.N) & " K="
+               & Image (Item.K) & " seconds="
+               & Duration'Image (Seconds_Since (Row_Start)));
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("timing powerful past native total seconds="
+         & Duration'Image (Seconds_Since (Start)));
+      Assert (Seconds_Since (Start) < Replay_Limit,
+              "powerful past-native checks have no limit below one minute");
+   end Powerful_Past_Native;
    procedure Edges (T : in out Test_Case'Class);
    procedure Edges (T : in out Test_Case'Class) is
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
@@ -410,6 +446,8 @@ package body Compat_Big_Family_Nth is
       Registration.Register_Routine (T, Edges'Access, "edges and errors");
       Registration.Register_Routine
         (T, Past_Native'Access, "nth almost prime past native");
+      Registration.Register_Routine
+        (T, Powerful_Past_Native'Access, "nth powerful past native");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
