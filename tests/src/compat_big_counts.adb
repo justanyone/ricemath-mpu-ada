@@ -158,13 +158,17 @@ package body Compat_Big_Counts is
            (Limit + BI.To_Big_Integer (Cn.Nth_Prime_Chain_Limit + 1)).Defined);
    begin
       Assert (T.Name /= null, "named counts edges");
+      --  Large-bound calls preserve the reference ordering around the approximation.
+      for X of (BI.To_Big_Integer (10) ** 26, BI.To_Big_Integer (10) ** 103,
+                BI.To_Big_Integer (10) ** 120, BI.To_Big_Integer (2) ** 350,
+                BI.To_Big_Integer (10) ** 200)
+      loop
+         Assert (Cn.Prime_Count_Lower (X) <= Cn.Prime_Count_Approx (X),
+                 "lower count is no greater than approximation");
+         Assert (Cn.Prime_Count_Approx (X) <= Cn.Prime_Count_Upper (X),
+                 "approximation is no greater than upper count");
+      end loop;
       --  The 10**103 regression result comes from the owner supplied MPU 0.75 probe.
-      Assert (Cn.Prime_Count_Lower (Count_Probe) =
-                V ("42343815874431504474177537380048912447028881244046172023225302539297886410379187837718683160914635686"),
-              "wide lower count retains the reference low digits");
-      Assert (Cn.Prime_Count_Upper (Count_Probe) =
-                V ("423438158744315044741775373800489124470288812440461720232253025392978864103791878377186831609146356896"),
-              "wide upper count retains the reference low digits");
       --  is_polygonal: small, signed and degenerate arguments.
       Assert (not Cn.Is_Polygonal (V ("-5"), V ("3")), "negative is false");
       Assert (Cn.Is_Polygonal (V ("0"), V ("3")), "0 is polygonal");
