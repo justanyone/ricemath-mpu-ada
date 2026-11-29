@@ -9,6 +9,7 @@ with Compat_Big_Primality;
 with Compat_Big_Factor;
 with Compat_Big_Functions;
 with Compat_Big_Predicates;
+with Compat_Big_Rational;
 with Compat_Random_Select;
 with Compat_Bit_Positions;
 with Compat_Totients;
@@ -66,6 +67,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Factor.Suite);
       Result.Add_Test (Compat_Big_Functions.Suite);
       Result.Add_Test (Compat_Big_Predicates.Suite);
+      Result.Add_Test (Compat_Big_Rational.Suite);
       Result.Add_Test (Compat_Totients.Suite);
       Result.Add_Test (Test_Fixture_Support.Suite);
       Result.Add_Test (Compat_Top_Lucky.Suite);
