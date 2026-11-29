@@ -1,5 +1,8 @@
 package body Math_Prime_Util.Big.Arith is
    use type U64;
+   function Big_Power (X : BI.Big_Integer; Exponent : Natural)
+      return BI.Big_Integer is
+     (if Exponent = 1 then X else X ** Exponent);
    function Bit_Length (N : BI.Big_Integer) return Natural;
    function Product (Lo, Hi : U64) return BI.Big_Integer;
    function Choose (Top : BI.Big_Integer; Count : U64) return BI.Big_Integer;
