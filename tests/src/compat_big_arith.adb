@@ -328,6 +328,12 @@ package body Compat_Big_Arith is
          Value ("340282366920938463463374607431768211456")];
    begin
       Assert (T.Name /= null, "named Euclidean edges");
+      declare
+         A : constant BI.Big_Integer := Big (2) ** 3_299 + 1;
+      begin
+         Assert (Ar.Lcm (A, A) = A,
+                 "large equal LCM avoids oversized postcondition product");
+      end;
       for A of Values loop
          for B of Values loop
             declare
@@ -337,8 +343,12 @@ package body Compat_Big_Arith is
             begin
                Assert (E.D = D and then -A * E.X + B * E.Y = D,
                        "extended GCD identity");
-               Assert (L >= 0 and then L * D = abs (A * B),
-                       "LCM product identity");
+               Assert (L >= 0
+                       and then (if A = 0 or else B = 0 then L = 0
+                                 else L mod abs A = 0
+                                   and then L mod abs B = 0
+                                   and then L / abs A = abs B / D),
+                       "LCM divisibility and quotient identity");
                Assert (Ar.Gcd (-B, -A) = D, "GCD sign and symmetry");
 
             end;
@@ -544,6 +554,11 @@ package body Compat_Big_Arith is
               and then Ar.Is_Power (Big (1), Two ** 70)
               and then not Ar.Is_Power (Big (3), Big (0)),
               "zero and unit cases");
+      Assert (Ar.Logint (Two ** 4_096, Two) = 4_096,
+              "large logarithm beyond bigint intermediate limit");
+      Assert (Ar.Logint (Big (10) ** 1_024, Big (10)) = 1_024
+              and then Ar.Logint (Big (3) ** 2_048, Big (3)) = 2_048,
+              "large exact logarithms by nonbinary bases");
       Assert (Ar.Logint (Big (1), Big (2)) = 0
               and then Ar.Logint (Big (2), Big (2)) = 1
               and then Ar.Logint (Two ** 64 - 1, Two) = 63
