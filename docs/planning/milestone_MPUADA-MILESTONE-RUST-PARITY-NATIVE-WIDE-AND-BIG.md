@@ -43,21 +43,16 @@ MPUADA-VERIFY-PRIME-CERTIFICATE-KINDS-AND-STATUS: -3=a3907a886641dc01b5e42846b8e
 MPUADA-WARNINGS-AS-ERRORS-ALL-PROFILES: -3=03dd0d89f9456f6553509d44a6fbe466e450f3e3, -2=192192be59a06480871e00f0e697f1abc6fb5e71, -1=00877f54b6aa94d7b919ba2eb0a2f605dbc27533
 ```
 
-The six non-null dependency heads in the packet are checked separately:
+The six non-null dependency heads also pass `git merge-base --is-ancestor <head>
+bb6e35b093c996cb63ae9dc2aec1b631d51e16d0` (exit status shown):
 
 ```text
-$ git merge-base --is-ancestor c6a863a92e16fe63d2ff29f3a9eab2d89a2270b9 bb6e35b093c996cb63ae9dc2aec1b631d51e16d0
-exit 0
-$ git merge-base --is-ancestor 7c973d434fffebe941c10b079ec8dc292d7a9584 bb6e35b093c996cb63ae9dc2aec1b631d51e16d0
-exit 0
-$ git merge-base --is-ancestor e808d040a62f8abeb389711066d670f818cf3ecf bb6e35b093c996cb63ae9dc2aec1b631d51e16d0
-exit 0
-$ git merge-base --is-ancestor efbfef727c0a19b93c170c648d687c934b83076f bb6e35b093c996cb63ae9dc2aec1b631d51e16d0
-exit 0
-$ git merge-base --is-ancestor b0935d06b2abe3702f0a864693513f3d232ef7b4 bb6e35b093c996cb63ae9dc2aec1b631d51e16d0
-exit 0
-$ git merge-base --is-ancestor e1ddb43d7f0c5791287aa03d4364fd663f3a1c16 bb6e35b093c996cb63ae9dc2aec1b631d51e16d0
-exit 0
+c6a863a92e16fe63d2ff29f3a9eab2d89a2270b9: exit 0
+7c973d434fffebe941c10b079ec8dc292d7a9584: exit 0
+e808d040a62f8abeb389711066d670f818cf3ecf: exit 0
+efbfef727c0a19b93c170c648d687c934b83076f: exit 0
+b0935d06b2abe3702f0a864693513f3d232ef7b4: exit 0
+e1ddb43d7f0c5791287aa03d4364fd663f3a1c16: exit 0
 ```
 
 The first invocation, `nice -n 10 sh tools/gate.sh`, stopped at the development build because Alire could not create a runtime temporary file under `/run/user/1000`. The successful offline invocation used writable build directories:
@@ -96,20 +91,11 @@ Independent replay command (fresh run after the green gate; output filtered in m
 cd tests && nice -n 10 ./bin/test_runner
 ```
 
-Output (all replay counter lines, row summaries and AUnit verdict; non-counter progress lines omitted):
+Output (fixture counters, row summaries and verdict; duplicate, synthetic and overlapping subgroup counters omitted):
 
 ```text
 replay compat_ranges replayed=2506 skipped=9
 replay compat_range_helpers replayed=31 skipped=0
-replay big-foundation replayed=2 skipped=1
-replay big-foundation-empty replayed=0 skipped=0
-replay big-foundation-invalid replayed=1 skipped=1
-replay big-foundation-invalid replayed=4 skipped=0
-replay big-foundation-invalid replayed=2147483647 skipped=1
-replay big-modular replayed=130 skipped=0
-replay big-euclidean replayed=105 skipped=0
-replay big-symbols replayed=94 skipped=0
-replay big-arith replayed=329 skipped=0
 replay big-arith-all replayed=769 skipped=0
 replay compat_big_primality replayed=2545 skipped=5
 replay compat_big_factor replayed=1132 skipped=0
@@ -153,14 +139,9 @@ replay compat_combinat replayed=401 skipped=2
 replay compat_sieve replayed=2095 skipped=22
 replay compat_digits replayed=571 skipped=95
 replay compat_rational replayed=24 skipped=2
-replay compat_modular replayed=5155 skipped=550
 replay compat_real replayed=255 skipped=17
 replay compat_factor replayed=445 skipped=3
-replay compat_random replayed=737 skipped=798
 replay compat_factor_classes replayed=2265 skipped=9
-replay compat_arith euler_phi replayed=24 skipped=0
-replay compat_arith moebius replayed=23 skipped=0
-replay compat_arith replayed=189 skipped=68
 replay Compat_Powers replayed=5258 skipped=18
 replay Compat_Proving replayed=14 skipped=130
 replay bigint_primality replayed= 198 skipped= 186
@@ -314,30 +295,16 @@ Actual declarations take precedence over the older layout comments in `math_prim
 rg -N '^ *package Math_Prime_Util[.]Big' src/math_prime_util-big*.ads
 ```
 
-Output (declaration names, paths omitted):
+Output (declaration names, paths omitted, three names per line):
 
 ```text
-Math_Prime_Util.Big.Arith
-Math_Prime_Util.Big.Combinat
-Math_Prime_Util.Big.Counts
-Math_Prime_Util.Big.Factor
-Math_Prime_Util.Big.Families
-Math_Prime_Util.Big.Family_Bounds
-Math_Prime_Util.Big.Family_Counts
-Math_Prime_Util.Big.Family_Nth
-Math_Prime_Util.Big.Fixed
-Math_Prime_Util.Big.Functions
-Math_Prime_Util.Big.Goldbach
-Math_Prime_Util.Big.Iter
-Math_Prime_Util.Big.Modular
-Math_Prime_Util.Big.Predicates
-Math_Prime_Util.Big.Primality
-Math_Prime_Util.Big.Proving.EC_Affine
-Math_Prime_Util.Big.Proving
-Math_Prime_Util.Big.Random
-Math_Prime_Util.Big.Rational
-Math_Prime_Util.Big.Sequences
-Math_Prime_Util.Big
+Math_Prime_Util.Big.Arith, Math_Prime_Util.Big.Combinat, Math_Prime_Util.Big.Counts
+Math_Prime_Util.Big.Factor, Math_Prime_Util.Big.Families, Math_Prime_Util.Big.Family_Bounds
+Math_Prime_Util.Big.Family_Counts, Math_Prime_Util.Big.Family_Nth, Math_Prime_Util.Big.Fixed
+Math_Prime_Util.Big.Functions, Math_Prime_Util.Big.Goldbach, Math_Prime_Util.Big.Iter
+Math_Prime_Util.Big.Modular, Math_Prime_Util.Big.Predicates, Math_Prime_Util.Big.Primality
+Math_Prime_Util.Big.Proving.EC_Affine, Math_Prime_Util.Big.Proving, Math_Prime_Util.Big.Random
+Math_Prime_Util.Big.Rational, Math_Prime_Util.Big.Sequences, Math_Prime_Util.Big
 ```
 
 The 24 bigint fixture owners are listed once in the table in part 2; multiple units may reference a file.
