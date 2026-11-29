@@ -20,7 +20,6 @@ package body Compat_Factor_Classes is
    use type U64;
    use type AUnit.Message_String;
    use type Primality.Prime_Result;
-   package BI renames Math_Prime_Util.Big.BI;
 
    type Classes_Case is new Test_Case with null record;
    type Classes_Case_Access is access all Classes_Case;
@@ -299,11 +298,13 @@ package body Compat_Factor_Classes is
       end loop;
       AUnit.Assertions.Assert
         (Math_Prime_Util.Big.Predicates.Is_Smooth
-           (BI.To_Big_Integer (4_294_967_297), BI.To_Big_Integer (4_294_967_296)),
+           (Big.To_Big (U64'(4_294_967_297)),
+            Big.To_Big (U64'(4_294_967_296))),
          "Big finding 1 example");
       AUnit.Assertions.Assert
         (Math_Prime_Util.Big.Predicates.Is_Smooth
-           (BI.To_Big_Integer (7 * 1_299_709), BI.To_Big_Integer (1_299_709)),
+           (Big.To_Big (U64'(7 * 1_299_709)),
+            Big.To_Big (U64'(1_299_709))),
          "Big prime cofactor at K");
    end Smooth_Oracle;
 
