@@ -52,20 +52,17 @@ def passed(done, tests):
 
 
 # Justification: run only the Big prime loops test case of the shared runner.
-@when("the Big prime loops suite runs", target_fixture="loops_done")
-def test_run_loops(runner):
+def run_loops(runner):
     return run_case(runner, "Big prime loops")
 
 
 # Justification: the fixture regression needs the parent test case Big iter.
-@when("the Big iter suite runs", target_fixture="iter_done")
-def test_run_iter(runner):
+def run_iter(runner):
     return run_case(runner, "Big iter")
 
 
 # Justification: only the working diff against the index is available offline.
-@when("the prime loop change scope is inspected", target_fixture="scope")
-def test_inspect_scope():
+def inspect_scope():
     return subprocess.run(
         [
             "git",
@@ -87,10 +84,7 @@ def test_inspect_scope():
 
 
 # Justification: criterion 1 needs the three loops, the cursor and the object with Big_Integer.
-@then(
-    "the specification declares the prime loops and both iterator APIs with Big_Integer values"
-)
-def test_declared():
+def declared():
     spec = SPEC.read_text()
     for name in LOOPS:
         assert len(re.findall(rf"procedure {name}\b", spec)) == 2, name
@@ -104,15 +98,13 @@ def test_declared():
 
 
 # Justification: the interface test compares each operation with the native one.
-@then("the prime loop suite passes the interface test")
-def test_interface_test(loops_done):
+def interface_test(loops_done):
     output = passed(loops_done, 4)
     assert "OK Big prime loops : interfaces and edge cases" in output, output
 
 
 # Justification: the test builds the chain by repeated Next_Prime and compares three sources.
-@then("the first 200 primes test passes and equals the Next_Prime chain")
-def test_first_200(loops_done):
+def first_200(loops_done):
     output = passed(loops_done, 4)
     assert "OK Big prime loops : first 200 primes above 10**30" in output
     source = UNIT.read_text()
@@ -120,31 +112,27 @@ def test_first_200(loops_done):
 
 
 # Justification: the window test compares with an independent Is_Prime scan.
-@then("the composite window test passes")
-def test_window(loops_done):
+def window(loops_done):
     output = passed(loops_done, 4)
     assert "OK Big prime loops : composite loops on the big window" in output
     assert "Ten30 + 500" in UNIT.read_text()
 
 
 # Justification: the object and cursor are compared with the native ones step by step.
-@then("the boundary test passes")
-def test_boundary(loops_done):
+def boundary(loops_done):
     output = passed(loops_done, 4)
     assert "OK Big prime loops : prime iterator boundaries" in output, output
 
 
 # Justification: the parent replay accounting must stay at 43 rows.
-@then("one replay line still shows replayed=43 skipped=0")
-def test_replay(iter_done):
+def replay(iter_done):
     output = passed(iter_done, 2)
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
     assert lines == ["replay compat_big_iter replayed=43 skipped=0"], lines
 
 
 # Justification: criterion 5 bounds each new test to one minute.
-@then("every prime loop test finishes within one minute")
-def test_within_minute(loops_done):
+def within_minute(loops_done):
     output = passed(loops_done, 4)
     times = re.findall(r"^timing .* seconds=\s*([0-9.]+)", output, re.MULTILINE)
     assert len(times) == 4, output
@@ -152,10 +140,7 @@ def test_within_minute(loops_done):
 
 
 # Justification: protected files stay unchanged; the new text has no forbidden construct.
-@then(
-    "the protected files are unchanged and the prime loop files hold no forbidden construct"
-)
-def test_fixed_rules(scope):
+def fixed_rules(scope):
     assert scope.stdout == ""
     pattern = re.compile(
         r"pragma (Unreferenced|Warnings|Suppress|Style_Checks)|" + "g" + "mp"
@@ -164,3 +149,21 @@ def test_fixed_rules(scope):
     )
     for name in OWN_FILES:
         assert not pattern.search((foundation.ROOT / name).read_text()), name
+
+
+# Register the step functions explicitly so static tools see their use.
+when("the Big prime loops suite runs", target_fixture="loops_done")(run_loops)
+when("the Big iter suite runs", target_fixture="iter_done")(run_iter)
+when("the prime loop change scope is inspected", target_fixture="scope")(inspect_scope)
+then(
+    "the specification declares the prime loops and both iterator APIs with Big_Integer values"
+)(declared)
+then("the prime loop suite passes the interface test")(interface_test)
+then("the first 200 primes test passes and equals the Next_Prime chain")(first_200)
+then("the composite window test passes")(window)
+then("the boundary test passes")(boundary)
+then("one replay line still shows replayed=43 skipped=0")(replay)
+then("every prime loop test finishes within one minute")(within_minute)
+then(
+    "the protected files are unchanged and the prime loop files hold no forbidden construct"
+)(fixed_rules)
