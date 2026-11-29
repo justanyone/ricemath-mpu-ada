@@ -39,7 +39,7 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  native overflow. Inputs are unsigned integers.
    function Binomial (N, K : U64) return Optional_U64
      with Pre => True,
-          Post => (if N = 0 and K = 0 then
+          Post => (if N = 0 and then K = 0 then
                      Binomial'Result.Defined);
 
    --  util.c: catalan_number. Exact nonnegative result; undefined on
@@ -81,7 +81,7 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
      with Pre => True,
           Post => (if Harmfrac'Result.Defined then
                      Harmfrac'Result.Num >= 0
-                     and Harmfrac'Result.Den > 0);
+                     and then Harmfrac'Result.Den > 0);
 
    --  util.c: falling_factorial and falling_factorial_s. Signed product
    --  of M descending terms. Undefined when the magnitude exceeds U64.
@@ -118,7 +118,8 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  not happy or a sum overflows.
    function Is_Happy
      (N : U64; Base : U64 := 10; Exp : U64 := 2) return U64
-     with Pre => Base >= 2 and Base <= 2 ** 32 - 1 and Exp <= 2 ** 32 - 1,
+     with Pre => Base >= 2 and then Base <= 2 ** 32 - 1
+                 and then Exp <= 2 ** 32 - 1,
           Post => (if N = 1 then Is_Happy'Result = 1);
 
    --  util.c: polygonal_root. True when N is a K-gonal number.

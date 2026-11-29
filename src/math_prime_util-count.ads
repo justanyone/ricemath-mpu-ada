@@ -27,7 +27,8 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
    --  Empty ranges return zero. Storage_Error may propagate.
    function Sum_Primes (Low, High : U64) return Int.Optional_U64
      with Pre => True,
-          Post => (if Low > High or High < 2 then Sum_Primes'Result.Defined
+          Post => (if Low > High or else High < 2
+                   then Sum_Primes'Result.Defined
                    and then Sum_Primes'Result.Value = 0);
 
    --  lmo.c: LMO_prime_count, extended LMO with prime_count_tables.h
@@ -46,7 +47,7 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
    function Prime_Count (Low, High : U64) return U64
      with Pre => Low > High or else High <= Prime_Count_Limit
                    or else High - Low <= 100_000,
-          Post => (if Low > High or High < 2 then
+          Post => (if Low > High or else High < 2 then
                      Prime_Count'Result = 0
                    else Prime_Count'Result <= High - U64'Max (Low, 2) + 1);
 
@@ -54,7 +55,7 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
    --  factor among the first A primes. Recursion on A, so A is bounded.
    function Legendre_Phi (X : U64; A : Natural) return U64
      with Pre => X <= Prime_Count_Limit and then A <= Legendre_Index_Limit,
-          Post => (if X = 0 or A = 0 then Legendre_Phi'Result = X)
+          Post => (if X = 0 or else A = 0 then Legendre_Phi'Result = X)
                   and then Legendre_Phi'Result <= X;
 
    --  prime_counts.c: nth_prime. Returns the N-th prime (N >= 1), found

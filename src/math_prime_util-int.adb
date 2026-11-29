@@ -96,7 +96,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
       Old_R : I128 := A;
       Q, Tmp : I128;
    begin
-      if A = 0 and B = 0 then
+      if A = 0 and then B = 0 then
          Old_S := 0;
       end if;
       while R /= 0 loop
@@ -122,7 +122,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    function Lcm (A, B : U64) return Optional_U64 is
       V : U128;
    begin
-      if A = 0 or B = 0 then
+      if A = 0 or else B = 0 then
          return (True, 0);
       end if;
       V := U128 (A) * U128 (B / Gcd (A, B));
@@ -174,6 +174,8 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    function To_Bits is new Ada.Unchecked_Conversion (Float, U32);
    function To_Float is new Ada.Unchecked_Conversion (U32, Float);
 
+   function Cube_Root (N : U64) return U64;
+
    function Cube_Root (N : U64) return U64 is
       X : constant Float := Float (N);
       T : Float := To_Float ((To_Bits (X) + 2_129_874_493) / 3);
@@ -193,6 +195,8 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
       end if;
       return V;
    end Cube_Root;
+
+   function Estimate_Root (N, K : U64) return U64;
 
    function Estimate_Root (N, K : U64) return U64 is
       use Ada.Numerics.Elementary_Functions;
@@ -235,7 +239,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
          raise Constraint_Error with "zero root exponent";
       end if;
       if N <= 1 then
-         return (if K /= 0 and N /= 0 then 1 else 0);
+         return (if K /= 0 and then N /= 0 then 1 else 0);
       end if;
       case K is
          when 0 => return 0;
@@ -286,7 +290,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
       R : constant U64 := Rootint (N, K);
       P : Optional_U64;
    begin
-      if K = 0 or N <= 1 or K = 1 then
+      if K = 0 or else N <= 1 or else K = 1 then
          return R;
       end if;
       P := Powint (R, K);
@@ -301,7 +305,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
       M : U64 := N;
       E : U64 := 0;
    begin
-      if N = 0 or B < 2 then
+      if N = 0 or else B < 2 then
          raise Constraint_Error with "invalid logarithm";
       elsif B > N then
          return 0;
@@ -327,16 +331,16 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    end Is_Square;
 
    Root_Mask : constant array (U64 range 0 .. 40) of U32 :=
-     [16#00000000#, 16#00000000#, 16#FDFCFDEC#, 16#54555454#, 
-      16#FFFCFFFC#, 16#55555554#, 16#FDFDFDFC#, 16#55555554#, 
-      16#FFFFFFFC#, 16#55555554#, 16#FDFDFDFC#, 16#55555554#, 
-      16#FFFDFFFC#, 16#D5555556#, 16#FDFDFDFC#, 16#F57D57D6#, 
-      16#FFFFFFFC#, 16#FFFFD556#, 16#FDFDFDFE#, 16#D57FFFFE#, 
-      16#FFFDFFFC#, 16#FFD7FF7E#, 16#FDFDFDFE#, 16#FFFFD7FE#, 
-      16#FFFFFFFC#, 16#FFFFFFD6#, 16#FDFFFDFE#, 16#D7FFFFFE#, 
-      16#FFFDFFFE#, 16#FFF7FFFE#, 16#FDFFFFFE#, 16#FFFFF7FE#, 
-      16#FFFFFFFC#, 16#FFFFFFF6#, 16#FFFFFDFE#, 16#F7FFFFFE#, 
-      16#FFFDFFFE#, 16#FFF7FFFE#, 16#FDFFFFFE#, 16#FFFFF7FE#, 
+     [16#00000000#, 16#00000000#, 16#FDFCFDEC#, 16#54555454#,
+      16#FFFCFFFC#, 16#55555554#, 16#FDFDFDFC#, 16#55555554#,
+      16#FFFFFFFC#, 16#55555554#, 16#FDFDFDFC#, 16#55555554#,
+      16#FFFDFFFC#, 16#D5555556#, 16#FDFDFDFC#, 16#F57D57D6#,
+      16#FFFFFFFC#, 16#FFFFD556#, 16#FDFDFDFE#, 16#D57FFFFE#,
+      16#FFFDFFFC#, 16#FFD7FF7E#, 16#FDFDFDFE#, 16#FFFFD7FE#,
+      16#FFFFFFFC#, 16#FFFFFFD6#, 16#FDFFFDFE#, 16#D7FFFFFE#,
+      16#FFFDFFFE#, 16#FFF7FFFE#, 16#FDFFFFFE#, 16#FFFFF7FE#,
+      16#FFFFFFFC#, 16#FFFFFFF6#, 16#FFFFFDFE#, 16#F7FFFFFE#,
+      16#FFFDFFFE#, 16#FFF7FFFE#, 16#FDFFFFFE#, 16#FFFFF7FE#,
       16#FFFFFFFC#];
 
    function Is_Power (N, K : U64) return Boolean is
@@ -345,7 +349,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    begin
       if K = 0 then
          return Is_Power_Exp (N) /= 0;
-      elsif N < 2 or K = 1 then
+      elsif N < 2 or else K = 1 then
          return True;
       elsif K > 40 then
          return K < 64 and then N = 2 ** Natural (K);
@@ -370,13 +374,13 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
    end Is_Power;
 
    Max_Power : constant array (U64 range 0 .. 127) of U64 :=
-     [31, 7, 0, 11, 2, 7, 0, 17, 3, 17, 0, 13, 0, 11, 0, 11, 
-      2, 11, 0, 29, 0, 13, 0, 11, 3, 11, 0, 7, 0, 7, 0, 7, 
-      5, 7, 0, 13, 2, 7, 0, 11, 3, 7, 0, 31, 0, 7, 0, 11, 
-      0, 11, 0, 11, 0, 11, 0, 13, 3, 13, 0, 13, 0, 19, 0, 7, 
-      3, 7, 0, 17, 2, 17, 0, 11, 3, 11, 0, 23, 0, 17, 0, 13, 
-      0, 13, 0, 13, 0, 7, 0, 19, 3, 19, 0, 19, 0, 11, 0, 11, 
-      5, 11, 0, 7, 2, 13, 0, 13, 3, 13, 0, 7, 0, 23, 0, 7, 
+     [31, 7, 0, 11, 2, 7, 0, 17, 3, 17, 0, 13, 0, 11, 0, 11,
+      2, 11, 0, 29, 0, 13, 0, 11, 3, 11, 0, 7, 0, 7, 0, 7,
+      5, 7, 0, 13, 2, 7, 0, 11, 3, 7, 0, 31, 0, 7, 0, 11,
+      0, 11, 0, 11, 0, 11, 0, 13, 3, 13, 0, 13, 0, 19, 0, 7,
+      3, 7, 0, 17, 2, 17, 0, 11, 3, 11, 0, 23, 0, 17, 0, 13,
+      0, 13, 0, 13, 0, 7, 0, 19, 3, 19, 0, 19, 0, 11, 0, 11,
+      5, 11, 0, 7, 2, 13, 0, 13, 3, 13, 0, 7, 0, 23, 0, 7,
       0, 7, 0, 37, 0, 7, 0, 11, 3, 11, 0, 11, 0, 13, 0, 7];
 
    function Is_Power_Exp (N : U64) return U64 is
@@ -388,7 +392,7 @@ package body Math_Prime_Util.Int with SPARK_Mode => On is
       Large : constant Prime_Array := [13, 17];
    begin
       --  The public MPU wrapper maps the internal 0/1 special case to zero.
-      if N <= 3 or N = U64'Last then
+      if N <= 3 or else N = U64'Last then
          return 0;
       end if;
       if (N and (N - 1)) = 0 then

@@ -199,11 +199,11 @@ package body Math_Prime_Util.Sieve is
       Base, Last, P, Candidate : U64;
       Limit : constant U64 := Int.Sqrtint (High);
    begin
-      if Low > High or High < 2 then
+      if Low > High or else High < 2 then
          return Result;
       end if;
       for Small of Small_Primes loop
-         if Small >= Low and Small <= High then
+         if Small >= Low and then Small <= High then
             Result.Append (Small);
          end if;
       end loop;

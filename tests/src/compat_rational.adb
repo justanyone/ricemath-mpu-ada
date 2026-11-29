@@ -77,7 +77,7 @@ package body Compat_Rational is
                end;
             end loop;
             --  Bigint-extension rows exceed rational.c's native UV API.
-            --  They belong to the later bigint tier; do not narrow or else wrap.
+            --  They belong to the later bigint tier; never narrow nor wrap.
             declare
                S : constant String := To_String (C.Result);
                Start : Positive := S'First;

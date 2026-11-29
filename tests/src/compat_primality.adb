@@ -57,7 +57,7 @@ package body Compat_Primality is
          end if;
          for J in 2 .. Natural (C.Args.Length) loop
             A := U64'Value (To_String (C.Args (J)));
-            B := Is_Pseudoprime (N, A) and B;
+            B := Is_Pseudoprime (N, A) and then B;
          end loop;
          return Boolean'Pos (B);
       elsif F = "is_euler_pseudoprime" then
@@ -66,7 +66,7 @@ package body Compat_Primality is
          end if;
          for J in 2 .. Natural (C.Args.Length) loop
             A := U64'Value (To_String (C.Args (J)));
-            B := Is_Euler_Pseudoprime (N, A) and B;
+            B := Is_Euler_Pseudoprime (N, A) and then B;
          end loop;
          return Boolean'Pos (B);
       elsif F = "is_strong_pseudoprime" then
@@ -75,7 +75,7 @@ package body Compat_Primality is
          end if;
          for J in 2 .. Natural (C.Args.Length) loop
             A := U64'Value (To_String (C.Args (J)));
-            B := Is_Strong_Pseudoprime (N, A) and B;
+            B := Is_Strong_Pseudoprime (N, A) and then B;
          end loop;
          return Boolean'Pos (B);
       elsif F = "is_euler_plumb_pseudoprime" then

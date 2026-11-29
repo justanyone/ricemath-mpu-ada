@@ -12,7 +12,7 @@ package body Math_Prime_Util.Digit_Operations is
       Count : Natural := 0;
       Size : Natural;
    begin
-      if Base < 2 or Length not in -1 .. 128 then
+      if Base < 2 or else Length not in -1 .. 128 then
          raise Constraint_Error with "invalid base or length";
       end if;
       while V > 0 loop
@@ -231,7 +231,7 @@ package body Math_Prime_Util.Digit_Operations is
       end if;
       for C of Text loop
          if C not in '0' .. '1' or else
-           (C = '1' and Previous = '1')
+           (C = '1' and then Previous = '1')
          then
             raise Constraint_Error with "invalid Zeckendorf";
          end if;
@@ -331,7 +331,7 @@ package body Math_Prime_Util.Digit_Operations is
 
    function Tdivrem (A, B : I128) return Division_Result is
    begin
-      if B = 0 or else (A = I128'First and B = -1) then
+      if B = 0 or else (A = I128'First and then B = -1) then
          return (False, 0, 0);
       end if;
       return (True, A / B, A rem B);
@@ -456,6 +456,8 @@ package body Math_Prime_Util.Digit_Operations is
    end Rashiftint;
 
    function Toint (Text : String) return Optional_I128 is
+      function Clean (Input : String) return String;
+
       function Clean (Input : String) return String is
          Buffer : String (1 .. Input'Length);
          K : Natural := 0;
@@ -513,9 +515,9 @@ package body Math_Prime_Util.Digit_Operations is
             if S (I) in '0' .. '9' then
                K := K + 1;
                Buffer (K) := S (I);
-            elsif S (I) = '.' and Point = -1 then
+            elsif S (I) = '.' and then Point = -1 then
                Point := K;
-            elsif S (I) in 'e' | 'E' and K > 0 then
+            elsif S (I) in 'e' | 'E' and then K > 0 then
                Exponent := Integer'Value (S (I + 1 .. S'Last));
                exit;
             else

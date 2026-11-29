@@ -177,7 +177,8 @@ The pytest-bdd files are optional bridges to AUnit suites; tools/check_bdd.py ch
    record them in `tools/cover.sh`.
    Finding 2026-11-28: `gnatcov` is not installed and could not be installed offline, so the command lines in `tools/cover.sh` are unverified (tested with a stand-in only); the script exits 2 with `tool missing: gnatcov`, the gate does not call it, and the real run is open until the tool is installed.
 6. **Static checks and sanitizers.** Compile with `-gnatwa -gnatwe -gnaty` (all warnings, warnings are errors,
-   style checks), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
+   style checks; done: `compile_checks = "Errors"` in both manifests emits `-gnatwa -gnatw.X -gnatVa -gnatwe` in the
+   development, release, validation and tests builds, verified with verbose builds), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
    runtime supports it. `gnatcheck` with a committed rules file; `gnatformat` (or `gnatpp`) must leave the tree
    unchanged (`--check`). Offline verification on 2026-11-28: `command -v gnatformat gnatpp gnatcheck`
    produced no output (exit 1), so none of these tools has a gate step today.
