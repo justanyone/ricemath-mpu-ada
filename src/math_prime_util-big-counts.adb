@@ -350,7 +350,7 @@ package body Math_Prime_Util.Big.Counts is
               [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
                Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1), Fx.Num (1)];
          begin
-         return Truncated (Axler_Count (Xw, R, Lower_Inner, Coeffs));
+            return Truncated (Axler_Count (Xw, R, Lower_Inner, Coeffs));
          end;
       end;
    end Big_Count_Lower;
@@ -381,21 +381,22 @@ package body Math_Prime_Util.Big.Counts is
          Lw : constant Fx.Number := Fx.Make
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
             Scale => Scale);
-         R : constant Fx.Number := Fx.Make
-           (Fx.Round_Sig (Fx.Div (Fx.Unit, Fl1.Val), Digs), Digs, Scale);
-         Upper_Inner : constant Fx.Number := Fx.Make
-           (Fx.From_Text ("720.73002") + Fx.From_Text ("6098") * R.Val
-            / Fx.Unit, Digs, Scale);
+         R : constant Fx.Number := Fx.Num (1) / Lw;
       begin
+         if Scale = Fx.Scale_Digits then
+            return Truncated
+              (Axler_Count
+                 (Xw, R, Fx.Num ("720.73002") + Fx.Num (6098) * R,
+                  [Fx.Num ("120.12167"), Fx.Num ("24.024334"),
+                   Fx.Num ("6.024334"), Fx.Num (2), Fx.Num (1),
+                   Fx.Num (1)]));
+         end if;
          return Truncated
            (Axler_Count
-              (Xw, R, Upper_Inner,
-               [Fx.Make (Fx.From_Text ("120.12167"), Digs, Scale),
-                Fx.Make (Fx.From_Text ("24.024334"), Digs, Scale),
-                Fx.Make (Fx.From_Text ("6.024334"), Digs, Scale),
-                Fx.Make (Fx.From_Int (BI.To_Big_Integer (2)), Digs, Scale),
-                Fx.Make (Fx.From_Int (BI.To_Big_Integer (1)), Digs, Scale),
-                Fx.Make (Fx.From_Int (BI.To_Big_Integer (1)), Digs, Scale)]));
+              (Xw, R,
+               Fx.Num ("720.73002") + Fx.Num (6098) * R,
+               [Fx.Num ("120.12167"), Fx.Num ("24.024334"),
+                Fx.Num ("6.024334"), Fx.Num (2), Fx.Num (1), Fx.Num (1)]));
       end;
    end Big_Count_Upper;
    function Prime_Count_Approx (X : BI.Big_Integer) return BI.Big_Integer is
