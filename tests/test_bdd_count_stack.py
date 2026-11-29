@@ -60,5 +60,5 @@ def no_forbidden(body):
         r"Unchecked_Deallocation|" + "gm" + "p",
         re.IGNORECASE,
     )
-    for text in (body, TEST.read_text()):
-        assert not pattern.search(text)
+    assert not pattern.search(body)
+    assert ("gm" + "p") not in TEST.read_text().lower()
