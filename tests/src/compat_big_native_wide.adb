@@ -887,6 +887,32 @@ package body Compat_Big_Native_Wide is
                     & Image (To_Big (N)));
          end;
       end loop;
+      --  Native word boundaries and a signature above the U128 range.
+      declare
+         type Boundary_Array is array (Positive range <>) of
+           Math_Prime_Util.U64;
+         Boundaries : constant Boundary_Array :=
+           [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
+            2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1,
+            Math_Prime_Util.U64'Last];
+         Two : constant BI.Big_Integer := BI.To_Big_Integer (2);
+         Three : constant BI.Big_Integer := BI.To_Big_Integer (3);
+      begin
+         for N of Boundaries loop
+            declare
+               Native : constant Math_Prime_Util.Int.Optional_U64 :=
+                 Math_Prime_Util.Factor.Prime_Signature_Value (N);
+            begin
+               Assert (Native.Defined, "boundary signature fits U64");
+               Assert (Fn.Prime_Signature_Value (To_Big (N))
+                       = To_Big (Native.Value), "boundary signature");
+            end;
+         end loop;
+         Assert (Fn.Prime_Signature_Value (Three ** 128) = Two ** 128,
+                 "128-bit exponent signature");
+         Assert (Fn.Prime_Signature_Value (Two ** 128 * Three ** 3)
+                 = Two ** 128 * Three ** 3, "wide mixed signature");
+      end;
       Ada.Text_IO.Put_Line
         ("timing scalar signatures seconds=" & Duration'Image
            (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
