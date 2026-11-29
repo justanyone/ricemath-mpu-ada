@@ -1,11 +1,11 @@
 with Ada.Numerics.Long_Elementary_Functions;
 with Math_Prime_Util.Big.Arith;
-with Math_Prime_Util.Big.Counts.Fixed;
+with Math_Prime_Util.Big.Fixed;
 with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Count;
 package body Math_Prime_Util.Big.Counts is
    package Ar renames Math_Prime_Util.Big.Arith;
-   package Fx renames Math_Prime_Util.Big.Counts.Fixed;
+   package Fx renames Math_Prime_Util.Big.Fixed;
    package Pr renames Math_Prime_Util.Big.Primality;
    package Nc renames Math_Prime_Util.Count;
    package LEF renames Ada.Numerics.Long_Elementary_Functions;
@@ -33,6 +33,17 @@ package body Math_Prime_Util.Big.Counts is
          return False;
       end if;
       return (Ar.Sqrtint (D) + K - 4) mod (2 * K - 4) = 0;
+   end Is_Polygonal;
+   function Is_Polygonal
+     (N, K : BI.Big_Integer; Root : out BI.Big_Integer) return Boolean
+   is
+      Found : constant Boolean := Is_Polygonal (N, K);
+   begin
+      Root := (if not Found then BI.To_Big_Integer (0)
+               elsif N <= 1 then N
+               else (Ar.Sqrtint (N * (8 * K - 16) + (K - 4) ** 2)
+                     + K - 4) / (2 * K - 4));
+      return Found;
    end Is_Polygonal;
    --  PP.pm nth_prime_lower and nth_prime_upper for an index above the
    --  native range: the Axler 2017 formula with Math::BigFloat rounding.

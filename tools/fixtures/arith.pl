@@ -205,5 +205,12 @@ sub gen_arith {
     emit($fh, 'inverse_sigma0', [@$r], sub { my $l = &inverse_sigma0(@$r); @$l });
     emit($fh, 'inverse_sigma0_count', [@$r], sub { &inverse_sigma0_count(@$r) });
   }
+  # --- large native rows: mertens past the stack tables (moebius.c), inverse_sigma0 signature paths
+  emit($fh, 'mertens', ['1000000000000'], sub { mertens('1000000000000') });
+  for my $r ([3,1,1000000000],[3,1,10000000000]) {
+    emit($fh, 'inverse_sigma0', [@$r], sub { my $l = &inverse_sigma0(@$r); @$l });
+    emit($fh, 'inverse_sigma0_count', [@$r], sub { &inverse_sigma0_count(@$r) });
+  }
+  emit($fh, 'inverse_sigma0_count', [4,1,100000000], sub { &inverse_sigma0_count(4,1,100000000) });
 }
 1;

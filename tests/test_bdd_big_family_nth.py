@@ -17,7 +17,7 @@ ROOT = foundation.ROOT
 UNIT = ROOT / "tests/src/compat_big_family_nth.adb"
 SPEC = ROOT / "src/math_prime_util-big-family_nth.ads"
 FIXTURE = ROOT / "tests/fixtures/bigint_family_nth.tsv"
-FIXED = ROOT / "src/math_prime_util-big-counts-fixed.ads"
+FIXED = ROOT / "src/math_prime_util-big-fixed.ads"
 GATE = ROOT / "tools/gate.sh"
 COUNTS = (
     "Is_Polygonal", "Nth_Prime", "Nth_Prime_Approx", "Nth_Prime_Lower",
