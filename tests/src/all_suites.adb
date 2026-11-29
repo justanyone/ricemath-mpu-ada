@@ -46,6 +46,7 @@ with Compat_Arith;
 with Compat_Powers;
 with Compat_Families;
 with Prop_Families;
+with Prop_Families_Full_Range;
 with Version_Suite;
 with Random_Suite;
 with Test_Fixture_Support;
@@ -168,6 +169,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Powers.Suite);
       Result.Add_Test (Compat_Families.Suite);
       Result.Add_Test (Prop_Families.Suite);
+      Result.Add_Test (Prop_Families_Full_Range.Suite);
       Result.Add_Test (Compat_Random_Select.Suite);
       Result.Add_Test (Compat_Proving.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
