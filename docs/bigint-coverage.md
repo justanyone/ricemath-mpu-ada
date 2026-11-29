@@ -1,16 +1,29 @@
-# Big integer export coverage (part 1: exports before "m")
+# Big integer export coverage
 
 This file records, for each export of Math::Prime::Util (MPU), the Ada native
 function, the Ada Big function or the reason that there is none, and the
-fixture files that have rows of the export. Part 1 holds the exports whose
-lower-case name sorts before "m": the first character is a digit or a to l.
-Part 2 adds the exports from "m" to "z" and the totals.
+fixture files that have rows of the export.
+
+The table holds every export of the list, one line each: the exports whose
+lower-case name sorts before "m" (digit or a to l) and those from "m" to "z".
+
+Totals for the whole file, counted in the root of the repository with:
+
+    for g in Configuration Real_Result Native_Range Collection_Index Native_Only; do echo "$g $(grep -c "| reason: $g |" docs/bigint-coverage.md)"; done; echo exports $(grep -c '^| `' docs/bigint-coverage.md); echo big $(grep '^| `' docs/bigint-coverage.md | grep -vc '| reason: ')
+
+- Total exports: 416
+- Total with a Big form: 371
+- Total Configuration: 4
+- Total Real_Result: 14
+- Total Native_Range: 7
+- Total Collection_Index: 8
+- Total Native_Only: 12
 
 Source of the list: `reference/mpu/lib/Math/Prime/Util.pm`. Read the list as
 the union of two variables: the words of the `qw( ... )` block of the
 statement `our @EXPORT_OK =` (line 14), and the words of the `qw/ ... /`
 list of the statement `push @EXPORT_OK, (qw/ ... /);` (line 144, the
-appended exports). Part 1 has the names of that union that sort before "m".
+appended exports). The table has all the names of that union.
 
 The table has one line for each export, in the order of the lower-case names.
 The four cells are:
@@ -221,3 +234,235 @@ Reason groups for an export without a Big form:
 | `lucky_count_lower` | `Math_Prime_Util.Families.Lucky_Count_Lower` | `Math_Prime_Util.Big.Family_Bounds.Lucky_Count_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
 | `lucky_count_upper` | `Math_Prime_Util.Families.Lucky_Count_Upper` | `Math_Prime_Util.Big.Family_Bounds.Lucky_Count_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
 | `lucky_numbers` | `Math_Prime_Util.Families.Lucky_Numbers` | reason: Native_Only | `families.tsv` |
+| `mertens` | `Math_Prime_Util.Arith.Mertens` | `Math_Prime_Util.Big.Family_Counts.Mertens` | `arith.tsv`, `bigint_family_counts.tsv` |
+| `miller_rabin_random` | `Math_Prime_Util.Random_Primes.Miller_Rabin_Random` | `Math_Prime_Util.Big.Random.Miller_Rabin_Random` | `bigint_random.tsv` |
+| `minimal_goldbach_pair` | `Math_Prime_Util.Goldbach.Minimal_Goldbach_Pair` | `Math_Prime_Util.Big.Families.Minimal_Goldbach_Pair` | `bigint_families.tsv`, `families.tsv` |
+| `modint` | `Math_Prime_Util.Digit_Operations.Modint` | `Math_Prime_Util.Digit_Operations.Bigints.Modint` | `digits.tsv` |
+| `moebius` | `Math_Prime_Util.Arith.Moebius` | `Math_Prime_Util.Big.Factor.Moebius` | `arith.tsv`, `bigint_factor.tsv` |
+| `muladdint` | `Math_Prime_Util.Digit_Operations.Muladdint` | `Math_Prime_Util.Digit_Operations.Bigints.Muladdint` | `digits.tsv` |
+| `muladdmod` | `Math_Prime_Util.Int.Muladdmod` | `Math_Prime_Util.Big.Modular.Muladdmod` | `bigint_modhelpers.tsv`, `int.tsv`, `modular.tsv` |
+| `mulint` | `Math_Prime_Util.Digit_Operations.Mulint` | `Math_Prime_Util.Digit_Operations.Bigints.Mulint` | `digits.tsv` |
+| `mulmod` | `Math_Prime_Util.Int.Wide.Mulmod` | `Math_Prime_Util.Big.Arith.Mulmod` | `bigint_arith.tsv`, `int.tsv`, `modular.tsv` |
+| `mulsubint` | `Math_Prime_Util.Digit_Operations.Mulsubint` | `Math_Prime_Util.Digit_Operations.Bigints.Mulsubint` | `digits.tsv` |
+| `mulsubmod` | `Math_Prime_Util.Int.Mulsubmod` | `Math_Prime_Util.Big.Modular.Mulsubmod` | `bigint_modhelpers.tsv`, `int.tsv`, `modular.tsv` |
+| `mult_digital_root` | `Math_Prime_Util.Digit_Operations.Mult_Digital_Root` | `Math_Prime_Util.Digit_Operations.Bigints.Mult_Digital_Root` | `bigint_digits.tsv`, `digits.tsv` |
+| `multifactorial` | `Math_Prime_Util.Combinat.Multifactorial` | `Math_Prime_Util.Big.Combinat.Multifactorial` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `negint` | `Math_Prime_Util.Digit_Operations.Negint` | `Math_Prime_Util.Digit_Operations.Bigints.Negint` | `digits.tsv` |
+| `negmod` | `Math_Prime_Util.Int.Negmod` | `Math_Prime_Util.Big.Modular.Negmod` | `bigint_modhelpers.tsv`, `int.tsv`, `modular.tsv` |
+| `next_calkin_wilf` | `Math_Prime_Util.Rational.Next_Calkin_Wilf` | `Math_Prime_Util.Big.Rational.Next_Calkin_Wilf` | `bigint_rational.tsv`, `rational.tsv` |
+| `next_chen_prime` | `Math_Prime_Util.Families.Next_Chen_Prime` | `Math_Prime_Util.Big.Families.Next_Chen_Prime` | `bigint_families.tsv`, `families.tsv` |
+| `next_farey` | `Math_Prime_Util.Rational.Next_Farey` | `Math_Prime_Util.Big.Rational.Next_Farey` | `bigint_rational.tsv`, `rational.tsv` |
+| `next_perfect_power` | `Math_Prime_Util.Powers.Next_Perfect_Power` | `Math_Prime_Util.Big.Families.Next_Perfect_Power` | `bigint_families.tsv`, `families.tsv` |
+| `next_prime` | `Math_Prime_Util.Sieve.Next_Prime` | `Math_Prime_Util.Big.Primality.Next_Prime` | `bigint_primality.tsv`, `sieve.tsv` |
+| `next_prime_power` | `Math_Prime_Util.Powers.Next_Prime_Power` | `Math_Prime_Util.Big.Families.Next_Prime_Power` | `bigint_families.tsv`, `families.tsv` |
+| `next_stern_brocot` | `Math_Prime_Util.Rational.Next_Stern_Brocot` | `Math_Prime_Util.Big.Rational.Next_Stern_Brocot` | `bigint_rational.tsv`, `rational.tsv` |
+| `nth_almost_prime` | `Math_Prime_Util.Families.Nth_Almost_Prime` | `Math_Prime_Util.Big.Family_Nth.Nth_Almost_Prime` | `bigint_family_nth.tsv`, `families.tsv` |
+| `nth_almost_prime_approx` | `Math_Prime_Util.Families.Nth_Almost_Prime_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Almost_Prime_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_almost_prime_lower` | `Math_Prime_Util.Families.Nth_Almost_Prime_Lower` | `Math_Prime_Util.Big.Family_Bounds.Nth_Almost_Prime_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_almost_prime_upper` | `Math_Prime_Util.Families.Nth_Almost_Prime_Upper` | `Math_Prime_Util.Big.Family_Bounds.Nth_Almost_Prime_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_calkin_wilf` | `Math_Prime_Util.Rational.Nth_Calkin_Wilf` | `Math_Prime_Util.Big.Rational.Nth_Calkin_Wilf` | `bigint_rational.tsv`, `rational.tsv` |
+| `nth_lucky` | `Math_Prime_Util.Families.Nth_Lucky` | reason: Native_Only | `families.tsv` |
+| `nth_lucky_approx` | `Math_Prime_Util.Families.Nth_Lucky_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Lucky_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_lucky_lower` | `Math_Prime_Util.Families.Nth_Lucky_Lower` | `Math_Prime_Util.Big.Family_Bounds.Nth_Lucky_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_lucky_upper` | `Math_Prime_Util.Families.Nth_Lucky_Upper` | `Math_Prime_Util.Big.Family_Bounds.Nth_Lucky_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_omega_prime` | `Math_Prime_Util.Families.Nth_Omega_Prime` | `Math_Prime_Util.Big.Family_Nth.Nth_Omega_Prime` | `bigint_family_nth.tsv`, `families.tsv` |
+| `nth_perfect_power` | `Math_Prime_Util.Powers.Nth_Perfect_Power` | `Math_Prime_Util.Big.Family_Counts.Nth_Perfect_Power` | `bigint_family_counts.tsv`, `families.tsv` |
+| `nth_perfect_power_approx` | `Math_Prime_Util.Powers.Nth_Perfect_Power_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Perfect_Power_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_perfect_power_lower` | `Math_Prime_Util.Powers.Nth_Perfect_Power_Lower` | `Math_Prime_Util.Big.Family_Bounds.Nth_Perfect_Power_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_perfect_power_upper` | `Math_Prime_Util.Powers.Nth_Perfect_Power_Upper` | `Math_Prime_Util.Big.Family_Bounds.Nth_Perfect_Power_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_powerfree` | `Math_Prime_Util.Families.Nth_Powerfree` | `Math_Prime_Util.Big.Family_Counts.Nth_Powerfree` | `bigint_family_counts.tsv`, `families.tsv` |
+| `nth_powerful` | `Math_Prime_Util.Families.Nth_Powerful` | `Math_Prime_Util.Big.Family_Nth.Nth_Powerful` | `bigint_family_nth.tsv`, `families.tsv` |
+| `nth_prime` | `Math_Prime_Util.Count.Nth_Prime` | `Math_Prime_Util.Big.Counts.Nth_Prime` | `bigint_counts.tsv`, `count.tsv` |
+| `nth_prime_approx` | `Math_Prime_Util.Count.Nth_Prime_Approx` | `Math_Prime_Util.Big.Counts.Nth_Prime_Approx` | `bigint_counts.tsv`, `count.tsv`, `real.tsv` |
+| `nth_prime_lower` | `Math_Prime_Util.Count.Nth_Prime_Lower` | `Math_Prime_Util.Big.Counts.Nth_Prime_Lower` | `bigint_counts.tsv`, `count.tsv` |
+| `nth_prime_power` | `Math_Prime_Util.Powers.Nth_Prime_Power` | reason: Native_Only | `families.tsv` |
+| `nth_prime_power_approx` | `Math_Prime_Util.Powers.Nth_Prime_Power_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Prime_Power_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_prime_power_lower` | `Math_Prime_Util.Powers.Nth_Prime_Power_Lower` | `Math_Prime_Util.Big.Family_Bounds.Nth_Prime_Power_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_prime_power_upper` | `Math_Prime_Util.Powers.Nth_Prime_Power_Upper` | `Math_Prime_Util.Big.Family_Bounds.Nth_Prime_Power_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_prime_upper` | `Math_Prime_Util.Count.Nth_Prime_Upper` | `Math_Prime_Util.Big.Counts.Nth_Prime_Upper` | `bigint_counts.tsv`, `count.tsv` |
+| `nth_ramanujan_prime` | `Math_Prime_Util.Families.Nth_Ramanujan_Prime` | reason: Native_Only | `families.tsv`, `native_top_lucky.tsv` |
+| `nth_ramanujan_prime_approx` | `Math_Prime_Util.Families.Nth_Ramanujan_Prime_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Ramanujan_Prime_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_ramanujan_prime_lower` | `Math_Prime_Util.Families.Nth_Ramanujan_Prime_Lower` | `Math_Prime_Util.Big.Family_Bounds.Nth_Ramanujan_Prime_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_ramanujan_prime_upper` | `Math_Prime_Util.Families.Nth_Ramanujan_Prime_Upper` | `Math_Prime_Util.Big.Family_Bounds.Nth_Ramanujan_Prime_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_semiprime` | `Math_Prime_Util.Families.Nth_Semiprime` | reason: Native_Only | `families.tsv` |
+| `nth_semiprime_approx` | `Math_Prime_Util.Families.Nth_Semiprime_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Semiprime_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `nth_stern_brocot` | `Math_Prime_Util.Rational.Nth_Stern_Brocot` | `Math_Prime_Util.Big.Rational.Nth_Stern_Brocot` | `bigint_rational.tsv`, `rational.tsv` |
+| `nth_stern_diatomic` | `Math_Prime_Util.Rational.Nth_Stern_Diatomic` | `Math_Prime_Util.Big.Rational.Nth_Stern_Diatomic` | `bigint_rational.tsv`, `rational.tsv` |
+| `nth_twin_prime` | `Math_Prime_Util.Families.Nth_Twin_Prime` | reason: Native_Only | `families.tsv`, `native_top_lucky.tsv` |
+| `nth_twin_prime_approx` | `Math_Prime_Util.Families.Nth_Twin_Prime_Approx` | `Math_Prime_Util.Big.Family_Bounds.Nth_Twin_Prime_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `numtoperm` | `Math_Prime_Util.Combinat.Numtoperm` | `Math_Prime_Util.Big.Combinat.Numtoperm` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `omega_prime_count` | `Math_Prime_Util.Families.Omega_Prime_Count` | `Math_Prime_Util.Big.Family_Counts.Omega_Prime_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `omega_primes` | `Math_Prime_Util.Families.Omega_Primes` | `Math_Prime_Util.Big.Families.Omega_Primes` | `bigint_families.tsv`, `families.tsv` |
+| `partitions` | `Math_Prime_Util.Combinat.Partitions` | `Math_Prime_Util.Big.Combinat.Partitions` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `partitionsq` | `Math_Prime_Util.Combinat.Partitionsq` | `Math_Prime_Util.Big.Combinat.Partitionsq` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `pbrent_factor` | `Math_Prime_Util.Factor.Pbrent_Factor` | `Math_Prime_Util.Big.Factor.Pbrent_Factor` | `bigint_factor.tsv`, `factor.tsv` |
+| `perfect_power_count` | `Math_Prime_Util.Powers.Perfect_Power_Count` | `Math_Prime_Util.Big.Family_Counts.Perfect_Power_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `perfect_power_count_approx` | `Math_Prime_Util.Powers.Perfect_Power_Count_Approx` | `Math_Prime_Util.Big.Family_Bounds.Perfect_Power_Count_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `perfect_power_count_lower` | `Math_Prime_Util.Powers.Perfect_Power_Count_Lower` | `Math_Prime_Util.Big.Family_Bounds.Perfect_Power_Count_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `perfect_power_count_upper` | `Math_Prime_Util.Powers.Perfect_Power_Count_Upper` | `Math_Prime_Util.Big.Family_Bounds.Perfect_Power_Count_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `permtonum` | `Math_Prime_Util.Combinat.Permtonum` | `Math_Prime_Util.Big.Combinat.Permtonum` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `Pi` | `Math_Prime_Util.Real.Pi` | reason: Real_Result | `real.tsv` |
+| `pisano_period` | `Math_Prime_Util.Modular.Pisano_Period` | `Math_Prime_Util.Big.Modular.Pisano_Period` | `bigint_modhelpers.tsv`, `modular.tsv` |
+| `pminus1_factor` | `Math_Prime_Util.Factor.Pminus1_Factor` | `Math_Prime_Util.Big.Factor.Pminus1_Factor` | `bigint_factor.tsv`, `factor.tsv` |
+| `pn_primorial` | `Math_Prime_Util.Combinat.Pn_Primorial` | `Math_Prime_Util.Big.Sequences.Pn_Primorial` | `bigint_sequences.tsv`, `combinat.tsv` |
+| `powerfree_count` | `Math_Prime_Util.Families.Powerfree_Count` | `Math_Prime_Util.Big.Family_Counts.Powerfree_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `powerfree_part` | `Math_Prime_Util.Families.Powerfree_Part` | `Math_Prime_Util.Big.Functions.Powerfree_Part` | `bigint_functions.tsv`, `factor.tsv`, `families.tsv` |
+| `powerfree_part_sum` | `Math_Prime_Util.Families.Powerfree_Part_Sum` | `Math_Prime_Util.Big.Family_Counts.Powerfree_Part_Sum` | `bigint_family_counts.tsv`, `families.tsv` |
+| `powerfree_sum` | `Math_Prime_Util.Families.Powerfree_Sum` | `Math_Prime_Util.Big.Family_Counts.Powerfree_Sum` | `bigint_family_counts.tsv`, `families.tsv` |
+| `powerful_count` | `Math_Prime_Util.Families.Powerful_Count` | `Math_Prime_Util.Big.Family_Counts.Powerful_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `powerful_numbers` | `Math_Prime_Util.Families.Powerful_Numbers` | `Math_Prime_Util.Big.Family_Nth.Powerful_Numbers` | `bigint_family_nth.tsv`, `families.tsv` |
+| `powersum` | `Math_Prime_Util.Combinat.Powersum` | `Math_Prime_Util.Big.Sequences.Powersum` | `bigint_sequences.tsv`, `combinat.tsv` |
+| `powint` | `Math_Prime_Util.Int.Powint` | `Math_Prime_Util.Big.Arith.Powint` | `digits.tsv`, `int.tsv` |
+| `powmod` | `Math_Prime_Util.Int.Wide.Powmod` | `Math_Prime_Util.Big.Arith.Powmod` | `bigint_arith.tsv`, `int.tsv`, `modular.tsv` |
+| `pplus1_factor` | `Math_Prime_Util.Factor.Pplus1_Factor` | `Math_Prime_Util.Big.Factor.Pplus1_Factor` | `bigint_factor.tsv`, `factor.tsv` |
+| `prev_perfect_power` | `Math_Prime_Util.Powers.Prev_Perfect_Power` | `Math_Prime_Util.Big.Families.Prev_Perfect_Power` | `bigint_families.tsv`, `families.tsv` |
+| `prev_prime` | `Math_Prime_Util.Sieve.Prev_Prime` | `Math_Prime_Util.Big.Primality.Prev_Prime` | `bigint_primality.tsv`, `sieve.tsv` |
+| `prev_prime_power` | `Math_Prime_Util.Powers.Prev_Prime_Power` | `Math_Prime_Util.Big.Families.Prev_Prime_Power` | `bigint_families.tsv`, `families.tsv` |
+| `prho_factor` | `Math_Prime_Util.Factor.Prho_Factor` | `Math_Prime_Util.Big.Factor.Prho_Factor` | `bigint_factor.tsv`, `factor.tsv` |
+| `prime_bigomega` | `Math_Prime_Util.Factor.Prime_Bigomega` | `Math_Prime_Util.Big.Factor.Prime_Bigomega` | `bigint_factor.tsv`, `factor.tsv` |
+| `prime_certificate` | `Math_Prime_Util.Proving.Prime_Certificate` | `Math_Prime_Util.Big.Proving.Prime_Certificate` | `bigint_proving.tsv` |
+| `prime_count` | `Math_Prime_Util.Count.Prime_Count` | `Math_Prime_Util.Big.Family_Counts.Prime_Count` | `bigint_family_counts.tsv`, `count.tsv` |
+| `prime_count_approx` | `Math_Prime_Util.Count.Prime_Count_Approx` | `Math_Prime_Util.Big.Counts.Prime_Count_Approx` | `bigint_counts.tsv`, `count.tsv`, `real.tsv` |
+| `prime_count_lower` | `Math_Prime_Util.Count.Prime_Count_Lower` | `Math_Prime_Util.Big.Counts.Prime_Count_Lower` | `bigint_counts.tsv`, `count.tsv` |
+| `prime_count_upper` | `Math_Prime_Util.Count.Prime_Count_Upper` | `Math_Prime_Util.Big.Counts.Prime_Count_Upper` | `bigint_counts.tsv`, `count.tsv` |
+| `prime_get_config` | `Math_Prime_Util.Config.Prime_Get_Config` | reason: Configuration | none |
+| `prime_iterator` | `Math_Prime_Util.Iter.Prime_Iterator` | `Math_Prime_Util.Big.Iter.Prime_Iterator` | `iter.tsv` |
+| `prime_iterator_object` | `Math_Prime_Util.Iter.Prime_Iterator_Object` | `Math_Prime_Util.Big.Iter.Prime_Iterator_Object` | `iter.tsv` |
+| `prime_memfree` | `Math_Prime_Util.Sieve.Prime_Memfree` | reason: Configuration | none |
+| `prime_omega` | `Math_Prime_Util.Factor.Prime_Omega` | `Math_Prime_Util.Big.Factor.Prime_Omega` | `bigint_factor.tsv`, `factor.tsv` |
+| `prime_power_count` | `Math_Prime_Util.Powers.Prime_Power_Count` | `Math_Prime_Util.Big.Family_Counts.Prime_Power_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `prime_power_count_approx` | `Math_Prime_Util.Powers.Prime_Power_Count_Approx` | `Math_Prime_Util.Big.Family_Bounds.Prime_Power_Count_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `prime_power_count_lower` | `Math_Prime_Util.Powers.Prime_Power_Count_Lower` | `Math_Prime_Util.Big.Family_Bounds.Prime_Power_Count_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `prime_power_count_upper` | `Math_Prime_Util.Powers.Prime_Power_Count_Upper` | `Math_Prime_Util.Big.Family_Bounds.Prime_Power_Count_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `prime_powers` | `Math_Prime_Util.Powers.Prime_Powers` | `Math_Prime_Util.Big.Families.Prime_Powers` | `bigint_families.tsv`, `families.tsv` |
+| `prime_precalc` | `Math_Prime_Util.Sieve.Prime_Precalc` | reason: Configuration | none |
+| `prime_set_config` | `Math_Prime_Util.Config.Prime_Set_Config` | reason: Configuration | none |
+| `prime_signature` | `Math_Prime_Util.Factor.Prime_Signature` | `Math_Prime_Util.Big.Functions.Prime_Signature` | `bigint_functions.tsv`, `factor.tsv` |
+| `primes` | `Math_Prime_Util.Sieve.Primes` | `Math_Prime_Util.Big.Families.Primes` | `bigint_families.tsv`, `sieve.tsv` |
+| `primorial` | `Math_Prime_Util.Combinat.Primorial` | `Math_Prime_Util.Big.Sequences.Primorial` | `bigint_sequences.tsv`, `combinat.tsv` |
+| `print_primes` | `Math_Prime_Util.Iter.Print_Primes` | `Math_Prime_Util.Big.Families.Print_Primes` | `bigint_families.tsv` |
+| `qnr` | `Math_Prime_Util.Modular.Qnr` | `Math_Prime_Util.Big.Modular.Qnr` | `arith.tsv`, `bigint_modhelpers.tsv` |
+| `ramanujan_prime_count` | `Math_Prime_Util.Families.Ramanujan_Prime_Count` | reason: Native_Only | `families.tsv` |
+| `ramanujan_prime_count_approx` | `Math_Prime_Util.Families.Ramanujan_Prime_Count_Approx` | `Math_Prime_Util.Big.Family_Bounds.Ramanujan_Prime_Count_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `ramanujan_prime_count_lower` | `Math_Prime_Util.Families.Ramanujan_Prime_Count_Lower` | `Math_Prime_Util.Big.Family_Bounds.Ramanujan_Prime_Count_Lower` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `ramanujan_prime_count_upper` | `Math_Prime_Util.Families.Ramanujan_Prime_Count_Upper` | `Math_Prime_Util.Big.Family_Bounds.Ramanujan_Prime_Count_Upper` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `ramanujan_primes` | `Math_Prime_Util.Families.Ramanujan_Primes` | reason: Native_Only | `families.tsv` |
+| `ramanujan_sum` | `Math_Prime_Util.Arith.Totients.Ramanujan_Sum` | `Math_Prime_Util.Big.Functions.Ramanujan_Sum` | `arith.tsv`, `bigint_functions.tsv` |
+| `ramanujan_tau` | `Math_Prime_Util.Arith.Totients.Ramanujan_Tau` | `Math_Prime_Util.Big.Combinat.Ramanujan_Tau` | `arith.tsv`, `bigint_combinat.tsv` |
+| `rand` | `Math_Prime_Util.Random.Rand` | reason: Real_Result | `random.tsv` |
+| `random_bytes` | `Math_Prime_Util.Random.Random_Bytes` | reason: Native_Range | `random.tsv` |
+| `random_factored_integer` | `Math_Prime_Util.Random_Primes.Random_Factored_Integer` | `Math_Prime_Util.Big.Random.Random_Factored_Integer` | `bigint_random.tsv`, `random.tsv` |
+| `random_maurer_prime` | `Math_Prime_Util.Random_Primes.Random_Maurer_Prime` | `Math_Prime_Util.Big.Random.Random_Maurer_Prime` | `bigint_random_proven.tsv` |
+| `random_maurer_prime_with_cert` | `Math_Prime_Util.Random_Primes.Random_Maurer_Prime_With_Cert` | `Math_Prime_Util.Big.Random.Random_Maurer_Prime_With_Cert` | `bigint_random_proven.tsv` |
+| `random_nbit_prime` | `Math_Prime_Util.Random_Primes.Random_Nbit_Prime` | `Math_Prime_Util.Big.Random.Random_Nbit_Prime` | `bigint_random.tsv`, `random.tsv` |
+| `random_ndigit_prime` | `Math_Prime_Util.Random_Primes.Random_Ndigit_Prime` | `Math_Prime_Util.Big.Random.Random_Ndigit_Prime` | `bigint_random.tsv`, `random.tsv` |
+| `random_prime` | `Math_Prime_Util.Random_Primes.Random_Prime` | `Math_Prime_Util.Big.Random.Random_Prime` | `bigint_random.tsv`, `random.tsv` |
+| `random_proven_prime` | `Math_Prime_Util.Random_Primes.Random_Proven_Prime` | `Math_Prime_Util.Big.Random.Random_Proven_Prime` | `bigint_random_proven.tsv` |
+| `random_proven_prime_with_cert` | `Math_Prime_Util.Random_Primes.Random_Proven_Prime_With_Cert` | `Math_Prime_Util.Big.Random.Random_Proven_Prime_With_Cert` | `bigint_random_proven.tsv` |
+| `random_safe_prime` | `Math_Prime_Util.Random_Primes.Random_Safe_Prime` | `Math_Prime_Util.Big.Random.Random_Safe_Prime` | `bigint_random.tsv`, `random.tsv` |
+| `random_semiprime` | `Math_Prime_Util.Random_Primes.Random_Semiprime` | `Math_Prime_Util.Big.Random.Random_Semiprime` | `bigint_random.tsv`, `random.tsv` |
+| `random_shawe_taylor_prime` | `Math_Prime_Util.Random_Primes.Random_Shawe_Taylor_Prime` | `Math_Prime_Util.Big.Random.Random_Shawe_Taylor_Prime` | `bigint_random_proven.tsv` |
+| `random_shawe_taylor_prime_with_cert` | `Math_Prime_Util.Random_Primes.Random_Shawe_Taylor_Prime_With_Cert` | `Math_Prime_Util.Big.Random.Random_Shawe_Taylor_Prime_With_Cert` | `bigint_random_proven.tsv` |
+| `random_strong_prime` | `Math_Prime_Util.Random_Primes.Random_Strong_Prime` | `Math_Prime_Util.Big.Random.Random_Strong_Prime` | `bigint_random.tsv`, `random.tsv` |
+| `random_unrestricted_semiprime` | `Math_Prime_Util.Random_Primes.Random_Unrestricted_Semiprime` | `Math_Prime_Util.Big.Random.Random_Unrestricted_Semiprime` | `bigint_random.tsv`, `random.tsv` |
+| `randperm` | `Math_Prime_Util.Random_Primes.Randperm` | reason: Collection_Index | `random.tsv` |
+| `rashiftint` | `Math_Prime_Util.Digit_Operations.Rashiftint` | `Math_Prime_Util.Digit_Operations.Bigints.Rashiftint` | `digits.tsv` |
+| `remove_factors` | `Math_Prime_Util.Int.Remove_Factors` | `Math_Prime_Util.Big.Functions.Remove_Factors` | `arith.tsv`, `bigint_functions.tsv` |
+| `remove_factors_exp` | `Math_Prime_Util.Int.Remove_Factors_Exp` | `Math_Prime_Util.Big.Functions.Remove_Factors_Exp` | `arith.tsv`, `bigint_functions.tsv` |
+| `reverse_digits` | `Math_Prime_Util.Digit_Operations.Reverse_Digits` | `Math_Prime_Util.Digit_Operations.Bigints.Reverse_Digits` | `bigint_digits.tsv`, `digits.tsv` |
+| `RiemannR` | `Math_Prime_Util.Real.Riemannr` | reason: Real_Result | `real.tsv` |
+| `RiemannZeta` | `Math_Prime_Util.Real.Riemannzeta` | reason: Real_Result | `real.tsv` |
+| `rising_factorial` | `Math_Prime_Util.Combinat.Rising_Factorial` | `Math_Prime_Util.Big.Combinat.Rising_Factorial` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `rootint` | `Math_Prime_Util.Int.Rootint` | `Math_Prime_Util.Big.Arith.Rootint` | `bigint_arith.tsv`, `int.tsv` |
+| `rootmod` | `Math_Prime_Util.Modular.Rootmod` | `Math_Prime_Util.Big.Modular.Rootmod` | `bigint_modular.tsv`, `modular.tsv`, `modular_speed.tsv` |
+| `rough_count` | `Math_Prime_Util.Factor.Classes.Rough_Count` | `Math_Prime_Util.Big.Family_Counts.Rough_Count` | `bigint_family_counts.tsv`, `factor.tsv` |
+| `rshiftint` | `Math_Prime_Util.Digit_Operations.Rshiftint` | `Math_Prime_Util.Digit_Operations.Bigints.Rshiftint` | `digits.tsv` |
+| `semi_primes` | `Math_Prime_Util.Families.Semi_Primes` | `Math_Prime_Util.Big.Families.Semi_Primes` | `bigint_families.tsv`, `families.tsv` |
+| `semiprime_count` | `Math_Prime_Util.Families.Semiprime_Count` | `Math_Prime_Util.Big.Family_Counts.Semiprime_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `semiprime_count_approx` | `Math_Prime_Util.Families.Semiprime_Count_Approx` | `Math_Prime_Util.Big.Family_Bounds.Semiprime_Count_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `set_is_disjoint` | `Math_Prime_Util.Vec.Set_Is_Disjoint` | `Math_Prime_Util.Vec.Set_Is_Disjoint` | `bigint_sets.tsv`, `vec.tsv` |
+| `set_is_equal` | `Math_Prime_Util.Vec.Set_Is_Equal` | `Math_Prime_Util.Vec.Set_Is_Equal` | `bigint_sets.tsv`, `vec.tsv` |
+| `set_is_proper_intersection` | `Math_Prime_Util.Vec.Set_Is_Proper_Intersection` | `Math_Prime_Util.Vec.Set_Is_Proper_Intersection` | `bigint_sets.tsv`, `vec.tsv` |
+| `set_is_proper_subset` | `Math_Prime_Util.Vec.Set_Is_Proper_Subset` | `Math_Prime_Util.Vec.Set_Is_Proper_Subset` | `bigint_sets.tsv`, `vec.tsv` |
+| `set_is_proper_superset` | `Math_Prime_Util.Vec.Set_Is_Proper_Superset` | `Math_Prime_Util.Vec.Set_Is_Proper_Superset` | `bigint_sets.tsv`, `vec.tsv` |
+| `set_is_subset` | `Math_Prime_Util.Vec.Set_Is_Subset` | `Math_Prime_Util.Vec.Set_Is_Subset` | `bigint_sets.tsv`, `vec.tsv` |
+| `set_is_superset` | `Math_Prime_Util.Vec.Set_Is_Superset` | `Math_Prime_Util.Vec.Set_Is_Superset` | `bigint_sets.tsv`, `vec.tsv` |
+| `setbinop` | `Math_Prime_Util.Vec.Folds.Setbinop` | `Math_Prime_Util.Vec.Setbinop_Big` | `bigint_sets.tsv` |
+| `setcontains` | `Math_Prime_Util.Vec.Setcontains` | `Math_Prime_Util.Vec.Setcontains` | `bigint_sets.tsv`, `vec.tsv` |
+| `setcontainsany` | `Math_Prime_Util.Vec.Setcontainsany` | `Math_Prime_Util.Vec.Setcontainsany` | `bigint_sets.tsv`, `vec.tsv` |
+| `setdelta` | `Math_Prime_Util.Vec.Setdelta` | `Math_Prime_Util.Vec.Setdelta` | `bigint_sets.tsv`, `vec.tsv` |
+| `setinsert` | `Math_Prime_Util.Vec.Setinsert` | `Math_Prime_Util.Vec.Setinsert` | `bigint_sets.tsv`, `vec.tsv` |
+| `setintersect` | `Math_Prime_Util.Vec.Setintersect` | `Math_Prime_Util.Vec.Setintersect` | `bigint_sets.tsv`, `vec.tsv` |
+| `setinvert` | `Math_Prime_Util.Vec.Setinvert` | `Math_Prime_Util.Vec.Setinvert` | `bigint_sets.tsv`, `vec.tsv` |
+| `setminus` | `Math_Prime_Util.Vec.Setminus` | `Math_Prime_Util.Vec.Setminus` | `bigint_sets.tsv`, `vec.tsv` |
+| `setremove` | `Math_Prime_Util.Vec.Setremove` | `Math_Prime_Util.Vec.Setremove` | `bigint_sets.tsv`, `vec.tsv` |
+| `setunion` | `Math_Prime_Util.Vec.Setunion` | `Math_Prime_Util.Vec.Setunion` | `bigint_sets.tsv`, `vec.tsv` |
+| `shuffle` | `Math_Prime_Util.Random_Primes.Shuffle` | `Math_Prime_Util.Random_Primes.Shuffle` | `random.tsv` |
+| `sieve_prime_cluster` | `Math_Prime_Util.Sieve.Sieve_Prime_Cluster` | `Math_Prime_Util.Big.Families.Sieve_Prime_Cluster` | `bigint_families.tsv`, `sieve.tsv` |
+| `sieve_range` | `Math_Prime_Util.Sieve.Sieve_Range` | `Math_Prime_Util.Big.Families.Sieve_Range` | `bigint_families.tsv`, `sieve.tsv` |
+| `signint` | `Math_Prime_Util.Digit_Operations.Signint` | `Math_Prime_Util.Digit_Operations.Bigints.Signint` | `digits.tsv` |
+| `smooth_count` | `Math_Prime_Util.Factor.Classes.Smooth_Count` | `Math_Prime_Util.Big.Family_Counts.Smooth_Count` | `bigint_family_counts.tsv`, `factor.tsv` |
+| `sopf` | `Math_Prime_Util.Arith.Sopf` | `Math_Prime_Util.Big.Functions.Sopf` | `arith.tsv`, `bigint_functions.tsv` |
+| `sopfr` | `Math_Prime_Util.Arith.Sopfr` | `Math_Prime_Util.Big.Functions.Sopfr` | `arith.tsv`, `bigint_functions.tsv` |
+| `sqrtint` | `Math_Prime_Util.Int.Wide.Sqrtint` | `Math_Prime_Util.Big.Arith.Sqrtint` | `bigint_arith.tsv`, `int.tsv` |
+| `sqrtmod` | `Math_Prime_Util.Modular.Sqrtmod` | `Math_Prime_Util.Big.Modular.Sqrtmod` | `bigint_modular.tsv`, `modular.tsv`, `modular_speed.tsv` |
+| `squarefree_kernel` | `Math_Prime_Util.Families.Squarefree_Kernel` | `Math_Prime_Util.Big.Functions.Squarefree_Kernel` | `bigint_functions.tsv`, `factor.tsv`, `families.tsv` |
+| `squfof_factor` | `Math_Prime_Util.Factor.Squfof_Factor` | `Math_Prime_Util.Big.Factor.Squfof_Factor` | `bigint_factor.tsv`, `factor.tsv` |
+| `srand` | `Math_Prime_Util.Random.Srand` | reason: Native_Range | none |
+| `stern_brocot_n` | `Math_Prime_Util.Rational.Stern_Brocot_N` | `Math_Prime_Util.Big.Rational.Stern_Brocot_N` | `bigint_rational.tsv`, `rational.tsv` |
+| `stirling` | `Math_Prime_Util.Combinat.Stirling` | `Math_Prime_Util.Big.Combinat.Stirling` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `sub1int` | `Math_Prime_Util.Digit_Operations.Sub1int` | `Math_Prime_Util.Digit_Operations.Bigints.Sub1int` | `digits.tsv` |
+| `subfactorial` | `Math_Prime_Util.Combinat.Subfactorial` | `Math_Prime_Util.Big.Combinat.Subfactorial` | `bigint_combinat.tsv`, `combinat.tsv` |
+| `subint` | `Math_Prime_Util.Digit_Operations.Subint` | `Math_Prime_Util.Digit_Operations.Bigints.Subint` | `digits.tsv` |
+| `submod` | `Math_Prime_Util.Int.Wide.Submod` | `Math_Prime_Util.Big.Modular.Submod` | `bigint_modhelpers.tsv`, `int.tsv`, `modular.tsv` |
+| `sum_primes` | `Math_Prime_Util.Count.Sum_Primes` | `Math_Prime_Util.Big.Family_Counts.Sum_Primes` | `bigint_family_counts.tsv`, `count.tsv`, `sieve.tsv` |
+| `sumdigits` | `Math_Prime_Util.Digit_Operations.Sumdigits` | `Math_Prime_Util.Digit_Operations.Bigints.Sumdigits` | `digits.tsv` |
+| `sumliouville` | `Math_Prime_Util.Arith.Totients.Sumliouville` | `Math_Prime_Util.Big.Family_Counts.Sumliouville` | `arith.tsv`, `bigint_family_counts.tsv` |
+| `sumpowerful` | `Math_Prime_Util.Families.Sumpowerful` | `Math_Prime_Util.Big.Family_Counts.Sumpowerful` | `bigint_family_counts.tsv`, `families.tsv` |
+| `sumset` | `Math_Prime_Util.Vec.Sumset` | `Math_Prime_Util.Vec.Sumset` | `bigint_sets.tsv`, `vec.tsv` |
+| `sumtotient` | `Math_Prime_Util.Arith.Totients.Sumtotient` | `Math_Prime_Util.Big.Family_Counts.Sumtotient` | `arith.tsv`, `bigint_family_counts.tsv` |
+| `tdivrem` | `Math_Prime_Util.Digit_Operations.Tdivrem` | `Math_Prime_Util.Digit_Operations.Bigints.Tdivrem` | `digits.tsv` |
+| `todigits` | `Math_Prime_Util.Digit_Operations.Todigits` | `Math_Prime_Util.Digit_Operations.Bigints.Todigits` | `bigint_digits.tsv`, `digits.tsv` |
+| `todigitstring` | `Math_Prime_Util.Digit_Operations.Todigitstring` | `Math_Prime_Util.Digit_Operations.Bigints.Todigitstring` | `bigint_digits.tsv`, `digits.tsv` |
+| `toint` | `Math_Prime_Util.Digit_Operations.Toint` | `Math_Prime_Util.Digit_Operations.Bigints.Toint` | `bigint_digits.tsv`, `digits.tsv` |
+| `toset` | `Math_Prime_Util.Vec.Toset` | `Math_Prime_Util.Vec.Toset` | `bigint_sets.tsv`, `vec.tsv` |
+| `tozeckendorf` | `Math_Prime_Util.Digit_Operations.Tozeckendorf` | `Math_Prime_Util.Digit_Operations.Bigints.Tozeckendorf` | `bigint_digits.tsv`, `digits.tsv` |
+| `trial_factor` | `Math_Prime_Util.Factor.Trial_Factor` | `Math_Prime_Util.Big.Factor.Trial_Factor` | `bigint_factor.tsv`, `factor.tsv` |
+| `twin_prime_count` | `Math_Prime_Util.Families.Twin_Prime_Count` | `Math_Prime_Util.Big.Family_Counts.Twin_Prime_Count` | `bigint_family_counts.tsv`, `families.tsv` |
+| `twin_prime_count_approx` | `Math_Prime_Util.Families.Twin_Prime_Count_Approx` | `Math_Prime_Util.Big.Family_Bounds.Twin_Prime_Count_Approx` | `bigint_family_bounds.tsv`, `families.tsv` |
+| `twin_primes` | `Math_Prime_Util.Families.Twin_Primes` | `Math_Prime_Util.Big.Families.Twin_Primes` | `bigint_families.tsv`, `families.tsv` |
+| `urandomb` | `Math_Prime_Util.Random.Urandomb` | `Math_Prime_Util.Big.Random.Urandomb` | `bigint_random.tsv`, `random.tsv` |
+| `urandomm` | `Math_Prime_Util.Random.Urandomm` | `Math_Prime_Util.Big.Random.Urandomm` | `bigint_random.tsv`, `random.tsv` |
+| `urandomr` | `Math_Prime_Util.Random.Urandomr` | `Math_Prime_Util.Big.Random.Urandomr` | `bigint_random.tsv`, `random.tsv` |
+| `valuation` | `Math_Prime_Util.Int.Valuation` | `Math_Prime_Util.Big.Arith.Valuation` | `arith.tsv`, `bigint_arith.tsv` |
+| `vecall` | `Math_Prime_Util.Vec.Vecall` | `Math_Prime_Util.Vec.Vecall` | none |
+| `vecany` | `Math_Prime_Util.Vec.Vecany` | `Math_Prime_Util.Vec.Vecany` | none |
+| `vecequal` | `Math_Prime_Util.Vec.Vecequal` | `Math_Prime_Util.Vec.Vecequal` | `vec.tsv` |
+| `vecextract` | `Math_Prime_Util.Vec.Vecextract` | `Math_Prime_Util.Vec.Vecextract` | `vec.tsv` |
+| `vecfirst` | `Math_Prime_Util.Vec.Vecfirst` | `Math_Prime_Util.Vec.Vecfirst` | none |
+| `vecfirstidx` | `Math_Prime_Util.Vec.Vecfirstidx` | `Math_Prime_Util.Vec.Vecfirstidx` | none |
+| `vecfreq` | `Math_Prime_Util.Vec.Vecfreq` | `Math_Prime_Util.Vec.Vecfreq` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecmax` | `Math_Prime_Util.Vec.Vecmax` | `Math_Prime_Util.Vec.Vecmax` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecmex` | `Math_Prime_Util.Vec.Vecmex` | `Math_Prime_Util.Vec.Vecmex` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecmin` | `Math_Prime_Util.Vec.Vecmin` | `Math_Prime_Util.Vec.Vecmin` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecnone` | `Math_Prime_Util.Vec.Vecnone` | `Math_Prime_Util.Vec.Vecnone` | none |
+| `vecnotall` | `Math_Prime_Util.Vec.Vecnotall` | `Math_Prime_Util.Vec.Vecnotall` | none |
+| `vecpairwise` | `Math_Prime_Util.Vec.Folds.Vecpairwise` | `Math_Prime_Util.Vec.Folds.Vecpairwise` | none |
+| `vecpmex` | `Math_Prime_Util.Vec.Vecpmex` | `Math_Prime_Util.Vec.Vecpmex` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecprefixsum` | `Math_Prime_Util.Vec.Vecprefixsum` | `Math_Prime_Util.Vec.Vecprefixsum` | `bigint_sequences.tsv`, `vec.tsv` |
+| `vecprod` | `Math_Prime_Util.Vec.Vecprod` | `Math_Prime_Util.Vec.Vecprod` | `bigint_sequences.tsv`, `vec.tsv` |
+| `vecreduce` | `Math_Prime_Util.Vec.Folds.Vecreduce` | `Math_Prime_Util.Vec.Folds.Vecreduce` | none |
+| `vecrsort` | `Math_Prime_Util.Vec.Vecrsort` | `Math_Prime_Util.Vec.Vecrsort` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecrsorti` | `Math_Prime_Util.Vec.Vecrsorti` | `Math_Prime_Util.Vec.Vecrsorti` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecsample` | `Math_Prime_Util.Random_Primes.Vecsample` | `Math_Prime_Util.Random_Primes.Vecsample` | `random.tsv` |
+| `vecsingleton` | `Math_Prime_Util.Vec.Vecsingleton` | `Math_Prime_Util.Vec.Vecsingleton` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecslide` | `Math_Prime_Util.Vec.Folds.Vecslide` | `Math_Prime_Util.Vec.Folds.Vecslide` | none |
+| `vecsort` | `Math_Prime_Util.Vec.Vecsort` | `Math_Prime_Util.Vec.Vecsort` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecsorti` | `Math_Prime_Util.Vec.Vecsorti` | `Math_Prime_Util.Vec.Vecsorti` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecsum` | `Math_Prime_Util.Vec.Vecsum` | `Math_Prime_Util.Vec.Vecsum` | `bigint_sequences.tsv`, `vec.tsv` |
+| `vecuniq` | `Math_Prime_Util.Vec.Vecuniq` | `Math_Prime_Util.Vec.Vecuniq` | `bigint_sets.tsv`, `vec.tsv` |
+| `vecwindow` | `Math_Prime_Util.Vec.Folds.Vecwindow` | `Math_Prime_Util.Vec.Folds.Vecwindow` | none |
+| `verify_prime` | `Math_Prime_Util.Proving.Verify_Prime` | `Math_Prime_Util.Big.Proving.Verify_Prime` | `bigint_proving.tsv`, `proving_bls15_lucas.tsv`, `proving_factor_bounds.tsv` |
+| `znlog` | `Math_Prime_Util.Modular.Znlog` | `Math_Prime_Util.Big.Modular.Znlog` | `bigint_modular.tsv`, `modular.tsv`, `modular_speed.tsv` |
+| `znorder` | `Math_Prime_Util.Modular.Znorder` | `Math_Prime_Util.Big.Modular.Znorder` | `arith.tsv`, `bigint_modular.tsv`, `modular.tsv` |
+| `znprimroot` | `Math_Prime_Util.Modular.Znprimroot` | `Math_Prime_Util.Big.Modular.Znprimroot` | `arith.tsv`, `bigint_modular.tsv` |

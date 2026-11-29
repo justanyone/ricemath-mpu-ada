@@ -1,4 +1,4 @@
-"""BDD checks for docs/bigint-coverage.md part 1; standard library only, no Ada build."""
+"""BDD checks for docs/bigint-coverage.md; standard library only, no Ada build."""
 
 import re
 from pathlib import Path
@@ -24,12 +24,17 @@ def record_rows():
 
 
 def export_list():
-    """Return the export names that sort before "m", read as the top of the record says."""
+    """Return all export names, read as the top of the record says."""
     util = (ROOT / "reference/mpu/lib/Math/Prime/Util.pm").read_text(encoding="utf-8")
     main = re.search(r"our @EXPORT_OK =\s*qw\((.*?)\);", util, re.S).group(1).split()
     appended = re.search(r"push @EXPORT_OK, \(qw/(.*?)/\);", util).group(1).split()
-    return sorted({n for n in main + appended if n[0].lower() < "m"},
-                  key=lambda name: (name.lower(), name))
+    return sorted(set(main + appended), key=lambda name: (name.lower(), name))
+
+
+def totals():
+    """Return the totals of the top as a dict: name after "Total " to number."""
+    top = record_text().split("| MPU export |")[0]
+    return {k: int(v) for k, v in re.findall(r"^- Total ([\w ]+): (\d+)$", top, re.M)}
 
 
 def declared(full_name):
@@ -64,7 +69,7 @@ def top_defines_groups():
 def lines_equal_exports():
     """Check one line for each export of the list, in order, and no other line."""
     names = [row[0] for row in record_rows()]
-    assert len(names) > 150
+    assert len(names) > 400
     assert names == export_list()
 
 
@@ -90,6 +95,21 @@ def fixtures_have_rows():
     assert bad == []
 
 
+def totals_equal_counts():
+    """Check each total against the counted lines: exports, Big form, each group."""
+    rows = record_rows()
+    want = {"exports": len(rows), "with a Big form": sum(not r[2].startswith("reason: ") for r in rows)}
+    want.update({g: sum(r[2] == "reason: " + g for r in rows) for g in GROUPS})
+    got = totals()
+    assert got == want
+
+
+def totals_add_up():
+    """Check that the Big form total and the group totals sum to the export total."""
+    got = totals()
+    assert got["with a Big form"] + sum(got[g] for g in GROUPS) == got["exports"]
+
+
 # Justification: the record file is the subject of every scenario.
 bdd.given("the coverage record docs/bigint-coverage.md", target_fixture="record")(record_text)
 # Justification: read the export list the way the top of the record says.
@@ -98,11 +118,15 @@ bdd.given("the export list read from reference/mpu/lib/Math/Prime/Util.pm", targ
 bdd.then("its top names the export list file and the two variables that give the list")(top_names_source)
 # Justification: criterion 1, the reason groups.
 bdd.then("its top defines the five reason groups")(top_defines_groups)
-# Justification: criterion 2, the lines equal the export list before "m".
-bdd.then('the export lines equal the exports that sort before "m" in lower-case order')(lines_equal_exports)
+# Justification: criterion 1, the lines equal the whole export list.
+bdd.then("the export lines equal the whole export list in lower-case order")(lines_equal_exports)
 # Justification: criterion 3, each Ada name is declared.
 bdd.then("each Ada function of each line is declared in a file src/*.ads")(functions_declared)
 # Justification: criterion 3, a line without a Big form names a group.
 bdd.then("each line without a Big function names one reason group of the top")(reason_groups)
 # Justification: criterion 3, the fixture files have rows of the export.
 bdd.then("each fixture file of each line has rows of the export")(fixtures_have_rows)
+# Justification: criterion 3, each total equals its count.
+bdd.then("each total of its top equals the count of its lines")(totals_equal_counts)
+# Justification: criterion 3, the sum of the totals equals the number of exports.
+bdd.then("the totals add up to the number of exports")(totals_add_up)
