@@ -6,6 +6,7 @@ import pytest
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 import bdd_steps as shared
+
 bdd.scenarios("features/big_wide_random.feature")
 # Justification: register shared runner and verdict steps for this feature.
 bdd.given("the compiled powers test runner", target_fixture="powers_runner")(shared.powers_runner)
