@@ -825,7 +825,7 @@ package body Compat_Big_Native_Wide is
    procedure Replay_Third (T : in out Test_Case'Class) is
       package R renames Math_Prime_Util.Random;
       package Br renames Math_Prime_Util.Big.Random;
-      Replayed, Typed_Arguments : Natural := 0;
+      Replayed, Typed_Arguments, Failed : Natural := 0;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       function Decode (S : String) return R.Byte_Array is
         ([for I in 1 .. S'Length / 2 => R.Byte'Value
@@ -923,7 +923,16 @@ package body Compat_Big_Native_Wide is
                   --  first bound has no nonnegative Big argument form.
                   Typed_Arguments := Typed_Arguments + 1;
                else
-                  Check_Row ("random.tsv", C, Compute_Random (C));
+                  declare
+                     Actual : constant String := Compute_Random (C);
+                  begin
+                     Check_Row ("random.tsv", C, Actual);
+                  exception
+                     when E : Ada.Assertions.Assertion_Error =>
+                        Failed := Failed + 1;
+                        Ada.Text_IO.Put_Line
+                          (Ada.Exceptions.Exception_Message (E));
+                  end;
                   Replayed := Replayed + 1;
                end if;
             end if;
@@ -934,6 +943,7 @@ package body Compat_Big_Native_Wide is
       Report ("compat_big_native_wide_3", Replayed, Typed_Arguments, 506);
       Ada.Text_IO.Put_Line ("wide random elapsed" & Elapsed (Start)'Image);
       Assert (Elapsed (Start) < Time_Limit, "wide random hang guard");
+      Assert (Failed = 0, "wide random bit-exact failures=" & Img (Failed));
    end Replay_Third;
 
    procedure Signature_Values (T : in out Test_Case'Class) is

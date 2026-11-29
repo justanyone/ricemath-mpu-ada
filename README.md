@@ -62,7 +62,8 @@ the 1000th prime: 7919
 ```
 ## API overview
 One line per package under `src/`, taken from its spec. `Math_Prime_Util` is the root package (types `U64`,
-`U128`, `Version`). Three packages are `private` (internal): `Count.Lmo`, `Intmont` and `Wide_Primality`.
+`U128`, `Version`). Private implementation packages are marked in the table;
+`Count.Lmo`, `Intmont` and `Wide_Primality` are also internal.
 
 | Package (`Math_Prime_Util.` ...) | What it holds |
 | --- | --- |
