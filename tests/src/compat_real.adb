@@ -136,6 +136,8 @@ package body Compat_Real is
                Total := Total + 1;
                --  Real_Nonnative: real.tsv negative/bigint arguments
                --  lie outside the U64 counting APIs.
+               --  Replayed by compat_big_native_wide (Big.Counts); two rows
+               --  count there as skipped (last digits differ).
                if not Parse_U64 (To_String (C.Args (1)), N) then
                   Skipped := Skipped + 1;
                elsif Func = "nth_prime_approx" and then
