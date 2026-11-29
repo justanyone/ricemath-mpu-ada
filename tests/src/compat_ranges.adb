@@ -175,7 +175,7 @@ package body Compat_Ranges is
       end loop;
       --  No range skips remain in this fixture revision. Any future skip
       --  must increment Skipped and print fixture path, line and reason.
-      Assert (Total = 520, "applicable fixture total changed");
+      Assert (Total = 525, "applicable fixture total changed");
       Assert (Replayed + Skipped = Total, "range replay accounting");
       Families_Tally := (Total, Replayed, Skipped, True);
       Report ("tests/fixtures/families.tsv", Families_Tally);
@@ -185,7 +185,7 @@ package body Compat_Ranges is
    begin
       Assert (T in Range_Case, "range replay case");
       Ensure_Families;
-      Assert (Families_Tally.Total = 520, "families total");
+      Assert (Families_Tally.Total = 525, "families total");
    end Replay;
 
    procedure Boundaries (T : in out Test_Case'Class) is

@@ -216,7 +216,7 @@ Reason groups for an export without a Big form:
 | `lastfor` | `Math_Prime_Util.Iter.Lastfor` | `Math_Prime_Util.Big.Iter.Lastfor` | none |
 | `lcm` | `Math_Prime_Util.Int.Lcm` | `Math_Prime_Util.Big.Arith.Lcm` | `bigint_arith.tsv`, `int.tsv` |
 | `legendre_phi` | `Math_Prime_Util.Count.Legendre_Phi` | `Math_Prime_Util.Big.Family_Counts.Legendre_Phi` | `bigint_family_counts.tsv`, `count.tsv` |
-| `lehman_factor` | `Math_Prime_Util.Factor.Lehman_Factor` | `Math_Prime_Util.Big.Factor.Lehman_Factor` | `bigint_moretests.tsv`, `factor.tsv` |
+| `lehman_factor` | `Math_Prime_Util.Factor.Lehman_Factor` | `Math_Prime_Util.Big.Factor.Lehman_Factor` | `bigint_factor.tsv`, `bigint_moretests.tsv`, `factor.tsv` |
 | `liouville` | `Math_Prime_Util.Arith.Liouville` | `Math_Prime_Util.Big.Functions.Liouville` | `arith.tsv`, `bigint_functions.tsv` |
 | `LogarithmicIntegral` | `Math_Prime_Util.Real.Logarithmicintegral` | reason: Real_Result | `real.tsv` |
 | `logint` | `Math_Prime_Util.Int.Logint` | `Math_Prime_Util.Big.Arith.Logint` | `bigint_arith.tsv`, `digits.tsv`, `int.tsv` |
