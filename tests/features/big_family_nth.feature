@@ -16,7 +16,7 @@ Feature: Big-integer family nth values with complete fixture replay and combined
   Scenario: Combined big-number acceptance coverage
     When the three big-number compatibility suites run
     Then all 33 functions of the three packages are declared
-    And the three suites account for 218, 139 and 70 fixture rows with printed totals and named skips
+    And the three suites account for 227, 139 and 70 fixture rows with printed totals and named skips
     And every approximation and bound row passes exactly with a documented fixed-point scale
   Scenario: Integrated gate and runtime
     When the three big-number compatibility suites run
