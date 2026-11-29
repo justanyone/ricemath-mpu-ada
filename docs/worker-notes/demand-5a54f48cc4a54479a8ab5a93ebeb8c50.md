@@ -10,3 +10,4 @@ Development and release builds passed. The gate is compiling the checked test cr
 The checked test build passed in 104.54 seconds; the full AUnit suite is now running. No source compilation failures occurred.
 - 2026-11-29T02:18:54Z launcher: no commit for 60 s; 344 s elapsed. Files changed so far: .github/workflows/ci.yml, AGENTS.md, PLAN.md, alire.toml, docs/worker-notes/demand-5a54f48cc4a54479a8ab5a93ebeb8c50.md, src/math_prime_util-big-primality.adb, src/math_prime_util-big-primality.ads, src/math_prime_util-combinat.adb, src/math_prime_util-combinat.ads, src/math_prime_util-config.adb, src/math_prime_util-count.adb, src/math_prime_util-count.ads.
 The full checked AUnit run is still active; the gate captures runner output until completion. Waiting for its verdict without reading logfiles.
+The full AUnit runner remains active with no returned verdict. All preceding gate stages passed; next action remains reproducing the specific failed check.
