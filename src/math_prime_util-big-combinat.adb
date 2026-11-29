@@ -1,9 +1,24 @@
+with Ada.Containers.Ordered_Maps;
+with Ada.Containers.Ordered_Sets;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Factor;
+with Math_Prime_Util.Big.Functions;
+with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Combinat;
+with Math_Prime_Util.Count;
+with Math_Prime_Util.Int;
+with Math_Prime_Util.Primality;
+with Math_Prime_Util.Sieve;
 package body Math_Prime_Util.Big.Combinat is
    package Ar renames Math_Prime_Util.Big.Arith;
    package Fa renames Math_Prime_Util.Big.Factor;
+   package Fu renames Math_Prime_Util.Big.Functions;
+   package Pr renames Math_Prime_Util.Big.Primality;
+   package Nc renames Math_Prime_Util.Combinat;
+   package Np renames Math_Prime_Util.Primality;
    subtype Big is BI.Big_Integer;
+   use type Ada.Containers.Count_Type;
+   use type Np.Prime_Result;
    type Big_Array is array (Natural range <>) of Big;
    package Native is new BI.Signed_Conversions (Long_Long_Integer);
 
@@ -593,4 +608,614 @@ package body Math_Prime_Util.Big.Combinat is
       end loop;
       return Result;
    end Subfactorial;
+   --  Largest signed native value, the limit of the PP.pm croaks.
+   Sint_Max : constant Big := 2 ** 63 - 1;
+   package Seen_Sets is new Ada.Containers.Ordered_Sets
+     (Element_Type => Big);
+   package Divisor_Maps is new Ada.Containers.Ordered_Maps
+     (Key_Type => Big, Element_Type => Math_Prime_Util.Vec.Int_Vector,
+      "=" => Math_Prime_Util.Vec.Int_Vectors."=");
+   package Sum_Maps is new Ada.Containers.Ordered_Maps
+     (Key_Type => Big, Element_Type => Big);
+   package Int_Sorting is new Math_Prime_Util.Vec.Int_Vectors.Generic_Sorting;
+   --  Result of the prime signature generator: the list or the count.
+   type Generated is record
+      Items : Math_Prime_Util.Vec.Int_Vector;
+      Total : Big := 0;
+   end record;
+   function Hclassno (N : Big) return Big is
+   begin
+      if N > Sint_Max then
+         raise Constraint_Error
+           with "hclassno: n must fit in native signed integer";
+      elsif N < 0 then
+         return 0;
+      end if;
+      declare
+         R : constant Math_Prime_Util.Int.Optional_I128 :=
+           Nc.Hclassno_Wide (To_I128 (N));
+      begin
+         return To_Big (R.Value);
+      end;
+   end Hclassno;
+   function Integer_Complexity (N : Big) return Optional_Big is
+   begin
+      if N = 0 then
+         return Undefined;
+      elsif N > Sint_Max then
+         raise Constraint_Error
+           with "integer_complexity: n must fit in native signed integer";
+      elsif N > To_Big (Nc.Integer_Complexity_Limit) then
+         raise Constraint_Error
+           with "integer_complexity: n is above the native table limit";
+      end if;
+      return (Defined => True,
+              Value => To_Big (Nc.Integer_Complexity (To_U64 (N))));
+   end Integer_Complexity;
+   function Is_Happy
+     (N : Big; Base : Big := 10; Exponent : Big := 2) return Big is
+      K : constant Natural := Natural (BI.To_Integer (Exponent));
+      Seen : Seen_Sets.Set;
+      Current : Big := N;
+      Height : Natural := 1;
+   begin
+      while Current > 1 and then not Seen.Contains (Current) loop
+         Seen.Insert (Current);
+         declare
+            Sum : Big := 0;
+            Rest : Big := Current;
+            Digit : Big;
+         begin
+            while Rest >= 1 loop
+               Digit := Rest mod Base;
+               Sum := Sum + Digit ** K;
+               Rest := (Rest - Digit) / Base;
+            end loop;
+            Current := Sum;
+         end;
+         Height := Height + 1;
+      end loop;
+      return (if Current = 1 then Big_Of (Height) else 0);
+   end Is_Happy;
+   function Is_Pillai (N : Big) return Big is
+   begin
+      if N < 23 or else N mod 2 = 0 or else N mod 3 = 0
+        or else N mod 5 = 0 or else N mod 7 = 0
+      then
+         return 0;
+      elsif Fits_U64 (N) then
+         return To_Big (Nc.Is_Pillai (To_U64 (N)));
+      end if;
+      declare
+         Pm1 : constant Big := N - 1;
+         Factorial : Big := 5040 mod N;
+         I : Big := 8;
+      begin
+         while I < N loop
+            Factorial := (Factorial * I) mod N;
+            if Factorial = Pm1 and then N mod I /= 1 then
+               return I;
+            end if;
+            I := I + 1;
+         end loop;
+      end;
+      return 0;
+   end Is_Pillai;
+   function Is_Catalan_Pseudoprime (N : Big) return Boolean is
+   begin
+      if N < 4 then
+         return N >= 2;
+      elsif N mod 2 = 0 then
+         return False;
+      elsif Fits_U64 (N) then
+         return Np.Is_Catalan_Pseudoprime (To_U64 (N));
+      end if;
+      raise Constraint_Error
+        with "is_catalan_pseudoprime: n above 2**64 needs binomialmod";
+   end Is_Catalan_Pseudoprime;
+   --  Product of the primes with an odd exponent in N (N at least one).
+   function Squarefree_Part (N : Big) return Big
+     with Pre => N >= 1;
+   function Squarefree_Part (N : Big) return Big is
+      F : constant Fa.Prime_Power_Vector := Fa.Factor_Exp (N);
+      R : Big := 1;
+   begin
+      for I in 1 .. Natural (F.Length) loop
+         if F.Element (I).Exponent mod 2 = 1 then
+            R := R * F.Element (I).Prime;
+         end if;
+      end loop;
+      return R;
+   end Squarefree_Part;
+   --  A square root of A modulo the odd prime P (Tonelli and Shanks);
+   --  undefined when A is not a square modulo P.
+   function Sqrt_Mod_Prime (A, P : Big) return Optional_Big
+     with Pre => P >= 3 and then A >= 0 and then A < P;
+   function Sqrt_Mod_Prime (A, P : Big) return Optional_Big is
+      function Pw (B, E : Big) return Big is (Ar.Powmod (B, E, P).Value);
+      Q : Big := P - 1;
+      S : Natural := 0;
+      Z : Big := 2;
+   begin
+      if A = 0 then
+         return (Defined => True, Value => 0);
+      elsif Ar.Kronecker (A, P) /= 1 then
+         return Undefined;
+      end if;
+      while Q mod 2 = 0 loop
+         Q := Q / 2;
+         S := S + 1;
+      end loop;
+      while Ar.Kronecker (Z, P) /= -1 loop
+         Z := Z + 1;
+      end loop;
+      declare
+         C : Big := Pw (Z, Q);
+         T : Big := Pw (A, Q);
+         R : Big := Pw (A, (Q + 1) / 2);
+         M : Natural := S;
+      begin
+         while T /= 1 loop
+            declare
+               I : Natural := 0;
+               Steps : Integer;
+               T2 : Big := T;
+               B : Big := C;
+            begin
+               while T2 /= 1 loop
+                  T2 := T2 * T2 mod P;
+                  I := I + 1;
+               end loop;
+               Steps := M - I - 1;
+               while Steps > 0 loop
+                  B := B * B mod P;
+                  Steps := Steps - 1;
+               end loop;
+               R := R * B mod P;
+               C := B * B mod P;
+               T := T * C mod P;
+               M := I;
+            end;
+         end loop;
+         return (Defined => True, Value => R);
+      end;
+   end Sqrt_Mod_Prime;
+   --  Tunnell's count for a square-free N, PP.pm is_congruent_number, with
+   --  the native count where N fits its range.
+   function Tunnell (N : Big) return Boolean
+     with Pre => N >= 13;
+   function Tunnell (N : Big) return Boolean is
+      Sols : array (0 .. 1) of Big := [0, 0];
+      Z : Big := 0;
+      Limit : Big;
+      --  Weight of one solution: two, four or eight.
+      function Weight (Y, Zv : Big) return Big is
+        (2 ** (1 + Boolean'Pos (Y > 0) + Boolean'Pos (Zv > 0)));
+      --  Solutions of x + 2 y ** 2 = N8z with x a square, N odd.
+      function Odd_Row (N8z, Zv : Big) return Big
+        with Pre => N8z >= 0 and then Zv >= 0;
+      function Odd_Row (N8z, Zv : Big) return Big is
+         Limit_Y : constant Big := Ar.Sqrtint (N8z / 2);
+         Y : Big := 0;
+         Total : Big := 0;
+      begin
+         while Y <= Limit_Y loop
+            if Ar.Is_Square (N8z - 2 * Y * Y) then
+               Total := Total + Weight (Y, Zv);
+            end if;
+            Y := Y + 1;
+         end loop;
+         return Total;
+      end Odd_Row;
+      --  Solutions of x ** 2 + y = N8z with odd x and y a square or zero.
+      function Even_Row (N8z, Zv : Big) return Big
+        with Pre => N8z >= 0 and then Zv >= 0;
+      function Even_Row (N8z, Zv : Big) return Big is
+         Limit_X : constant Big := Ar.Sqrtint (N8z);
+         X : Big := 1;
+         Total : Big := 0;
+      begin
+         while X <= Limit_X loop
+            if N8z - X * X = 0 or else Ar.Is_Square (N8z - X * X) then
+               Total := Total + Weight (N8z - X * X, Zv);
+            end if;
+            X := X + 2;
+         end loop;
+         return Total;
+      end Even_Row;
+      Half : constant Big := N / 2;
+   begin
+      if N <= 2 ** 32 - 1 then
+         return Nc.Is_Congruent_Number (To_U64 (N));
+      end if;
+      Limit := Ar.Sqrtint ((if N mod 2 = 1 then N else Half) / 8);
+      while Z <= Limit loop
+         declare
+            Slot : constant Natural := Natural (BI.To_Integer (Z mod 2));
+         begin
+            if N mod 2 = 1 then
+               Sols (Slot) := Sols (Slot) + Odd_Row (N - 8 * Z * Z, Z);
+            else
+               Sols (Slot) := Sols (Slot) + Even_Row (Half - 8 * Z * Z, Z);
+            end if;
+         end;
+         Z := Z + 1;
+      end loop;
+      return Sols (0) = Sols (1);
+   end Tunnell;
+   function Is_Congruent_Number (N : Big) return Boolean is
+      N8 : constant Big := N mod 8;
+   begin
+      if N < 13 then
+         return N >= 5 and then N <= 7;
+      elsif N8 >= 5 then
+         return True;
+      end if;
+      declare
+         Part : constant Big := Squarefree_Part (N);
+      begin
+         if Part /= N then
+            return Is_Congruent_Number (Part);
+         end if;
+      end;
+      declare
+         Half : constant Big := N / 2;
+      begin
+         if N mod 2 = 0 and then Pr.Is_Prime (Half) /= 0 then
+            if Half mod 8 = 3 or else Half mod 8 = 7 then
+               return True;
+            elsif Half mod 8 = 5 or else Half mod 16 = 9 then
+               return False;
+            end if;
+         elsif Pr.Is_Prime (N) /= 0 then
+            if N8 = 3 then
+               return False;
+            end if;
+            declare
+               Root : constant Optional_Big := Sqrt_Mod_Prime (2, N);
+            begin
+               if Root.Defined
+                 and then Ar.Kronecker (1 + Root.Value, N) = -1
+               then
+                  return False;
+               end if;
+            end;
+         else
+            declare
+               F : constant Math_Prime_Util.Vec.Int_Vector := Fa.Factor (N);
+            begin
+               if F.Length = 2 then
+                  declare
+                     P : constant Big := F.Element (1);
+                     Q : constant Big := F.Element (2);
+                     P8 : constant Big := P mod 8;
+                     Q8 : constant Big := Q mod 8;
+                  begin
+                     if (P8 = 3 and then Q8 = 3)
+                       or else (P8 = 1 and then Q8 = 3
+                                and then Ar.Kronecker (P, Q) = -1)
+                       or else (P8 = 3 and then Q8 = 1
+                                and then Ar.Kronecker (Q, P) = -1)
+                     then
+                        return False;
+                     end if;
+                  end;
+               elsif F.Length = 3 and then F.Element (1) = 2 then
+                  declare
+                     P : constant Big := F.Element (2);
+                     Q : constant Big := F.Element (3);
+                     P8 : constant Big := P mod 8;
+                     Q8 : constant Big := Q mod 8;
+                  begin
+                     if (P8 = 5 and then Q8 = 5)
+                       or else (P8 = 1 and then Q8 = 5
+                                and then Ar.Kronecker (P, Q) = -1)
+                       or else (P8 = 5 and then Q8 = 1
+                                and then Ar.Kronecker (Q, P) = -1)
+                     then
+                        return False;
+                     end if;
+                  end;
+               end if;
+            end;
+         end if;
+      end;
+      return Tunnell (N);
+   end Is_Congruent_Number;
+   --  Floor of the K-th root of N for any positive K: one when 2 ** K
+   --  already exceeds N.
+   function Root_Floor (N, K : Big) return Big
+     with Pre => N >= 0 and then K > 0;
+   function Root_Floor (N, K : Big) return Big is
+   begin
+      if N <= 1 then
+         return N;
+      elsif K > Big_Of (Ar.Logint (N, 2)) then
+         return 1;
+      end if;
+      return Ar.Rootint (N, K);
+   end Root_Floor;
+   --  Ceiling of the K-th root of N for any positive K: two when 2 ** K
+   --  is at least N and N is above one.
+   function Root_Ceil (N, K : Big) return Big
+     with Pre => N >= 0 and then K > 0;
+   function Root_Ceil (N, K : Big) return Big is
+   begin
+      if N <= 1 then
+         return N;
+      elsif K > Big_Of (Ar.Logint (N, 2)) + 1 then
+         return 2;
+      end if;
+      return Fu.Crootint (N, K);
+   end Root_Ceil;
+   --  Next prime above a nonnegative value, searched with the Big tier.
+   function Prime_After (N : Big) return Big is (Pr.Next_Prime (N))
+     with Pre => N >= 0;
+   --  Primes of Lo .. Hi, ascending.
+   function Primes_Between (Lo, Hi : Big)
+      return Math_Prime_Util.Vec.Int_Vector;
+   function Primes_Between (Lo, Hi : Big)
+      return Math_Prime_Util.Vec.Int_Vector
+   is
+      Result : Math_Prime_Util.Vec.Int_Vector;
+   begin
+      if Hi < 2 or else Lo > Hi then
+         return Result;
+      elsif Fits_U64 (Hi) then
+         declare
+            Found : constant Math_Prime_Util.Sieve.Prime_Vectors.Vector :=
+              Math_Prime_Util.Sieve.Primes
+                ((if Lo < 2 then 2 else To_U64 (Lo)), To_U64 (Hi));
+         begin
+            for I in 0 .. Natural (Found.Length) - 1 loop
+               Result.Append (To_Big (Found.Element (I)));
+            end loop;
+         end;
+         return Result;
+      end if;
+      declare
+         P : Big := Prime_After ((if Lo >= 1 then Lo - 1 else 0));
+      begin
+         while P <= Hi loop
+            Result.Append (P);
+            P := Prime_After (P);
+         end loop;
+      end;
+      return Result;
+   end Primes_Between;
+   --  Number of primes in Lo .. Hi; the native count takes every range
+   --  within U64.
+   function Count_Primes (Lo, Hi : Big) return Big;
+   function Count_Primes (Lo, Hi : Big) return Big is
+   begin
+      if Hi < 2 or else Lo > Hi then
+         return 0;
+      elsif Fits_U64 (Hi) then
+         declare
+            Low : constant U64 := (if Lo < 2 then 2 else To_U64 (Lo));
+            High : constant U64 := To_U64 (Hi);
+         begin
+            return To_Big (Math_Prime_Util.Count.Prime_Count (Low, High));
+         end;
+      end if;
+      declare
+         Total : Big := 0;
+         P : Big := Prime_After ((if Lo >= 1 then Lo - 1 else 0));
+      begin
+         while P <= Hi loop
+            Total := Total + 1;
+            P := Prime_After (P);
+         end loop;
+         return Total;
+      end;
+   end Count_Primes;
+   --  PP.pm _inverse_sigma0_generate: every N in Low .. High with exactly
+   --  K divisors, by the prime signatures of K. K is at least three.
+   function Generate (K, Low, High : Big; Want_List : Boolean)
+      return Generated
+     with Pre => K >= 3 and then Low >= 1 and then High >= Low;
+   function Generate (K, Low, High : Big; Want_List : Boolean)
+      return Generated
+   is
+      Result : Generated;
+      Divs : Divisor_Maps.Map;
+      Minsum : Sum_Maps.Map;
+      function Divisors_Above_One (R : Big)
+         return Math_Prime_Util.Vec.Int_Vector
+        with Pre => R >= 1;
+      function Divisors_Above_One (R : Big)
+         return Math_Prime_Util.Vec.Int_Vector is
+         Cur : constant Divisor_Maps.Cursor := Divs.Find (R);
+      begin
+         if Divisor_Maps.Has_Element (Cur) then
+            return Divisor_Maps.Element (Cur);
+         end if;
+         declare
+            Every : constant Math_Prime_Util.Vec.Int_Vector :=
+              Fa.Divisors (R);
+            Kept : Math_Prime_Util.Vec.Int_Vector;
+         begin
+            for I in 1 .. Natural (Every.Length) loop
+               if Every.Element (I) >= 2 then
+                  Kept.Append (Every.Element (I));
+               end if;
+            end loop;
+            Divs.Insert (R, Kept);
+            return Kept;
+         end;
+      end Divisors_Above_One;
+      --  Sum of (p - 1) over the prime factors of R, the least exponent
+      --  total that the remaining divisor count R forces.
+      function Least_Sum (R : Big) return Big
+        with Pre => R >= 1;
+      function Least_Sum (R : Big) return Big is
+         Cur : constant Sum_Maps.Cursor := Minsum.Find (R);
+      begin
+         if Sum_Maps.Has_Element (Cur) then
+            return Sum_Maps.Element (Cur);
+         end if;
+         declare
+            F : constant Math_Prime_Util.Vec.Int_Vector := Fa.Factor (R);
+            Sum : Big := 0;
+         begin
+            for I in 1 .. Natural (F.Length) loop
+               Sum := Sum + F.Element (I) - 1;
+            end loop;
+            Minsum.Insert (R, Sum);
+            return Sum;
+         end;
+      end Least_Sum;
+      procedure Recurse (N, Pmin, Remaining : Big)
+        with Pre => N >= 1 and then Pmin >= 2 and then Remaining >= 1;
+      procedure Recurse (N, Pmin, Remaining : Big) is
+      begin
+         if Remaining = 1 then
+            if N >= Low then
+               if Want_List then
+                  Result.Items.Append (N);
+               else
+                  Result.Total := Result.Total + 1;
+               end if;
+            end if;
+            return;
+         end if;
+         declare
+            D : constant Math_Prime_Util.Vec.Int_Vector :=
+              Divisors_Above_One (Remaining);
+            Maxpow : constant Big := High / N;
+         begin
+            if D.Length = 1 then
+               --  The last exponent is Remaining - 1, for one prime.
+               declare
+                  E : constant Big := Remaining - 1;
+                  Minpow : constant Big :=
+                    (if N >= Low then 1 else (Low + N - 1) / N);
+                  Plo : Big :=
+                    (if E = 1 then Minpow else Root_Ceil (Minpow, E));
+                  Phi : constant Big :=
+                    (if E = 1 then Maxpow else Root_Floor (Maxpow, E));
+               begin
+                  if Plo < Pmin then
+                     Plo := Pmin;
+                  end if;
+                  if Plo > Phi then
+                     return;
+                  end if;
+                  if Want_List then
+                     declare
+                        List : constant Math_Prime_Util.Vec.Int_Vector :=
+                          Primes_Between (Plo, Phi);
+                     begin
+                        for I in 1 .. Natural (List.Length) loop
+                           Result.Items.Append
+                             (N * List.Element (I) ** Natural
+                                (BI.To_Integer (E)));
+                        end loop;
+                     end;
+                  else
+                     Result.Total := Result.Total + Count_Primes (Plo, Phi);
+                  end if;
+                  return;
+               end;
+            end if;
+            for I in 1 .. Natural (D.Length) loop
+               declare
+                  Divisor : constant Big := D.Element (I);
+                  E : constant Big := Divisor - 1;
+                  Next : constant Big := Remaining / Divisor;
+                  Phi : constant Big :=
+                    Root_Floor (Maxpow, E + Least_Sum (Next));
+               begin
+                  if Pmin <= Phi then
+                     declare
+                        List : constant Math_Prime_Util.Vec.Int_Vector :=
+                          Primes_Between (Pmin, Phi);
+                     begin
+                        for J in 1 .. Natural (List.Length) loop
+                           Recurse
+                             (N * List.Element (J) ** Natural
+                                (BI.To_Integer (E)),
+                              List.Element (J) + 1, Next);
+                        end loop;
+                     end;
+                  end if;
+               end;
+            end loop;
+         end;
+      end Recurse;
+   begin
+      Recurse (1, 2, K);
+      if Want_List then
+         Int_Sorting.Sort (Result.Items);
+      end if;
+      return Result;
+   end Generate;
+   --  Divisor count of N from its prime factorization.
+   function Divisor_Count (N : Big) return Big
+     with Pre => N >= 1;
+   function Divisor_Count (N : Big) return Big is
+      F : constant Fa.Prime_Power_Vector := Fa.Factor_Exp (N);
+      Tau : Big := 1;
+   begin
+      for I in 1 .. Natural (F.Length) loop
+         Tau := Tau * Big_Of (F.Element (I).Exponent + 1);
+      end loop;
+      return Tau;
+   end Divisor_Count;
+   --  The scan of PP.pm: factor every integer of Lo .. Hi.
+   function Scan (K, Lo, Hi : Big; Want_List : Boolean) return Generated
+     with Pre => Lo >= 1;
+   function Scan (K, Lo, Hi : Big; Want_List : Boolean) return Generated is
+      Result : Generated;
+      N : Big := Lo;
+   begin
+      while N <= Hi loop
+         if Divisor_Count (N) = K then
+            if Want_List then
+               Result.Items.Append (N);
+            else
+               Result.Total := Result.Total + 1;
+            end if;
+         end if;
+         N := N + 1;
+      end loop;
+      return Result;
+   end Scan;
+   --  Shared body of Inverse_Sigma0 and Inverse_Sigma0_Count.
+   function Inverse (K, Low, High : Big; Want_List : Boolean)
+      return Generated
+     with Pre => K >= 0 and then Low >= 0 and then High >= 0;
+   function Inverse (K, Low, High : Big; Want_List : Boolean)
+      return Generated
+   is
+      Lo : constant Big := (if Low < 1 then 1 else Low);
+      Result : Generated;
+   begin
+      if K = 0 or else High < 1 then
+         return Result;
+      elsif K = 1 then
+         if Lo <= 1 then
+            Result.Items.Append (1);
+            Result.Total := 1;
+         end if;
+         return Result;
+      elsif K = 2 then
+         if Want_List then
+            Result.Items := Primes_Between (Lo, High);
+         else
+            Result.Total := Count_Primes (Lo, High);
+         end if;
+         return Result;
+      elsif Lo > High or else K > High then
+         return Result;
+      elsif Fits_U64 (K) and then Lo <= High / 2 then
+         return Generate (K, Lo, High, Want_List);
+      end if;
+      return Scan (K, Lo, High, Want_List);
+   end Inverse;
+   function Inverse_Sigma0 (K, Low, High : Big)
+      return Math_Prime_Util.Vec.Int_Vector is
+     (Inverse (K, Low, High, True).Items);
+   function Inverse_Sigma0_Count (K, Low, High : Big) return Big is
+     (Inverse (K, Low, High, False).Total);
 end Math_Prime_Util.Big.Combinat;
