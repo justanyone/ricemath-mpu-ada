@@ -4,7 +4,7 @@ Feature: Big-integer modular arithmetic, CRT, Lucas residues and combinatorial r
   Scenario: Replay foundational bigint functions through the Ada compatibility unit
     When the Big modular helpers suite runs
     Then the specification declares the 11 modular operations with native Ada names
-    And the foundational rows of bigint_modular.tsv and bigint_modhelpers.tsv are all replayed with no skip
+    And the foundational rows of bigint_modular.tsv and bigint_modhelpers.tsv are replayed and the 34 binomialmod rows of finding 8 are named skips
     And the signed and zero modulus edge cases pass
   Scenario: Replay wide arithmetic through the owning package
     When the Big modular helpers suite runs

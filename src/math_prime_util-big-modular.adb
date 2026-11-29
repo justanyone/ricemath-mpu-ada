@@ -154,6 +154,85 @@ package body Math_Prime_Util.Big.Modular is
       end loop;
       return (Prod / Fact) mod Md;
    end Small_Index_Binomial;
+   function Mulm (A, B, N : Big) return Big;
+   function Mulm (A, B, N : Big) return Big is ((A * B) mod N);
+   --  A ** K modulo N for N above zero and K nonnegative.
+   function Powm (A, K, N : Big) return Big;
+   function Powm (A, K, N : Big) return Big is
+   begin
+      return Ar.Powmod (A, K, N).Value;
+   end Powm;
+   --  Inverse of A modulo N; the caller guarantees that A is a unit.
+   function Invm (A, N : Big) return Big;
+   function Invm (A, N : Big) return Big is
+      R : constant Optional_Big := Ar.Invmod (A, N);
+   begin
+      if not R.Defined then
+         raise Constraint_Error with "roots: no inverse";
+      end if;
+      return R.Value;
+   end Invm;
+   --  C (N, K) modulo Md for N above U64'Last, 0 < K < N and the index
+   --  I = min (K, N - K). A number above 6432 bits is beyond the Ada big
+   --  integer limit and C (N, I) is far larger, so neither the exact value
+   --  nor I! is formed. Only the primes of Md up to I can cancel between
+   --  the I top factors and the factors of I!: they are stripped from
+   --  both and counted, and the remaining factors are multiplied modulo Md
+   --  (those of I! are coprime to Md and inverted). The primes come back
+   --  as a power. No number grows beyond Md * Md or the size of N.
+   function Stripped_Binomial (N, K, Md : Big) return Big;
+   function Stripped_Binomial (N, K, Md : Big) return Big is
+      Index : constant Big := BI.Min (K, N - K);
+      Top : constant Big := N - Index;
+      Primes : Int_Vector;
+      Rest : Big := Md;
+      P : Big := 2;
+      I : Big := 1;
+      Num : Big := 1;
+      Den : Big := 1;
+   begin
+      while P <= Index and then Rest > 1 loop
+         if Rest mod P = 0 then
+            Primes.Append (P);
+            while Rest mod P = 0 loop
+               Rest := Rest / P;
+            end loop;
+         end if;
+         P := P + 1;
+      end loop;
+      declare
+         Counts : array (1 .. Natural (Primes.Length)) of Big :=
+           [others => 0];
+         Result : Big;
+      begin
+         while I <= Index loop
+            declare
+               Up : Big := Top + I;
+               Down : Big := I;
+            begin
+               for J in Counts'Range loop
+                  while Up mod Primes.Element (J) = 0 loop
+                     Up := Up / Primes.Element (J);
+                     Counts (J) := Counts (J) + 1;
+                  end loop;
+                  while Down mod Primes.Element (J) = 0 loop
+                     Down := Down / Primes.Element (J);
+                     Counts (J) := Counts (J) - 1;
+                  end loop;
+               end loop;
+               Num := Mulm (Num, Up, Md);
+               Den := Mulm (Den, Down, Md);
+            end;
+            I := I + 1;
+         end loop;
+         Result := Mulm (Num, Invm (Den, Md), Md);
+         for J in Counts'Range loop
+            Result := Mulm (Result, Powm (Primes.Element (J), Counts (J), Md),
+                            Md);
+         end loop;
+         return Result;
+      end;
+   end Stripped_Binomial;
    function Binomialmod (N, K, M : BI.Big_Integer) return Optional_Big is
       Md : constant Big := abs M;
    begin
@@ -172,7 +251,10 @@ package body Math_Prime_Util.Big.Modular is
       elsif N >= 0 and then not Fits_U64 (N)
         and then K >= BI.To_Big_Integer (Binomial_Limit) and then K < N - 1
       then
-         raise Constraint_Error with "binomialmod: bigint binomial refused";
+         if not Fits_U64 (BI.Min (K, N - K)) then
+            raise Constraint_Error with "binomialmod: index beyond U64";
+         end if;
+         return (True, Stripped_Binomial (N, K, Md));
       elsif N >= 0
         and then BI.Min (K, N - K) <= BI.To_Big_Integer (Small_Index_Limit)
       then
@@ -211,24 +293,6 @@ package body Math_Prime_Util.Big.Modular is
    Dlog_Limit : constant := 10_000_000;
    --  Largest Y range that Cornacchia searches for a composite N.
    Cornacchia_Limit : constant := 10_000_000;
-   function Mulm (A, B, N : Big) return Big;
-   function Mulm (A, B, N : Big) return Big is ((A * B) mod N);
-   --  A ** K modulo N for N above zero and K nonnegative.
-   function Powm (A, K, N : Big) return Big;
-   function Powm (A, K, N : Big) return Big is
-   begin
-      return Ar.Powmod (A, K, N).Value;
-   end Powm;
-   --  Inverse of A modulo N; the caller guarantees that A is a unit.
-   function Invm (A, N : Big) return Big;
-   function Invm (A, N : Big) return Big is
-      R : constant Optional_Big := Ar.Invmod (A, N);
-   begin
-      if not R.Defined then
-         raise Constraint_Error with "roots: no inverse";
-      end if;
-      return R.Value;
-   end Invm;
    --  Append with the cap of Maximum_Roots roots.
    procedure Add (V : in out Int_Vector; X : Big);
    procedure Add (V : in out Int_Vector; X : Big) is
@@ -590,7 +654,9 @@ package body Math_Prime_Util.Big.Modular is
          E := E + 1;
       end loop;
       X := Powm (A, Invm (K mod R, R), P);
-      AA := Mulm (Powm (X, K, P), Invm (A, P), P);
+      --  As PP.pm does, a zero A (the earlier call found no root) gives a
+      --  zero AA, and the loop below then returns zero.
+      AA := (if A = 0 then 0 else Mulm (Powm (X, K, P), Invm (A, P), P));
       if Y = 0 and then AA /= 1 then
          Find_Generator (K, P, Y, M);
       end if;
@@ -947,6 +1013,91 @@ package body Math_Prime_Util.Big.Modular is
    end Allrootmod;
    --  PP.pm: _rootmod_composite1 for A in 2 .. N - 1, K of two or more and
    --  N of two or more.
+   --  PP.pm: _rootmod_prime_power. One K-th root of A modulo P ** E for a
+   --  prime K and a prime P: the root modulo P, then one Hensel lift for
+   --  each halving of the exponent, and the P ** K | A reduction. The
+   --  roots of the modulus are not listed. Undefined when there is none.
+   function Root_Prime_Power (A, K, P : Big; E : Positive)
+      return Optional_Big;
+   function Root_Prime_Power (A, K, P : Big; E : Positive)
+      return Optional_Big
+   is
+      N : constant Big := P ** E;
+      Reduced : constant Positive :=
+        (if P > 2 or else E < 5 then (E + 1) / 2 else (E + 3) / 2);
+      S, D : Optional_Big;
+      NP, T, T1, T2, G, R : Big;
+   begin
+      if K = 2 then
+         return Sqrt_Prime_Power (A, P, E);
+      elsif E = 1 then
+         return Root_Prime (A, K, P);
+      elsif A mod N = 0 then
+         return (True, 0);
+      end if;
+      if K < BI.To_Big_Integer (E) then
+         declare
+            KK : constant Positive := Positive (BI.To_Integer (K));
+            PK : constant Big := P ** KK;
+         begin
+            if A mod PK = 0 then
+               S := Root_Prime_Power (A / PK, K, P, E - KK);
+               return (if S.Defined then (True, S.Value * P) else Undefined);
+            end if;
+         end;
+      end if;
+      if A mod P = 0 then
+         return Undefined;
+      end if;
+      S := Root_Prime_Power (A, K, P, Reduced);
+      if not S.Defined then
+         return Undefined;
+      end if;
+      NP := (if P = K then N * P else N);
+      T := Powm (S.Value, K - 1, NP);
+      T1 := (A - T * S.Value) mod NP;
+      T2 := Mulm (K, T, NP);
+      G := Ar.Gcd (T1, T2);
+      D := Ar.Divmod (T1 / G, T2 / G, N);
+      if not D.Defined then
+         return Undefined;
+      end if;
+      R := (S.Value + D.Value) mod N;
+      return (if Powm (R, K, N) = A mod N then (True, R) else Undefined);
+   end Root_Prime_Power;
+   --  PP.pm: _rootmod_composite2 for one prime power P ** E. A K that is
+   --  no prime takes one root for each prime factor of K in turn. A first
+   --  factor without a root means no root at all; a later one may fail
+   --  for want of the root that was chosen, and then the list of all roots
+   --  decides, as in PP.pm.
+   function Root_Prime_Power_Any (A, K, P : Big; E : Positive)
+      return Optional_Big;
+   function Root_Prime_Power_Any (A, K, P : Big; E : Positive)
+      return Optional_Big
+   is
+      R : Optional_Big := (True, A);
+      First : Boolean := True;
+   begin
+      if Pr.Is_Prime (K) /= 0 then
+         return Root_Prime_Power (A, K, P, E);
+      end if;
+      for F of Fa.Factor (K) loop
+         R := Root_Prime_Power (R.Value, F, P, E);
+         if not R.Defined then
+            if First then
+               return Undefined;
+            end if;
+            declare
+               All_Roots : constant Int_Vector := Allrootmod (A, K, P ** E);
+            begin
+               return (if All_Roots.Is_Empty then Undefined
+                       else (True, All_Roots.First_Element));
+            end;
+         end if;
+         First := False;
+      end loop;
+      return R;
+   end Root_Prime_Power_Any;
    function Root_Composite (A, K, N : Big) return Optional_Big;
    function Root_Composite (A, K, N : Big) return Optional_Big is
       R : Optional_Big;
@@ -971,11 +1122,19 @@ package body Math_Prime_Util.Big.Modular is
                elsif AA = 0 then
                   R := (True, 0);
                else
+                  --  As PP.pm does, take the first (smallest) of all the
+                  --  roots; a modulus with more roots than the list may
+                  --  hold gets one root computed directly.
                   declare
-                     All_Roots : constant Int_Vector := Allrootmod (AA, K, FE);
+                     All_Roots : Int_Vector;
                   begin
+                     All_Roots := Allrootmod (AA, K, FE);
                      R := (if All_Roots.Is_Empty then Undefined
                            else (True, All_Roots.First_Element));
+                  exception
+                     when Math_Prime_Util.Errors.Maximum_Roots_Exceeded =>
+                        R := Root_Prime_Power_Any
+                          (AA, K, P, F.Element (I).Exponent);
                   end;
                end if;
                if not R.Defined or else Powm (R.Value, K, FE) /= AA then
