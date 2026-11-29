@@ -302,7 +302,8 @@ package body Math_Prime_Util.Big.Counts is
    end Axler_Count;
    function Big_Count_Lower (X : BI.Big_Integer) return BI.Big_Integer;
    function Big_Count_Lower (X : BI.Big_Integer) return BI.Big_Integer is
-      Xn : Fx.Number := Fx.Make (Fx.From_Int (X));
+      Xn : Fx.Number := Fx.Make
+        (Fx.From_Int (X), Scale => Fx.Digit_Count (X) + Fx.Guard_Digits);
       Fl1 : constant Fx.Number := Fx.Ln (Xn);
       Lix : Fx.Number;
       Sqx : Fx.Number;
@@ -331,7 +332,8 @@ package body Math_Prime_Util.Big.Counts is
    end Big_Count_Lower;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer is
-      Xn : Fx.Number := Fx.Make (Fx.From_Int (X));
+      Xn : Fx.Number := Fx.Make
+        (Fx.From_Int (X), Scale => Fx.Digit_Count (X) + Fx.Guard_Digits);
       Fl1 : constant Fx.Number := Fx.Ln (Xn);
       Lix : Fx.Number;
       Sqx : Fx.Number;
