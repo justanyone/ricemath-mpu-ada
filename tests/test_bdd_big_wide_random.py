@@ -6,7 +6,6 @@ import pytest
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 import bdd_steps as shared
-
 bdd.scenarios("features/big_wide_random.feature")
 # Justification: register shared runner and verdict steps for this feature.
 bdd.given("the compiled powers test runner", target_fixture="powers_runner")(shared.powers_runner)
@@ -18,30 +17,30 @@ ROOT = Path(__file__).resolve().parent.parent
 def replay(powers_runner):
     return shared.run_selected(powers_runner, "Big native wide : 464 wide random rows")
 
-
 bdd.when("the wide random replay runs", target_fixture="result")(replay)
+
 
 # Justification: the summary must account for all 506 rows, including typed skips.
 def replay_counts(result):
     assert "replay compat_big_native_wide_3 replayed=464 skipped=42" in result.stdout
 
-
 bdd.then("the wide random replay accounts for every selected row")(replay_counts)
+
 
 # Justification: document validation needs the committed inventory text.
 def record():
     return (ROOT / "docs/bigint-coverage.md").read_text()
 
-
 bdd.given("the bigint coverage record", target_fixture="record")(record)
+
 
 # Justification: count actual table rows instead of relying on stated totals.
 def rows(record):
     return [line.split(" | ") for line in record.splitlines()
             if line.startswith("| `")]
 
-
 bdd.when("its export rows are counted", target_fixture="rows")(rows)
+
 
 # Justification: compare against the read-only oracle to catch omissions and duplicates.
 def exports(record, rows):
@@ -61,8 +60,8 @@ def exports(record, rows):
             assert row[2].startswith("`Math_Prime_Util.")
         assert row[3].strip(" |")
 
-
 bdd.then("all 416 oracle exports have a Big form or a defined reason")(exports)
+
 
 # Justification: compare documentation with branch specs and immutable fixture data.
 def inventory():
@@ -78,8 +77,8 @@ def inventory():
                 for path in fixtures for line in path.read_text().splitlines())
     return readme, packages, len(fixtures), count
 
-
 bdd.when("the README API and fixture numbers are checked", target_fixture="inventory")(inventory)
+
 
 # Justification: prevent the README from reverting to the old fixture and package counts.
 def readme_inventory(inventory):
@@ -90,5 +89,4 @@ def readme_inventory(inventory):
     assert f"| Fixture rows | {rows} (286958 arithmetic/random + 22 configuration) |" in readme
     for package in packages:
         assert f"| `{package}` |" in readme
-
 bdd.then("every Big child and all 44 fixture files are documented")(readme_inventory)
