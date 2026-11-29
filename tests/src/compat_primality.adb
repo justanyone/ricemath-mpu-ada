@@ -358,8 +358,10 @@ package body Compat_Primality is
               "Q[1] 3" & LF & "----")), "nondividing factor");
       Assert (not Proving.Verify_Prime (Bls ("101", "101",
               "Q[2] 5" & LF & "----")), "missing factor index");
-      Assert (not Proving.Verify_Prime (Bls ("101", "101",
-              "Q[1] 2" & LF & "----")), "duplicate factor");
+      --  Q[1] 2 repeats the implicit Q[0] 2; PrimalityProving.pm accepts it.
+      Assert (Proving.Verify_Prime (Bls ("101", "101",
+              "Q[1] 2" & LF & "----")) = (Is_Prime (101) = 2),
+              "repeated factor");
       Assert (not Proving.Verify_Prime (Bls ("101", "101",
               "A[0] 1" & LF & "----")), "witness out of range");
       Assert (not Proving.Verify_Prime (Bls ("101", "101",
