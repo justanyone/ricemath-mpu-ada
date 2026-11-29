@@ -53,6 +53,7 @@ with Compat_Iter;
 with Compat_Iter_Ranges;
 with Compat_Count;
 with Prop_Count;
+with Prop_Count_Lmo;
 with Compat_Int;
 with Compat_Config_Memfree;
 with Compat_Modular;
@@ -153,6 +154,7 @@ package body All_Suites is
       Result.Add_Test (Prop_Iter.Suite);
       Result.Add_Test (Compat_Count.Suite);
       Result.Add_Test (Prop_Count.Suite);
+      Result.Add_Test (Prop_Count_Lmo.Suite);
       Result.Add_Test (Compat_Primality.Suite);
       Result.Add_Test (Prop_Primality.Suite);
       Result.Add_Test (Compat_Factor.Suite);

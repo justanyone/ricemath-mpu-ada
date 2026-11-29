@@ -5,8 +5,11 @@ with Math_Prime_Util.Int;
 with Math_Prime_Util.Sieve;
 
 package body Math_Prime_Util.Count.Lmo with SPARK_Mode => On is
-   --  Controlled holders own variable-sized scratch arrays. No package state
-   --  and no unchecked deallocation: exceptions also release the storage.
+   --  Controlled holders own variable-sized scratch arrays on the heap. No
+   --  package state and no unchecked deallocation: exceptions also release
+   --  the storage. The caller of Compute owns every table whose length
+   --  depends on N (Ft, Ps, Totals and Indices), so that Compute holds only
+   --  the fixed-size segment tables on its stack.
    use Ada.Numerics.Long_Elementary_Functions;
    use type Interfaces.Unsigned_16;
    subtype Factor is Interfaces.Unsigned_16;
@@ -17,7 +20,39 @@ package body Math_Prime_Util.Count.Lmo with SPARK_Mode => On is
       package Word_Holders is new Ada.Containers.Indefinite_Holders (Words);
       package Factor_Holders is new Ada.Containers.Indefinite_Holders
         (Factors);
+      package Natural_Holders is new Ada.Containers.Indefinite_Holders
+        (Naturals);
    end Storage;
+   --  The table makers return an unconstrained array. The result is built in
+   --  the return place of the caller, which is the secondary stack of the
+   --  task; the runtime grows that stack on the heap, so a table of any
+   --  length does not touch the primary stack. The holder then copies the
+   --  table onto the heap and owns it. A stack aggregate of the table would
+   --  be made on the primary stack and copied: that is the fault removed here.
+   function Make_Factors (Last : Natural; Value : Factor) return Factors
+     with SPARK_Mode => Off;
+   function Make_Factors (Last : Natural; Value : Factor) return Factors
+     with SPARK_Mode => Off
+   is
+   begin
+      return [0 .. Last => Value];
+   end Make_Factors;
+   function Make_Words (Last : Natural) return Words
+     with SPARK_Mode => Off;
+   function Make_Words (Last : Natural) return Words
+     with SPARK_Mode => Off
+   is
+   begin
+      return [0 .. Last => 0];
+   end Make_Words;
+   function Make_Naturals (Last : Natural) return Naturals
+     with SPARK_Mode => Off;
+   function Make_Naturals (Last : Natural) return Naturals
+     with SPARK_Mode => Off
+   is
+   begin
+      return [0 .. Last => 0];
+   end Make_Naturals;
    --  MPU prime_count_tables.h: step_counts_0 and NSTEP_SEARCH(0).
    Steps_0 : constant Words :=
      [208, 134, 115, 102, 97, 91, 77, 89, 74, 65, 74, 67,
@@ -96,15 +131,20 @@ package body Math_Prime_Util.Count.Lmo with SPARK_Mode => On is
    --  variable-sized storage; the arithmetic kernel stays in SPARK.
    procedure Compute
      (N, N2, Initial_M : U64; K2, Initial_K3 : Natural;
-      Ft : in out Factors; Ps : in out Words; Result : out U64)
+      Ft : in out Factors; Ps : in out Words;
+      Totals : in out Words; Indices : in out Naturals; Result : out U64)
      with Pre => N >= 216 ** 3 and then N2 = Int.Sqrtint (N)
        and then Initial_M >= 1 and then K2 > 0
        and then Ft'First = 0 and then Ps'First = 0
-       and then Ft'Last >= 1 and then Ps'Last > Ft'Last,
+       and then Ft'Last >= 1 and then Ps'Last > Ft'Last
+       and then Totals'First = 0 and then Indices'First = 0
+       and then Totals'Last = Indices'Last
+       and then Totals'Last > Initial_K3,
           Post => Result <= N;
    procedure Compute
      (N, N2, Initial_M : U64; K2, Initial_K3 : Natural;
-      Ft : in out Factors; Ps : in out Words; Result : out U64)
+      Ft : in out Factors; Ps : in out Words;
+      Totals : in out Words; Indices : in out Naturals; Result : out U64)
    is
       M : U64 := Initial_M;
       Bound : constant Natural := Ft'Last * 2;
@@ -191,8 +231,6 @@ package body Math_Prime_Util.Count.Lmo with SPARK_Mode => On is
          end if;
       end loop;
       declare
-         Totals : Words (0 .. K3 + 1) := [others => 0];
-         Indices : Naturals (0 .. K3 + 1) := [others => End_Factor];
          Bits : Words (0 .. Segment_Words) := [others => 0];
          Counts : Naturals (0 .. Segment_Words + 1) := [others => 0];
          Phi_Total : U64 := 0;
@@ -243,6 +281,12 @@ package body Math_Prime_Util.Count.Lmo with SPARK_Mode => On is
               Bit_Count (Bits (B / 64) and Mask);
          end Sieve_Phi;
       begin
+         --  The caller sized both tables for the largest K3 (K3 + 1 is in
+         --  range, checked by the index checks).
+         for I in Totals'Range loop
+            Totals (I) := 0;
+            Indices (I) := End_Factor;
+         end loop;
          Last_Prime := Pi_M;
          for K in Km .. K3 - 1 loop
             while Last_Prime > K + 1 and then
@@ -345,17 +389,30 @@ package body Math_Prime_Util.Count.Lmo with SPARK_Mode => On is
       M := U64'Max (N3, U64'Min (M, N2 - 1));
       declare
          Bound : constant Natural := Natural (M) + 839;
+         K3_Start : constant Natural := Natural (Count (N3));
          Fh : Factor_Holders.Holder := Factor_Holders.To_Holder
-           (Factors'(0 .. Bound / 2 => 65535));
+           (Make_Factors (Bound / 2, 65535));
          Ph : Word_Holders.Holder := Word_Holders.To_Holder
-           (Words'(0 .. Bound / 2 + 1 => 0));
+           (Make_Words (Bound / 2 + 1));
+         --  K3 is the larger of pi (N3) and Km. Km stops below the prime
+         --  index of sqrt (M) (Ps (Km + 1) * Ps (Km + 2) <= M) or at C.
+         Table_Last : constant Natural := Natural'Max
+           (Natural'Max (K3_Start, C), Natural (Int.Sqrtint (M))) + 2;
+         Th : Word_Holders.Holder := Word_Holders.To_Holder
+           (Make_Words (Table_Last));
+         Ih : Natural_Holders.Holder := Natural_Holders.To_Holder
+           (Make_Naturals (Table_Last));
          Fr : constant Factor_Holders.Reference_Type := Fh.Reference;
          Pr : constant Word_Holders.Reference_Type := Ph.Reference;
+         Tr : constant Word_Holders.Reference_Type := Th.Reference;
+         Ir : constant Natural_Holders.Reference_Type := Ih.Reference;
          Ft : Factors renames Fr.Element.all;
          Ps : Words renames Pr.Element.all;
+         Totals : Words renames Tr.Element.all;
+         Indices : Naturals renames Ir.Element.all;
       begin
-         Compute (N, N2, M, Natural (Count (N2)),
-           Natural (Count (N3)), Ft, Ps, Result);
+         Compute (N, N2, M, Natural (Count (N2)), K3_Start,
+           Ft, Ps, Totals, Indices, Result);
          return Result;
       end;
    end Count;
