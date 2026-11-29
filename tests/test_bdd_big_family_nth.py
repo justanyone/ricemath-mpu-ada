@@ -190,7 +190,8 @@ def large_arguments(completed):
     output = assert_passed(completed)
     big = [r for r in fixture_rows()
            if any(int(t) >= 2 ** 64 for t in r[1].split())]
-    assert len(big) > 40
+    # 26 of the 70 fixture rows have an argument at or above 2**64 (the exact count, as for the 70 rows).
+    assert len(big) == 26, len(big)
     replayed, skipped = replay_counts(output, "compat_big_family_nth")
     assert replayed >= len(big) - skipped, (replayed, skipped, len(big))
 

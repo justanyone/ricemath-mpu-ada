@@ -1,7 +1,8 @@
 """Execute real bounded Ada and MPU 0.75 XS workloads."""
 import time
+import pytest
 from pytest_bdd import given, scenarios, then, when
-from benchmark_support import ADA, PERL, ROOT, EXPECTED, records, successful
+from benchmark_support import ADA, PERL, ROOT, EXPECTED, perl_oracle_loads, records, successful
 
 scenarios("features/benchmark_contract.feature")
 
@@ -10,6 +11,8 @@ scenarios("features/benchmark_contract.feature")
 @given("both benchmark executables are available")
 def executables():
     assert (ROOT / "bench/bin/bench_main").is_file(), "Build bench with Alire first"
+    if not perl_oracle_loads():
+        pytest.skip("perl cannot load Math::Prime::Util 0.75 with XS (set up .perl-local with tools/perl-env.sh)")
     successful([*PERL, "--list"])
 
 
