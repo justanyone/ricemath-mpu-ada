@@ -23,9 +23,12 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
   `build-development` (`alr -n build --development`), `build-release` (`alr -n build --release`),
   `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tests/bin/test_runner`, with verdict checks),
   `status-tests` (`python3 -I tools/test_status.py`), `status-generate`
-  (`python3 -I tools/status.py --output obj/STATUS.md`), and `status-check`
-  (`python3 -I tools/status.py --output obj/STATUS.md --check`). The gate checks a build copy;
-  the factory regenerates the tracked `STATUS.md` after merge.
+  (`python3 -I tools/status.py --output obj/STATUS.md`), `status-check`
+  (`python3 -I tools/status.py --output obj/STATUS.md --check`), `prove-tests`
+  (`python3 -I tools/test_prove.py`), and `cover-tests` (`python3 -I tools/test_cover.py`). The gate checks a
+  build copy; the factory regenerates the tracked `STATUS.md` after merge. `tools/prove.sh`, `tools/cover.sh`
+  and `tools/docs.sh` are not gate steps: each joins the gate after its standalone run with the real tool is
+  green (GNATprove, GNATcoverage and GNATdoc are not installed; each script exits 2 with `tool missing: <tool>`).
   Python steps set `PYTHONDONTWRITEBYTECODE=1`. Formatter and gnatcheck steps are not available offline on
   this host (see PLAN.md section 7). Keep `tools/gate.sh` and `.github/workflows/ci.yml` in step:
   same steps, same switches; CI invokes the gate directly.

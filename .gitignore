@@ -21,6 +21,8 @@
 cov/
 # GNATprove
 gnatprove/
+# GNATdoc output
+gnatdoc/
 # CodeGraph index that factory workers create in their worktree
 .codegraph/
 /obj/
