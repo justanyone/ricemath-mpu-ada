@@ -24,3 +24,4 @@ Added the bigint_sets sorted/unique-input oracle class (52 skips) from the captu
 The independent runner remains active. Its complete in-memory capture will be summarized before crossing the command transport, preserving counters that were lost from the first gate response.
 Prepared the final accounting approach: whole-file totals where existing counters justify them, explicitly labeled subsets elsewhere, and no arithmetic across overlapping native suites. The reduced-output replay is still running.
 Retained historical performance misses and equivalent mutation survivors as measured; no performance or source changes are in scope. Continued waiting for the one counter-preserving runner repeat.
+Reviewed the gate-step wording and kept all twelve executed steps plus the green verdict explicit. The independent replay remains pending; the successful full gate verdict is already recorded.
