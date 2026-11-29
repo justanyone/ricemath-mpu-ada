@@ -811,31 +811,16 @@ package body Compat_Big_Native_Wide is
          return "ERROR";
    end Compute_Second;
 
-   --  Test each argument separately so a malformed later argument does not
-   --  hide an earlier wide argument. Rewinds cross the result boundary.
+   --  Reuse the original replay's argument classifier, including signed rows.
    function Selected_Second
      (Family : String; C : Fixture_Support.Case_Record) return Boolean
    is
       F : constant String := To_String (C.Func);
    begin
-      if Family = "iter" and then C.Line_Number in 561 .. 562 then
-         return True;
-      end if;
-      if (Family = "combinat" and then F /= "powersum")
-        or else (Family = "real" and then F /= "inverse_li")
-      then
-         return False;
-      end if;
-      for Arg of C.Args loop
-         declare
-            V : constant BI.Big_Integer := Value (To_String (Arg));
-         begin
-            if abs V > Max_U64 then
-               return True;
-            end if;
-         end;
-      end loop;
-      return False;
+      return (Family = "iter" and then C.Line_Number in 561 .. 562)
+        or else (((Family /= "combinat" or else F = "powersum")
+                  and then (Family /= "real" or else F = "inverse_li"))
+                 and then Any_Argument_Outside (C, True));
    exception
       when Constraint_Error =>
          return False;
@@ -873,7 +858,7 @@ package body Compat_Big_Native_Wide is
             & Img (Count - (Skipped - Skipped_Before))
             & " skipped=" & Img (Skipped - Skipped_Before)
             & " seconds=" & Duration'Image
-              (Ada.Calendar."-" (Ada.Calendar.Clock, Family_Start)));
+              (Elapsed (Family_Start)));
          Assert (Count = Expected, Name & " wide rows=" & Img (Count));
       end Family;
    begin
@@ -885,8 +870,8 @@ package body Compat_Big_Native_Wide is
       Family ("real", 3);
       Ada.Text_IO.Put_Line
         ("timing replay native_wide_2 seconds=" & Duration'Image
-           (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
-      Assert (Ada.Calendar."-" (Ada.Calendar.Clock, Start) < Time_Limit,
+           (Elapsed (Start)));
+      Assert (Elapsed (Start) < Time_Limit,
               "second wide replay stays under one minute");
       Report ("compat_big_native_wide_2", Replayed, Skipped, 117);
    end Replay_Second;
@@ -894,18 +879,18 @@ package body Compat_Big_Native_Wide is
    procedure Signature_Values (T : in out Test_Case'Class) is
       use type Math_Prime_Util.U64;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      procedure Compare (N : Math_Prime_Util.U64) is
+         Native : constant Math_Prime_Util.Int.Optional_U64 :=
+           Math_Prime_Util.Factor.Prime_Signature_Value (N);
+      begin
+         Assert (Native.Defined, "signature fits U64");
+         Assert (Fn.Prime_Signature_Value (To_Big (N)) = To_Big (Native.Value),
+                 "scalar signature " & Image (To_Big (N)));
+      end Compare;
    begin
       Assert (T.Name /= null, "named scalar signatures");
       for N in Math_Prime_Util.U64 range 0 .. 100_000 loop
-         declare
-            Native : constant Math_Prime_Util.Int.Optional_U64 :=
-              Math_Prime_Util.Factor.Prime_Signature_Value (N);
-         begin
-            Assert (Native.Defined, "small signature fits U64");
-            Assert (Fn.Prime_Signature_Value (To_Big (N))
-                    = To_Big (Native.Value), "scalar signature "
-                    & Image (To_Big (N)));
-         end;
+         Compare (N);
       end loop;
       --  Native word boundaries and a signature above the U128 range.
       declare
@@ -919,14 +904,7 @@ package body Compat_Big_Native_Wide is
          Three : constant BI.Big_Integer := BI.To_Big_Integer (3);
       begin
          for N of Boundaries loop
-            declare
-               Native : constant Math_Prime_Util.Int.Optional_U64 :=
-                 Math_Prime_Util.Factor.Prime_Signature_Value (N);
-            begin
-               Assert (Native.Defined, "boundary signature fits U64");
-               Assert (Fn.Prime_Signature_Value (To_Big (N))
-                       = To_Big (Native.Value), "boundary signature");
-            end;
+            Compare (N);
          end loop;
          Assert (Fn.Prime_Signature_Value (Three ** 128) = Two ** 128,
                  "128-bit exponent signature");
@@ -935,8 +913,8 @@ package body Compat_Big_Native_Wide is
       end;
       Ada.Text_IO.Put_Line
         ("timing scalar signatures seconds=" & Duration'Image
-           (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
-      Assert (Ada.Calendar."-" (Ada.Calendar.Clock, Start) < Time_Limit,
+           (Elapsed (Start)));
+      Assert (Elapsed (Start) < Time_Limit,
               "scalar signatures stay under one minute");
    end Signature_Values;
 

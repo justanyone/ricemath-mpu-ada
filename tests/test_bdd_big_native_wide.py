@@ -7,10 +7,9 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-import test_bdd_big_counts as counts
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
-
+import test_bdd_big_counts as counts
 from bdd_steps import powers_runner, run_selected
 
 ROOT = Path(__file__).resolve().parents[1]
