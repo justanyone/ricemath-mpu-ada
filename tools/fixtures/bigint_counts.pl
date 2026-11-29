@@ -66,6 +66,13 @@ sub gen_bigint_counts {
       }
     }
   }
+
+  # prime_count_approx far above 2^200: PP sets the accuracy to 2 + the digit
+  # count of x, so these rows need more than 100 decimal places in the port.
+  for my $n (_cnt_pow(10, 98), _cnt_pow(10, 99), _cnt_pow(10, 100), _cnt_pow(10, 101), _cnt_pow(10, 110),
+             _cnt_pow(10, 120), _cnt_pow(10, 150), 3 * _cnt_pow(10, 200), _cnt_pow(10, 300)) {
+    emit($fh, 'prime_count_approx', [$n], sub { prime_count_approx($n) });
+  }
 }
 
 1;
