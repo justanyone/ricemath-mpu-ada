@@ -284,7 +284,7 @@ package body Compat_Factor_Classes is
             end loop;
             N := P * Q;
             K := (if Trial mod 8 = 0 then P else
-                    (if Trial mod 16 = 0 then Q + 1 else Q - 1));
+                    (if Trial mod 8 = 4 then Q + 1 else Q - 1));
          else
             N := 4_294_967_296 + Seed mod 1_000_000_000;
             K := Seed mod 100_000 + 1;
