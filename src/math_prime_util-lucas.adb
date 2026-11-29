@@ -77,7 +77,7 @@ package body Math_Prime_Util.Lucas is
       end if;
       D := Sub (Mul (Pm, Pm, N), Mul (4, Qm, N), N);
       --  The degenerate discriminant formula requires an inverse of 2.
-      if D = 0 and N mod 2 = 1 then
+      if D = 0 and then N mod 2 = 1 then
          T := Mul (Pm, N / 2 + 1, N);
          if T /= 0 then
             return (Mul (K, Int.Powmod (T, K - 1, N).Value, N),
@@ -87,7 +87,7 @@ package body Math_Prime_Util.Lucas is
       Inv := Int.Invmod (D, N);
       U := 1;
       V := Pm;
-      if Qm = 1 and Inv.Defined then
+      if Qm = 1 and then Inv.Defined then
          U := Sub (Mul (Pm, Pm, N), 2 mod N, N);
          for B in reverse 0 .. Integer (Top_Bit (K)) - 1 loop
             T := Sub (Mul (U, V, N), Pm, N);
@@ -101,7 +101,7 @@ package body Math_Prime_Util.Lucas is
          end loop;
          U := Mul (Sub (Add (U, U, N), Mul (V, Pm, N), N),
                    Inv.Value, N);
-      elsif N mod 2 = 0 or (Pm = 1 and Qm = N - 1) then
+      elsif N mod 2 = 0 or else (Pm = 1 and then Qm = N - 1) then
          return Alternate (Pm, Qm, K, N);
       else
          Qk := Qm;
@@ -152,7 +152,7 @@ package body Math_Prime_Util.Lucas is
       Square := U128 (abs V) ** 2;
       Twice := U128 (abs Qk) * 2;
       if Qk < 0 then
-         if Square > U128 (U64'Last) or Twice > U128 (U64'Last) then
+         if Square > U128 (U64'Last) or else Twice > U128 (U64'Last) then
             return (Defined => False);
          end if;
          return Native (I128 (Square) + I128 (Twice));
@@ -265,7 +265,7 @@ package body Math_Prime_Util.Lucas is
          return (Defined => False);
       end if;
       Calc_Fib (Magnitude - 1, A, B);
-      return (True, (if K < 0 and Magnitude mod 2 = 0
+      return (True, (if K < 0 and then Magnitude mod 2 = 0
                      then -I128 (B) else I128 (B)));
    end Fibonacci;
 
@@ -281,7 +281,7 @@ package body Math_Prime_Util.Lucas is
       end if;
       Calc_Fib (Magnitude - 1, A, B);
       V := 2 * I128 (A) + I128 (B);
-      if K < 0 and Magnitude mod 2 = 1 then
+      if K < 0 and then Magnitude mod 2 = 1 then
          V := -V;
       end if;
       return Native (V);

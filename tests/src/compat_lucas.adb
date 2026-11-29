@@ -71,7 +71,7 @@ package body Compat_Lucas is
       AUnit.Assertions.Assert (not Cases.Is_Empty, "missing " & Func);
       for C of Cases loop
          --  Zero modulus undef rows map to the API's checked precondition.
-         if (Func = "lucasumod" or Func = "lucasvmod" or
+         if (Func = "lucasumod" or else Func = "lucasvmod" or else
              Func = "lucasuvmod") and then C.Args (4) = "0"
          then
             declare

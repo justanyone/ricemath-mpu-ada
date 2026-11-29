@@ -5,7 +5,8 @@ on:
   pull_request:
 permissions:
   contents: read
-# The steps in this file and in tools/gate.sh must match.
+# The gate generates and checks obj/STATUS.md; the factory owns tracked ticks.
+# Invoking tools/gate.sh keeps CI steps and switches identical to the local gate.
 jobs:
   gate:
     name: gate (${{ matrix.os }})
@@ -18,4 +19,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v5
       - run: alr -n toolchain --select gnat_native gprbuild
+      # gate.sh includes bdd-check-tests and bdd-check before the Ada builds.
       - run: sh tools/gate.sh

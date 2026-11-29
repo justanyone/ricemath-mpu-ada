@@ -426,7 +426,6 @@ package body Math_Prime_Util.Real is
    begin
       if X < -0.312 then
 
-
          K2 := 2.0 * (1.0 + 2.7182818284590452353603 * X);
          if K2 <= 0.0 then
             return -1.0 + Eps;

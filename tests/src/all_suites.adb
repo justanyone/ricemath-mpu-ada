@@ -43,9 +43,13 @@ with Prop_Lucas;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;
+with Compat_None_Shapes;
 with Prop_Vec;
 with Prop_Modular;
 with Prop_Arith;
+with Readme_Example;
+with Prop_Factor_Laws;
+with Prop_Iter;
 
 package body All_Suites is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -84,6 +88,8 @@ package body All_Suites is
       Result.Add_Test (Prop_Vec.Suite);
       Result.Add_Test (Prop_Modular.Suite);
       Result.Add_Test (Prop_Arith.Suite);
+      Result.Add_Test (Prop_Factor_Laws.Suite);
+      Result.Add_Test (Prop_Iter.Suite);
       Result.Add_Test (Compat_Count.Suite);
       Result.Add_Test (Prop_Count.Suite);
       Result.Add_Test (Compat_Primality.Suite);
@@ -101,6 +107,8 @@ package body All_Suites is
       Result.Add_Test (Compat_Proving.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
       Result.Add_Test (Compat_Wide.Suite);
+      Result.Add_Test (Compat_None_Shapes.Suite);
+      Result.Add_Test (Readme_Example.Suite);
       return Result;
    end Suite;
 end All_Suites;

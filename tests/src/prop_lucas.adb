@@ -42,13 +42,13 @@ package body Prop_Lucas is
          C := Lucasuvmod (P, Q, K + 2, N);
          AUnit.Assertions.Assert
            (C.U = Modulo (I128 (P) * I128 (B.U) -
-                          I128 (Q) * I128 (A.U)) and
+                          I128 (Q) * I128 (A.U)) and then
             C.V = Modulo (I128 (P) * I128 (B.V) -
                           I128 (Q) * I128 (A.V)),
             "recurrence seed 20261020");
          S := Lucas_Sequence (N, P, Q, K);
          AUnit.Assertions.Assert
-           (S.U = A.U and S.V = A.V and
+           (S.U = A.U and then S.V = A.V and then
             S.Qk = Int.Powmod (Modulo (I128 (Q)), K, N).Value,
             "sequence seed 20261020");
          AUnit.Assertions.Assert
@@ -64,7 +64,7 @@ package body Prop_Lucas is
               Fibonacci (J + 1).Value, "Lucas/Fibonacci identity");
       end loop;
       AUnit.Assertions.Assert
-        (not Fibonacci (I64'First).Defined and
+        (not Fibonacci (I64'First).Defined and then
          not Lucas_Number (I64'First).Defined, "minimum signed index");
    end Check_Laws;
 

@@ -28,8 +28,8 @@ def run_proving(runner):
 def assert_passed(completed):
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
-    assert "Total Tests Run:   2" in output, output
-    assert "Successful Tests:  2" in output, output
+    assert "Total Tests Run:   9" in output, output
+    assert "Successful Tests:  9" in output, output
     assert "Failed Assertions: 0" in output, output
     assert "Unexpected Errors: 0" in output, output
 

@@ -20,13 +20,13 @@ package Math_Prime_Util.Digit_Operations with SPARK_Mode => On is
    --  util.c: to_digit_array. Most significant digit first; zero is empty.
    function Todigits
      (N : U128; Base : U128 := 10; Length : Integer := -1) return Digit_Array
-     with Pre => Base >= 2 and Length in -1 .. 128,
+     with Pre => Base >= 2 and then Length in -1 .. 128,
           Post => Todigits'Result'Length <= 128;
 
    --  util.c: to_digit_string. Lowercase digits, padded or truncated.
    function Todigitstring
      (N : U128; Base : U128 := 10; Length : Integer := -1) return String
-     with Pre => Base in 2 .. 36 and Length in -1 .. 128,
+     with Pre => Base in 2 .. 36 and then Length in -1 .. 128,
           Post => Todigitstring'Result'Length <= 128;
 
    --  util.c: from_digit_to_UV. Invalid digits or overflow raise

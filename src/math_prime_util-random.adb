@@ -290,4 +290,16 @@ package body Math_Prime_Util.Random with SPARK_Mode => On is
          Value := Low + Value;
       end if;
    end Urandomr;
+   function Urandomr_Checked (G : in out Generator; Low, High : U64)
+      return Math_Prime_Util.Int.Optional_U64
+     with SPARK_Mode => Off
+   is
+      Value : U64;
+   begin
+      if Low > High or else not Is_Seeded (G) then
+         return (Defined => False);
+      end if;
+      Urandomr (G, Low, High, Value);
+      return (Defined => True, Value => Value);
+   end Urandomr_Checked;
 end Math_Prime_Util.Random;

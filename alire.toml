@@ -9,6 +9,14 @@ licenses = "GPL-1.0-or-later OR Artistic-1.0-Perl"
 website = "https://github.com/justanyone/ricemath-mpu-ada"
 tags = ["math", "prime", "number-theory", "factoring", "cryptography"]
 
+[[depends-on]]
+gnat = ">=16"
+
+[[actions]]
+type = "test"
+command = ["tools/test.sh"]
+directory = "."
+
 [build-switches]
 development.optimization = ["-O1"]
 development.style_checks = ["-gnaty"]
@@ -20,5 +28,5 @@ release.ada_version = "Ada2022"
 validation.optimization = ["-O1"]
 validation.contracts = "Yes"
 validation.ada_version = "Ada2022"
-"*".compile_checks = "Warnings"
+"*".compile_checks = "Errors"
 "*".runtime_checks = "Overflow"

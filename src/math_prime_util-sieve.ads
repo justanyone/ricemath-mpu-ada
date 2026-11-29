@@ -12,12 +12,12 @@ package Math_Prime_Util.Sieve is
    function Primes (Low, High : U64) return Prime_Vectors.Vector
      with Pre => True,
           Post => (for all P of Primes'Result =>
-                     P >= Low and P <= High and P >= 2);
+                     P >= Low and then P <= High and then P >= 2);
 
    --  sieve.c: range_prime_sieve. Primes from 2 through High, inclusive.
    function Primes (High : U64) return Prime_Vectors.Vector
      with Pre => True,
-          Post => (for all P of Primes'Result => P >= 2 and P <= High);
+          Post => (for all P of Primes'Result => P >= 2 and then P <= High);
 
    --  util.c: next_prime. Strict successor; undefined at native overflow.
    function Next_Prime (N : U64) return Int.Optional_U64

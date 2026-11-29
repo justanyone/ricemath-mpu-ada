@@ -60,20 +60,20 @@ package Math_Prime_Util.Int with SPARK_Mode => On is
    --  util.h: gcd_ui. Greatest common divisor; Gcd (0, 0) = 0.
    function Gcd (A, B : U64) return U64
      with Pre => True,
-          Post => (if Gcd'Result = 0 then A = 0 and B = 0
-                   else A mod Gcd'Result = 0 and B mod Gcd'Result = 0);
+          Post => (if Gcd'Result = 0 then A = 0 and then B = 0
+                   else A mod Gcd'Result = 0 and then B mod Gcd'Result = 0);
 
    --  util.c: gcdext. Signed native inputs; no error cases.
    function Gcdext (A, B : I128) return Bezout_Result
      with Pre => A in -(2 ** 63) .. 2 ** 63 - 1
-       and B in -(2 ** 63) .. 2 ** 63 - 1,
+       and then B in -(2 ** 63) .. 2 ** 63 - 1,
           Post => A * Gcdext'Result.X + B * Gcdext'Result.Y =
                     I128 (Gcdext'Result.D);
 
    --  util.h: lcm_ui, util.c: lcmsafe. Undefined on native overflow.
    function Lcm (A, B : U64) return Optional_U64
      with Pre => True,
-          Post => (if A = 0 or B = 0 then
+          Post => (if A = 0 or else B = 0 then
                      Lcm'Result.Defined and then Lcm'Result.Value = 0);
 
    --  util.h: ipow. Exact native power; undefined on overflow; 0**0 = 1.
@@ -86,7 +86,7 @@ package Math_Prime_Util.Int with SPARK_Mode => On is
    function Sqrtint (N : U64) return U64
      with Pre => True,
           Post => U128 (Sqrtint'Result) ** 2 <= U128 (N)
-       and (U128 (Sqrtint'Result) + 1) ** 2 > U128 (N);
+       and then (U128 (Sqrtint'Result) + 1) ** 2 > U128 (N);
 
    --  util.c: rootint. Floor K-th root; K = 0 raises Constraint_Error.
    function Rootint (N, K : U64) return U64
@@ -113,7 +113,7 @@ package Math_Prime_Util.Int with SPARK_Mode => On is
 
    --  util.c: logint. Floor logarithm to base B; N > 0 and B >= 2.
    function Logint (N, B : U64) return U64
-     with Pre => N > 0 and B >= 2, Post => Logint'Result <= 63;
+     with Pre => N > 0 and then B >= 2, Post => Logint'Result <= 63;
 
    --  util.h: is_perfect_square_ret. Includes zero and one; no errors.
    function Is_Square (N : U64) return Boolean

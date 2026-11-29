@@ -72,7 +72,7 @@ package body Compat_Powers is
          Actual : Unbounded_String;
          Defined : Boolean := True;
       begin
-      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+         AUnit.Assertions.Assert (T.Name /= null, "named test case");
          --  families.tsv class: unsigned API inputs outside U64 (including
          --  negative primality inputs) cannot be passed to the native API.
          --  Perfect-power predicates/neighbors instead use Power_Domain.

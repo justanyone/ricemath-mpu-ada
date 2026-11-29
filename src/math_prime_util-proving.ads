@@ -36,17 +36,28 @@ package Math_Prime_Util.Proving with SPARK_Mode => On is
    --  or a proof kind/integer outside the native implementation.
    type Verify_Status is (Proven, Not_Proven, Malformed, Unsupported);
 
-   --  Check one decimal MPU 1.0 Small or BLS5 proof. Invalid syntax is
-   --  Malformed; unimplemented kinds and integers above U64 are Unsupported.
-   --  Understood proofs return Proven or Not_Proven. No parsing errors escape.
+   --  Check one decimal MPU 1.0 Small, BLS5, BLS3, Pocklington, BLS15 or
+   --  Lucas proof (Type Small, BLS5, BLS3, POCKLINGTON, BLS15, LUCAS). The
+   --  Version line may be left out, as PrimalityProving.pm never reads it.
+   --  Invalid syntax is Malformed;
+   --  unimplemented kinds and integers above U64 are Unsupported. Understood
+   --  proofs return Proven or Not_Proven. No parsing errors escape.
+   --  BLS3 and Pocklington give N, Q and A in any order, once each; Q and A
+   --  may carry a minus sign as in PrimalityProving.pm, and the checks are
+   --  those of _verify_bls3 and _verify_pock with a prime U64 Q. BLS15
+   --  gives N, Q, LP and LQ the same way (_verify_bls15, with the n+1 Lucas
+   --  sequence checks). Lucas gives N, the lines Q[1], Q[2], ... of the
+   --  prime factors of N - 1 in any order with repeats allowed, and A last
+   --  (_verify_lucas: A has order N - 1 and the factors cover N - 1).
    function Verify_Prime_Status (Certificate : String) return Verify_Status
      with Pre => True,
           Post => (if Certificate'Length = 0 then
                      Verify_Prime_Status'Result = Malformed);
 
-   --  Check a decimal MPU 1.0 certificate containing one Small or BLS5
-   --  proof for a U64 candidate. Malformed, unsupported, or non-native
-   --  certificates return False; no parsing exceptions are propagated.
+   --  Check a decimal MPU 1.0 certificate containing one Small, BLS5,
+   --  BLS3, Pocklington, BLS15 or Lucas proof for a U64 candidate. Malformed,
+   --  unsupported, or non-native certificates return False; no parsing
+   --  exceptions are propagated.
    function Verify_Prime (Certificate : String) return Boolean
      with Pre => True,
           Post => (if Certificate'Length = 0 then not Verify_Prime'Result);

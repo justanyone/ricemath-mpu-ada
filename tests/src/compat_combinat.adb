@@ -91,17 +91,17 @@ package body Compat_Combinat is
       AUnit.Assertions.Assert (not Cases.Is_Empty, "missing " & Func);
       for C of Cases loop
          Signed_Input := Func = "falling_factorial"
-           or Func = "rising_factorial";
+           or else Func = "rising_factorial";
          Inputs_Fit := Parse_U64 (To_String (C.Args (1)), A);
          B := 0;
          if Natural (C.Args.Length) > 1 then
             Inputs_Fit :=
-              Parse_U64 (To_String (C.Args (2)), B) and Inputs_Fit;
+              Parse_U64 (To_String (C.Args (2)), B) and then Inputs_Fit;
          end if;
          if Signed_Input then
             Inputs_Fit := Parse_Signed
               (To_String (C.Args (1)), Signed_A)
-              and Parse_U64 (To_String (C.Args (2)), B);
+              and then Parse_U64 (To_String (C.Args (2)), B);
          end if;
          --  Skipped: negative factorial/subfactorial inputs and signed
          --  binomial inputs cannot be represented by these U64 APIs.
@@ -109,7 +109,7 @@ package body Compat_Combinat is
          --  Oversized results are checked as undefined, not skipped.
          if Inputs_Fit then
             if C.Error then
-               if Func = "multifactorial" and B = 0 then
+               if Func = "multifactorial" and then B = 0 then
                   declare
                      Raised : Boolean := False;
                   begin
@@ -140,35 +140,35 @@ package body Compat_Combinat is
                      (not Fits or else Signed_R.Value = Signed_Expected),
                      Func & Positive'Image (C.Line_Number));
                else
-               if Func = "factorial" then
-                  R := Factorial (A);
-               elsif Func = "subfactorial" then
-                  R := Subfactorial (A);
-               elsif Func = "multifactorial" then
-                  R := Multifactorial (A, B);
-               elsif Func = "binomial" then
-                  R := Binomial (A, B);
-               elsif Func = "catalan_number" then
-                  R := Catalan_Number (A);
-               elsif Func = "bell_number" then
-                  R := Bell_Number (A);
-               elsif Func = "primorial" then
-                  R := Primorial (A);
-               elsif Func = "fubini" then
-                  R := Fubini (A);
-               elsif Func = "powersum" then
-                  R := Powersum (A, B);
-               elsif Func = "consecutive_integer_lcm" then
-                  R := Consecutive_Integer_Lcm (A);
-               elsif Func = "pn_primorial" then
-                  R := Pn_Primorial (A);
-               end if;
-               Fits := not C.Undef and then
-                 Parse_U64 (To_String (C.Result), Expected);
-               AUnit.Assertions.Assert
-                 (R.Defined = Fits and then
-                  (not Fits or else R.Value = Expected),
-                  Func & Positive'Image (C.Line_Number));
+                  if Func = "factorial" then
+                     R := Factorial (A);
+                  elsif Func = "subfactorial" then
+                     R := Subfactorial (A);
+                  elsif Func = "multifactorial" then
+                     R := Multifactorial (A, B);
+                  elsif Func = "binomial" then
+                     R := Binomial (A, B);
+                  elsif Func = "catalan_number" then
+                     R := Catalan_Number (A);
+                  elsif Func = "bell_number" then
+                     R := Bell_Number (A);
+                  elsif Func = "primorial" then
+                     R := Primorial (A);
+                  elsif Func = "fubini" then
+                     R := Fubini (A);
+                  elsif Func = "powersum" then
+                     R := Powersum (A, B);
+                  elsif Func = "consecutive_integer_lcm" then
+                     R := Consecutive_Integer_Lcm (A);
+                  elsif Func = "pn_primorial" then
+                     R := Pn_Primorial (A);
+                  end if;
+                  Fits := not C.Undef and then
+                    Parse_U64 (To_String (C.Result), Expected);
+                  AUnit.Assertions.Assert
+                    (R.Defined = Fits and then
+                     (not Fits or else R.Value = Expected),
+                     Func & Positive'Image (C.Line_Number));
                end if;
             end if;
          end if;
@@ -270,7 +270,7 @@ package body Compat_Combinat is
          Ok := True;
          Arg (3) := 1;
          for I in 1 .. Natural (C.Args.Length) loop
-            Ok := Parse_U64 (To_String (C.Args (I)), Arg (I)) and Ok;
+            Ok := Parse_U64 (To_String (C.Args (I)), Arg (I)) and then Ok;
          end loop;
          --  Skipped: partitions(-1) and partitionsq(-1), whose negative
          --  inputs cannot be represented by these U64 APIs.
@@ -278,9 +278,9 @@ package body Compat_Combinat is
          --  the Stirling_Kind subtype before the function can be called.
          if Ok and then Arg (3) <= 3 then
             Fits := not C.Undef and then
-              (Func = "partitions" or Func = "partitionsq"
-               or Func = "stirling"
-               or Parse_U64 (To_String (C.Result), Expected));
+              (Func = "partitions" or else Func = "partitionsq"
+               or else Func = "stirling"
+               or else Parse_U64 (To_String (C.Result), Expected));
             if Func = "is_happy" then
                Got := (case C.Args.Length is
                   when 1 => Is_Happy (Arg (1)),
@@ -397,7 +397,8 @@ package body Compat_Combinat is
    begin
       AUnit.Assertions.Assert (not Cases.Is_Empty, "missing permtonum");
       for C of Cases loop
-         if not C.Error and then not C.Undef and then Natural (C.Args.Length) > 0
+         if not C.Error and then not C.Undef
+           and then Natural (C.Args.Length) > 0
            and then Natural (C.Args.Length) <= 20
            and then Parse_U64 (To_String (C.Result), Expected)
          then
@@ -407,7 +408,7 @@ package body Compat_Combinat is
                R : Optional_U64;
             begin
                for I in P'Range loop
-                  Ok := Parse_U64 (To_String (C.Args (I + 1)), V) and Ok;
+                  Ok := Parse_U64 (To_String (C.Args (I + 1)), V) and then Ok;
                   P (I) := V;
                end loop;
                if Ok then
@@ -447,7 +448,7 @@ package body Compat_Combinat is
             end if;
             AUnit.Assertions.Assert
               (R.Defined = Fits and then
-               (not Fits or else (R.Num = I128 (Num) and R.Den = Den)),
+               (not Fits or else (R.Num = I128 (Num) and then R.Den = Den)),
                "harmfrac" & Positive'Image (C.Line_Number));
          end;
       end loop;
@@ -538,7 +539,7 @@ package body Compat_Combinat is
                R : Optional_I128;
             begin
                for I in A'Range loop
-                  Ok := Parse_U64 (To_String (C.Args (I)), V) and Ok;
+                  Ok := Parse_U64 (To_String (C.Args (I)), V) and then Ok;
                   A (I) := V;
                end loop;
                if Ok and then (for all X of A => X > 0)
@@ -551,7 +552,8 @@ package body Compat_Combinat is
                         "frobenius undef" & Positive'Image (C.Line_Number));
                   else
                      AUnit.Assertions.Assert
-                       (R.Defined and then Img (R.Value) = To_String (C.Result),
+                       (R.Defined
+                        and then Img (R.Value) = To_String (C.Result),
                         "frobenius" & Positive'Image (C.Line_Number));
                   end if;
                end if;
