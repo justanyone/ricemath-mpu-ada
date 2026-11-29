@@ -12,3 +12,4 @@ Both library profiles passed (development 136.23 s, release 179.39 s); the tests
 The tests build is progressing through the registered compatibility and property units; no compiler failure has appeared. Continued waiting for runtime replay evidence; no source changes are needed for this audit.
 Tests crate build passed in 241.20 seconds. The gate is now executing the complete AUnit runner; runtime counters will be copied directly from the live process output into the milestone report.
 The AUnit runner remains active; the gate buffers its output until completion. No verdict or runtime totals are claimed yet. The audit already records the evidence limitation from combined and overlapping suite counters.
+Continued the required gate run; both profiles and the tests build are green, with the full runner still pending. Kept historical benchmark/mutation values separate from fresh gate evidence and real proof/coverage unmeasured.
