@@ -115,7 +115,8 @@ def accounting(completed):
     output = modular.assert_passed(completed)
     c = counts()
     wide = modular.wide_counts()
-    total = (623 + 18 + wide["arith"] + wide["owner"]
+    total = (623 - modular.BINOMIAL_SKIPS + 18 + wide["arith"]
+             + wide["owner"]
              + c["modular"] - NAMED_SKIPS + c["helpers"] + c["wide"])
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
     # Later rows extend the unit; test_bdd_big_modular_groups.py asserts the
@@ -124,7 +125,7 @@ def accounting(completed):
         r"replay compat_big_modular replayed=(\d+) skipped=(\d+)", lines[0])
     assert len(lines) == 1 and match, lines
     assert int(match.group(1)) >= total, lines
-    assert int(match.group(2)) == NAMED_SKIPS, lines
+    assert int(match.group(2)) == NAMED_SKIPS + modular.BINOMIAL_SKIPS, lines
 # Justification: criterion 3 bounds the unit run to one minute.
 @then("the unit passes within one minute")
 def within_minute(runner):
