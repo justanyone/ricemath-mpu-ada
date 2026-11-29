@@ -58,7 +58,7 @@ def check_rational_replay(completed):
     output = output_of(completed)
     # Ada totals the applicable rows itself and checks replayed + skipped.
     assert (
-        "fixture tests/fixtures/rational.tsv replayed=918 skipped=7 total=925"
+        "fixture tests/fixtures/rational.tsv replayed=924 skipped=7 total=931"
         in output
     )
     skips = [l for l in output.splitlines() if l.startswith("skip tests/fixtures/rational.tsv:")]
@@ -73,7 +73,7 @@ def check_totals(completed):
         "families": (525, 0, 525),
         "combinat": (1006, 2, 1008),
         "arith": (74, 0, 74),
-        "rational": (918, 7, 925),
+        "rational": (924, 7, 931),
     }
     for name, (done, skipped, total) in expected.items():
         assert (
@@ -81,7 +81,7 @@ def check_totals(completed):
             f"skipped={skipped} total={total}"
         ) in output
     lines = [l for l in output.splitlines() if l.startswith("replay compat_ranges ")]
-    assert lines == ["replay compat_ranges replayed=2523 skipped=9"], lines
+    assert lines == ["replay compat_ranges replayed=2529 skipped=9"], lines
     for line in output.splitlines():
         if line.startswith("skip "):
             assert re.match(r"skip tests/fixtures/\w+\.tsv:\d+ \w+ \S", line), line

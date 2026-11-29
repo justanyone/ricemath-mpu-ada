@@ -441,7 +441,24 @@ package body Compat_Ranges is
                end if;
                if Length (Skip_Reason) = 0 then
                   begin
-                     if Func = "farey" then
+                     if Func = "farey" and then Count = 2
+                       and then A (1) > Int.I128 (Rational.Farey_Tested_Order)
+                     then
+                        --  Orders above the array limit: member K by rank.
+                        declare
+                           Len : constant Int.Optional_U64 :=
+                             Rational.Farey_Len (U64 (A (1)));
+                        begin
+                           if A (2) < 0 or else not Len.Defined
+                             or else A (2) >= Int.I128 (Len.Value)
+                           then
+                              Actual := To_Unbounded_String ("undef");
+                           else
+                              Append (Rational.Farey_Nth
+                                (U64 (A (1)), U64 (A (2))));
+                           end if;
+                        end;
+                     elsif Func = "farey" then
                         declare
                            Values : constant Rational.Fraction_Array :=
                              Rational.Farey (Positive (A (1)));
@@ -468,7 +485,7 @@ package body Compat_Ranges is
                      elsif Func = "farey_rank" then
                         Actual := To_Unbounded_String
                           (Image (Rational.Farey_Rank
-                             (Natural (A (1)), U64 (A (2)), U64 (A (3)))));
+                             (U64 (A (1)), U64 (A (2)), U64 (A (3)))));
                      else
                         declare
                            F : constant Rational.Fraction :=
@@ -500,7 +517,7 @@ package body Compat_Ranges is
             end if;
          end;
       end loop;
-      Assert (Total = 925, "rational applicable total changed");
+      Assert (Total = 931, "rational applicable total changed");
       Assert (Replayed + Skipped = Total, "rational accounting");
       Rational_Tally := (Total, Replayed, Skipped, True);
       Report (Path, Rational_Tally);
@@ -527,7 +544,7 @@ package body Compat_Ranges is
       --  rank (n, 1, 1) + 1 = farey_length (n) from an independent route.
       Len := Rational.Farey_Len (Rational.Rank_Limit);
       Assert (Len.Defined, "farey length at the rank limit");
-      Assert (Rational.Farey_Rank (Rational.Rank_Limit, 1, 1) + 1
+      Assert (Rational.Farey_Rank (Natural'(Rational.Rank_Limit), 1, 1) + 1
               = Len.Value, "rank at the rank limit");
       Report_Budget ("rank", Test_Timing.Wall_Seconds (Start));
       Ada.Text_IO.Put_Line

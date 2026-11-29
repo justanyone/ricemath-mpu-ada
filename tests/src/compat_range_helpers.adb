@@ -173,7 +173,7 @@ package body Compat_Range_Helpers is
             case I is
                when 1 => R := Is_Power_Root (16, 0);
                when 2 => F := Farey_Nth (0, 0);
-               when 3 => F := Farey_Nth (1_000_001, 0);
+               when 3 => F := Farey_Nth (2 ** 32, 0);
                when 4 => F := Farey_Nth (3, 5);
                when 5 => Phi := Euler_Phi_Range (2, 1);
                when 6 => Mu := Moebius_Range (0, 100_000_000);
