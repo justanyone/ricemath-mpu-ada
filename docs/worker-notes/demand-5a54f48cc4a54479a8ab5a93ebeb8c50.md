@@ -6,3 +6,4 @@ The first gate attempt stopped before compiling: Alire could not create a tempor
 The retry reached the Ada development build. The runner propagates AUnit failures through exit status; waiting for the gate to identify the failing assertion before changing source.
 Development build passed; release build is underway. No source fix is justified until the checked AUnit run reports the concrete failure.
 - 2026-11-29T02:16:18Z launcher: no commit for 61 s; 189 s elapsed. Files changed so far: .github/workflows/ci.yml, AGENTS.md, PLAN.md, alire.toml, docs/worker-notes/demand-5a54f48cc4a54479a8ab5a93ebeb8c50.md, src/math_prime_util-big-primality.adb, src/math_prime_util-big-primality.ads, src/math_prime_util-combinat.adb, src/math_prime_util-combinat.ads, src/math_prime_util-config.adb, src/math_prime_util-count.adb, src/math_prime_util-count.ads.
+Development and release builds passed. The gate is compiling the checked test crate and its suites; next is the full AUnit run.
