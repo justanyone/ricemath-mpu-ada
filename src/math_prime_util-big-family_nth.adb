@@ -739,15 +739,12 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       declare
          Kn : constant Natural := Nat (K);
          Native : Int.Optional_U64;
-         function Count (X : Big) return Optional_Big is
-           (if Fits_U64 (X) then
-               Defined_Value (Fc.Powerful_Count (K, 1, X))
-             elsif Powerful_Range_Supported (Two_64, X, K) then
-               Defined_Value
-                 (To_Big (Nf.Powerful_Count (U64'Last, U64 (Kn)))
-                  + Powerful_Walk_Count (Two_64, X, Kn))
-             else Undefined);
-         function Search is new Least_Reaching (Count);
+         Native_Count : constant Big :=
+           To_Big (Nf.Powerful_Count (U64'Last, U64 (Kn)));
+         Low : Big := Two_64 - 1;
+         High : Big := Two_64;
+         Mid : Big;
+         Total : Big;
       begin
          if Fits_U64 (N) then
             Native := Nf.Nth_Powerful (To_U64 (N), U64 (Kn));
@@ -755,21 +752,28 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
                return Defined_Value (To_Big (Native.Value));
             end if;
          end if;
-         --  The value is above U64: count past the native values, then
-         --  list the powerful integers in doubling windows from 2**64.
-         --  The native count includes one; no integer above one reaches
-         --  U64 when K is above 63.
-         declare
-            Result : constant Optional_Big := Search (Two_64, N);
-         begin
-            if not Result.Defined then
+         --  Find the least value whose exact count reaches N.  Each walk
+         --  releases its sieve before the next probe.
+         while Native_Count + Powerful_Walk_Count (Two_64, High, Kn) < N loop
+            Low := High;
+            High := 2 * High;
+            if not Powerful_Range_Supported (Two_64, High, K) then
                Unsupported ("nth_powerful: roots above the limit");
             end if;
-            if not Powerful_Range_Supported (Two_64, Result.Value, K) then
+         end loop;
+         while High - Low > 1 loop
+            Mid := Low + (High - Low) / 2;
+            if not Powerful_Range_Supported (Two_64, Mid, K) then
                Unsupported ("nth_powerful: roots above the limit");
             end if;
-            return Result;
-         end;
+            Total := Native_Count + Powerful_Walk_Count (Two_64, Mid, Kn);
+            if Total >= N then
+               High := Mid;
+            else
+               Low := Mid;
+            end if;
+         end loop;
+         return Defined_Value (High);
       end;
    end Nth_Powerful;
 end Math_Prime_Util.Big.Family_Nth;
