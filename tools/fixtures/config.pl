@@ -6,7 +6,7 @@ use strict; use warnings;
 sub gen_config {
   my $fh = shift;
   my @keys = (
-    [ 'verbose',            [0, 1, 2, 5] ],
+    [ 'verbose',            [0, 1, 2, 5, 999999999, 1000000000, 10000000000, 123456789012345678901234567890] ],
     [ 'VERBOSE',            [3] ],
     [ 'assume_rh',          [0, 1] ],
     [ 'rh',                 [0, 1] ],

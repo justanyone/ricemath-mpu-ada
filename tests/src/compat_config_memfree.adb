@@ -74,7 +74,11 @@ package body Compat_Config_Memfree is
             if Row.Error then
                Errors := Errors + 1;
             elsif Ada.Characters.Handling.To_Lower (Key) = "verbose" then
-               Expected.Verbose := Natural'Value (To_String (Row.Result));
+               Expected.Verbose_Value :=
+                 To_Unbounded_String (To_String (Row.Result));
+               Expected.Verbose :=
+                 (if To_String (Row.Result)'Length > 9 then Natural'Last
+                  else Natural'Value (To_String (Row.Result)));
             else
                Expected.Assume_RH := Row.Result = "1";
             end if;
@@ -84,11 +88,11 @@ package body Compat_Config_Memfree is
             Count := Count + 1;
          end;
       end loop;
-      AUnit.Assertions.Assert (Count = 23 and then Errors = 5,
+      AUnit.Assertions.Assert (Count = 27 and then Errors = 5,
                                "config fixture accounting");
       Ada.Text_IO.Put_Line
         ("replay compat_config_memfree config_assertions_ignored" &
-         " replayed=23 skipped=0");
+         " replayed=27 skipped=0");
       Prime_Set_Config ("verbose", "0");
       Prime_Set_Config ("assume_rh", "0");
    end Test_Config_Replay;
@@ -137,7 +141,6 @@ package body Compat_Config_Memfree is
       Check_Bad_Verbose ("maybe");
       Check_Bad_Verbose ("1.5");
       Check_Bad_Verbose ("-1");
-      Check_Bad_Verbose ("1234567890");
    end Test_Other_Keys;
    --  Secure is one way. Run it last: the setting stays for the process.
    procedure Test_Secure (T : in out Test_Case'Class) is

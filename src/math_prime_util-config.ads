@@ -26,6 +26,8 @@ package Math_Prime_Util.Config is
    type Config_Record is record
       Maxbits   : Positive := Max_Bits;
       Verbose   : Natural := 0;
+      Verbose_Value : Ada.Strings.Unbounded.Unbounded_String :=
+        Ada.Strings.Unbounded.To_Unbounded_String ("0");
       Assume_RH : Boolean := False;
       --  secure: once set, it cannot be cleared. It does not lock the
       --  irand key (MPU only warns about that key) and it does not lock
@@ -54,7 +56,7 @@ package Math_Prime_Util.Config is
    --  Port of the key tests in prime_set_config.
    function Is_Known_Key (Key : String) return Boolean;
    --  Value that Prime_Set_Config accepts for Key. A verbose value is
-   --  digits (at most 9) or starts with t, y, f or n. Other values are
+   --  one or more digits or starts with t, y, f or n. Other values are
    --  accepted; flag keys read them with Perl truth ("" and "0" false).
    function Is_Valid_Value (Key : String; Value : String) return Boolean;
    --  Port of prime_get_config: a copy of the current settings.

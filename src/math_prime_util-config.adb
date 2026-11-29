@@ -88,7 +88,10 @@ package body Math_Prime_Util.Config is
 
    --  Perl verbose values: digits, or a word starting with t, y, f, n.
    function Parse_Verbose (Value : String) return Natural is
-     (if Is_Digits (Value) then Natural'Value (Value)
+     (if Is_Digits (Value) then
+        (if Value'Length > Natural'Width - 1
+         then Natural'Last
+         else Natural'Min (Natural'Last, Natural'Value (Value)))
       elsif Value (Value'First) in 't' | 'T' | 'y' | 'Y' then 1
       else 0)
      with Pre => Is_Valid_Value (Key => "verbose", Value => Value);
@@ -113,6 +116,11 @@ package body Math_Prime_Util.Config is
          case Kind is
             when Key_Verbose =>
                Settings.Verbose := Parse_Verbose (Value);
+               Settings.Verbose_Value :=
+                 Ada.Strings.Unbounded.To_Unbounded_String
+                   (if Is_Digits (Value) then Value
+                    elsif Value (Value'First) in 't' | 'T' | 'y' | 'Y'
+                    then "1" else "0");
             when Key_Assume_RH =>
                Settings.Assume_RH := Truthy (Value);
             when Key_Xs =>
@@ -150,7 +158,7 @@ package body Math_Prime_Util.Config is
      (case Kind_Of (Key) is
          when Key_Verbose =>
            Value /= "" and then
-           ((Is_Digits (Value) and then Value'Length <= 9)
+           ((Value'Length > 0 and then Is_Digits (Value))
             or else Value (Value'First) in
               't' | 'T' | 'y' | 'Y' | 'f' | 'F' | 'n' | 'N'),
          when Key_Unknown => False,
