@@ -73,6 +73,8 @@ sub gen_count {
   # --- chebyshev (floating)
   my @ch = (0,1,2,3,4,5,6,7,8,9,10,11,12,13,16,17,100,243,1000,12345,123456,1234567,69201234,1000000,
             100000000,4294967295);
+  # real.c _cheby_theta table points: just above 10^10, 10^11 and 10^13, and 10^12 (sieved from 996432412672).
+  push @ch, ('10000000001', '100000000007', '1000000000000', '10000000000001');
   for my $n (@ch) {
     emit($fh, 'chebyshev_theta', [$n], sub { chebyshev_theta(0+$n) });
     emit($fh, 'chebyshev_psi',   [$n], sub { chebyshev_psi(0+$n) });
