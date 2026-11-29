@@ -13,9 +13,11 @@ scenarios("features/big_arith_complete.feature")
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
 
 # Justification: reuse the existing shared-runner invocation for this suite.
-@when("the Big complete suite runs", target_fixture="completed")
 def run_complete(runner):
     return modular.run_case(runner, "Big complete")
+
+
+when("the Big complete suite runs", target_fixture="completed")(run_complete)
 
 # Justification: the complete suite has exactly five checked Ada routines.
 def assert_complete(completed):
@@ -36,7 +38,6 @@ for step in (
     then(step)(assert_complete)
 
 # Justification: the source check names every function of the completed API.
-@then("all 20 Big.Arith functions are present and contract errors are raised")
 def api(completed):
     assert_complete(completed)
     spec = (foundation.ROOT / "src/math_prime_util-big-arith.ads").read_text()
@@ -46,11 +47,16 @@ def api(completed):
                  "Is_Power_Exp", "Valuation", "Factorial", "Binomial"):
         assert f"function {name} (" in spec, name
 
+
+then("all 20 Big.Arith functions are present and contract errors are raised")(api)
+
 # Justification: the helper test is registered in the existing power edge routine.
-@then("Big_Power is checked against repeated multiplication from zero through exponent eight")
 def big_power_test(completed):
     output = assert_complete(completed)
     assert "OK Big complete : logarithm and power edges" in output, output
+
+
+then("Big_Power is checked against repeated multiplication from zero through exponent eight")(big_power_test)
 
 # Justification: one aggregate line proves every row was visited and none skipped.
 @then("exactly 769 arithmetic rows are replayed without skips")
@@ -59,7 +65,9 @@ def accounting(completed):
     assert "replay big-arith-all replayed=769 skipped=0" in output
 
 # Justification: the suite timeout above bounds the runner; helpers stay active.
-@then("the complete suite and helper tests pass within one minute")
 def integration(completed, runner):
     assert_complete(completed)
     foundation.accounting(foundation.run_foundation(runner))
+
+
+then("the complete suite and helper tests pass within one minute")(integration)
