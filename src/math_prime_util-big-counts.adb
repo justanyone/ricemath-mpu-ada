@@ -328,6 +328,17 @@ package body Math_Prime_Util.Big.Counts is
          Lw : constant Fx.Number := Fx.Make
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
             Scale => Scale);
+         R : constant Fx.Number := Fx.Num (1) / Lw;
+         Lower_Inner : constant Fx.Number :=
+           Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R;
+         Coeffs : constant Fx.Number_Array :=
+           [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
+            Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1), Fx.Num (1)];
+      begin
+         return Truncated
+           (Axler_Count (Xw, R, Lower_Inner, Coeffs));
+      end;
+   end Big_Count_Lower;
          R : constant Fx.Number := Fx.Make
            (Fx.Round_Sig (Fx.Div (Fx.Unit, Fl1.Val), Digs), Digs, Scale);
          Inner : constant Fx.Number := Fx.Make
