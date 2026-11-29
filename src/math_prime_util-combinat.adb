@@ -732,6 +732,8 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
 
    protected IC_Cache with SPARK_Mode => Off is
       procedure Lookup (N : U64; Result : out U64);
+      procedure Release;
+      function Cached return U64;
    private
       Data : Byte_Access;
       Size : U64 := 0;
@@ -832,7 +834,18 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          end if;
          Result := U64 (Data (N));
       end Lookup;
+      procedure Release is
+      begin
+         Free_Bytes (Data);
+         Size := 0;
+      end Release;
+      function Cached return U64 is (Size);
    end IC_Cache;
+   procedure Integer_Complexity_Release is
+   begin
+      IC_Cache.Release;
+   end Integer_Complexity_Release;
+   function Integer_Complexity_Cached return U64 is (IC_Cache.Cached);
 
    function Integer_Complexity (N : U64) return U64
      with SPARK_Mode => Off

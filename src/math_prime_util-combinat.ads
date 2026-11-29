@@ -210,6 +210,13 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    function Integer_Complexity (N : U64) return U64
      with Pre => N >= 1 and then N <= Integer_Complexity_Limit,
           Post => Integer_Complexity'Result >= 1;
+   --  intcomplexity.c: integer_complexity (0) frees the table. Release the
+   --  shared table; later calls rebuild it. Safe to repeat.
+   procedure Integer_Complexity_Release
+     with Pre => True, Post => True;
+   --  Entries held in the shared table, zero when it is released.
+   function Integer_Complexity_Cached return U64
+     with Pre => True, Post => True;
    --  intcomplexity.c: integer_complexity. MPU undef case: N = 0 (the C
    --  function only frees its cache). N above Integer_Complexity_Limit
    --  is also undefined (the Ada table bound), not a failed Pre.
