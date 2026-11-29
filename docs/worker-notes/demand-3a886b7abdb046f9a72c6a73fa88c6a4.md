@@ -4,3 +4,4 @@ Only the milestone documentation and this required worker record will change.
 I will run the declared gate and check the final note's line count and evidence coverage.
 Consolidated duplicate inventories and fixture owners, retained all skip classes, and grouped dependency merge evidence; checking the line budget next.
 The gate passed both library builds and the tests build and is running AUnit; corrected table consolidation and reduced the note below 400 lines.
+Caught a table mapping error in the documentation check; restored owners from the initial snapshot explicitly because the launcher advances HEAD, then reran the evidence checks.
