@@ -20,7 +20,7 @@ package body Compat_Factor_Classes is
    use type U64;
    use type AUnit.Message_String;
    use type Primality.Prime_Result;
-   package BI renames Math_Prime_Util.Big.Integers;
+   package BI renames Math_Prime_Util.Big.BI;
 
    type Classes_Case is new Test_Case with null record;
    type Classes_Case_Access is access all Classes_Case;
