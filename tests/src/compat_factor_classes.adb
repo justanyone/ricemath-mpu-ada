@@ -242,6 +242,11 @@ package body Compat_Factor_Classes is
       Replay ("is_practical");
    end Check_Is_Practical;
 
+   --  is_smooth replays factor.tsv line 24083, is_smooth (4294967297,
+   --  4294967296) = 0, the wrong XS value of
+   --  docs/upstream-findings.md finding 1 (the correct value is 1).
+   --  The native Is_Smooth also returns 0 there: a prime cofactor
+   --  above the trial primes gives False, as util.c 0.75 does.
    procedure Check_Is_Smooth (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
