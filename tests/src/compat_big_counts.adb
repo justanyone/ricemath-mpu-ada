@@ -22,7 +22,7 @@ package body Compat_Big_Counts is
    --  Data rows of bigint_counts.tsv, all replayed, none skipped: the
    --  Math::BigFloat 40-digit noise and the 15-digit double of PP.pm are
    --  reproduced by the private fixed-point and double code.
-   Expected_Rows : constant := 227;
+   Expected_Rows : constant := 251;
    --  The prime_count_approx rows with X of 100 digits and more (10**99 up
    --  to 10**300), where the working scale grows past 100 decimal places.
    Expected_Wide_Rows : constant := 8;
