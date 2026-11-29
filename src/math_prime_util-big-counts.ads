@@ -5,6 +5,10 @@
 --  to Math_Prime_Util.Count, the native result. Larger arguments follow the
 --  PP.pm Math::BigFloat formulas, with the 40-digit accuracy of that code,
 --  using private fixed-point arithmetic (Counts.Fixed, scale 10**-100).
+--  Precision rule: Prime_Count_Approx asks for 2 + (digits of X)
+--  significant digits, as PP.pm does; where that accuracy and 10 guard
+--  digits pass 100 decimal places (X from about 10**84 up), the li series
+--  of Counts.Fixed works at that accuracy plus the guard digits.
 --  Optional_Big results are undefined where MPU returns undef (index 0).
 --  A contract failure (negative argument, k below 3, index beyond the
 --  chain limit) raises Assertion_Error, or Constraint_Error without checks.
