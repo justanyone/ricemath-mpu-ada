@@ -11,6 +11,7 @@ with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Modular;
+with Math_Prime_Util.Big.Primality;
 package body Compat_Big_Modular is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -21,6 +22,8 @@ package body Compat_Big_Modular is
    use type AUnit.Message_String;
    package Ar renames Math_Prime_Util.Big.Arith;
    package Mo renames Math_Prime_Util.Big.Modular;
+   package Pr renames Math_Prime_Util.Big.Primality;
+   use type Pr.Prime_Result;
    --  Selected data rows: the eleven foundational functions of
    --  bigint_modular.tsv and bigint_modhelpers.tsv, and the seven wide
    --  functions of modular.tsv. Counts are asserted against the files.
@@ -29,9 +32,27 @@ package body Compat_Big_Modular is
    Expected_Arith_Rows : constant := 3_568;
    Expected_Owner_Rows : constant := 2_667;
    Expected_Excluded_Rows : constant := 371;
+   --  Root, residue and Cornacchia rows: sqrtmod, allsqrtmod, rootmod,
+   --  allrootmod, is_qr, qnr and cornacchia of the two bigint fixtures,
+   --  and the wide sqrtmod, allsqrtmod, rootmod and allrootmod rows of
+   --  modular.tsv (a row is wide when an argument does not fit U64).
+   Expected_Root_Modular_Rows : constant := 560;
+   Expected_Root_Helper_Rows : constant := 30;
+   Expected_Root_Wide_Rows : constant := 22;
+   Expected_Root_Excluded_Rows : constant := 1_100;
+   --  Rows whose oracle value is wrong (docs/upstream-findings.md finding
+   --  19, PP.pm floating point overflow in _allsqrtmodpk). The lines are
+   --  rootmod and allsqrtmod of a modulus with the factor 2**65 in
+   --  bigint_modular.tsv; the unit asserts the correct roots instead.
+   Expected_Root_Skips : constant := 4;
+   --  Composite moduli of 40 digits or more with a sqrtmod or rootmod row.
+   Expected_Composite_Sqrt_Rows : constant := 36;
+   Expected_Composite_Root_Rows : constant := 46;
    Expected_Rows : constant :=
      Expected_Modular_Rows + Expected_Helper_Rows
-     + Expected_Arith_Rows + Expected_Owner_Rows;
+     + Expected_Arith_Rows + Expected_Owner_Rows
+     + Expected_Root_Modular_Rows + Expected_Root_Helper_Rows
+     + Expected_Root_Wide_Rows;
    --  Measured on trillian the replay takes seconds; the bound only guards
    --  against a hang and is no performance claim.
    Time_Limit : constant := 60.0;
@@ -69,6 +90,30 @@ package body Compat_Big_Modular is
      (F in "binomialmod" | "chinese" | "chinese2" | "factorialmod"
         | "lucasumod" | "lucasvmod" | "lucasuvmod" | "muladdmod"
         | "mulsubmod" | "negmod" | "submod");
+   function Is_Root_Function (F : String) return Boolean is
+     (F in "sqrtmod" | "allsqrtmod" | "rootmod" | "allrootmod" | "is_qr"
+        | "qnr" | "cornacchia");
+   function Is_Wide_Root (F : String) return Boolean is
+     (F in "sqrtmod" | "allsqrtmod" | "rootmod" | "allrootmod");
+   --  Named skips: bigint_modular.tsv lines 294 and 438 (rootmod) and 295
+   --  and 439 (allsqrtmod), finding 19 of docs/upstream-findings.md.
+   function Is_Named_Skip (C : Fixture_Support.Case_Record) return Boolean is
+     (C.Line_Number in 294 | 295 | 438 | 439
+      and then To_String (C.Func) in "rootmod" | "allsqrtmod");
+   function List_Image (V : Int_Vector) return String is
+      Text : Unbounded_String;
+   begin
+      if V.Is_Empty then
+         return "undef";
+      end if;
+      for I in 1 .. Natural (V.Length) loop
+         if I > 1 then
+            Append (Text, ' ');
+         end if;
+         Append (Text, Image (V.Element (I)));
+      end loop;
+      return To_String (Text);
+   end List_Image;
    function Is_Wide_Function (F : String) return Boolean is
      (F in "addmod" | "mulmod" | "powmod" | "divmod" | "submod"
         | "muladdmod" | "mulsubmod");
@@ -107,6 +152,86 @@ package body Compat_Big_Modular is
       when Constraint_Error | Ada.Assertions.Assertion_Error =>
          return "ERROR";
    end Foundation_Compute;
+   --  Compute one root, residue or Cornacchia row; contract errors map to
+   --  ERROR.
+   function Root_Compute (C : Fixture_Support.Case_Record) return String is
+      F : constant String := To_String (C.Func);
+      function A (I : Positive) return BI.Big_Integer is (Big_Arg (C, I));
+   begin
+      if F = "sqrtmod" then
+         return Optional_Image (Mo.Sqrtmod (A (1), A (2)));
+      elsif F = "allsqrtmod" then
+         return List_Image (Mo.Allsqrtmod (A (1), A (2)));
+      elsif F = "rootmod" then
+         return Optional_Image (Mo.Rootmod (A (1), A (2), A (3)));
+      elsif F = "allrootmod" then
+         return List_Image (Mo.Allrootmod (A (1), A (2), A (3)));
+      elsif F = "is_qr" then
+         return (if Mo.Is_Qr (A (1), A (2)) then "1" else "0");
+      elsif F = "qnr" then
+         return Optional_Image (Mo.Qnr (A (1)));
+      elsif F = "cornacchia" then
+         declare
+            R : constant Mo.Cornacchia_Result :=
+              Mo.Cornacchia (A (1), A (2));
+         begin
+            return (if R.Defined then Image (R.X) & " " & Image (R.Y)
+                    else "undef");
+         end;
+      end if;
+      raise Program_Error with "unreplayed function " & F;
+   exception
+      when Constraint_Error | Ada.Assertions.Assertion_Error =>
+         return "ERROR";
+   end Root_Compute;
+   --  A named skip asserts the correct value instead of the oracle value:
+   --  rootmod has a root that squares back, and allsqrtmod lists distinct
+   --  ascending roots that square back, as many as the oracle lists, and
+   --  every valid root of the oracle list.
+   procedure Check_Skipped_Root (C : Fixture_Support.Case_Record) is
+      A : constant BI.Big_Integer := Big_Arg (C, 1);
+      N : constant BI.Big_Integer := Big_Arg (C, Natural (C.Args.Length));
+   begin
+      if To_String (C.Func) = "rootmod" then
+         declare
+            R : constant Optional_Big := Mo.Rootmod (A, 2, N);
+         begin
+            Assert (R.Defined and then (R.Value * R.Value - A) mod N = 0,
+                    "skipped rootmod row has a root");
+         end;
+         return;
+      end if;
+      declare
+         V : constant Int_Vector := Mo.Allsqrtmod (A, N);
+         W : constant Fixture_Support.String_Vectors.Vector :=
+           Result_Words (C);
+         Found : Boolean;
+      begin
+         Assert (Natural (V.Length) = Natural (W.Length),
+                 "skipped allsqrtmod row has as many roots as listed");
+         for I in 1 .. Natural (V.Length) loop
+            Assert (V.Element (I) < N
+                    and then (V.Element (I) * V.Element (I) - A) mod N = 0,
+                    "each root squares back below the modulus");
+            Assert (I = 1 or else V.Element (I - 1) < V.Element (I),
+                    "roots are distinct and ascending");
+         end loop;
+         for I in 1 .. Natural (W.Length) loop
+            declare
+               X : constant BI.Big_Integer :=
+                 Value (To_String (W.Element (I)));
+            begin
+               if X < N and then (X * X - A) mod N = 0 then
+                  Found := False;
+                  for J in 1 .. Natural (V.Length) loop
+                     Found := Found or else V.Element (J) = X;
+                  end loop;
+                  Assert (Found, "each valid oracle root is listed");
+               end if;
+            end;
+         end loop;
+      end;
+   end Check_Skipped_Root;
    --  True when the row goes to Big.Arith (addmod, mulmod, powmod, divmod);
    --  the other wide functions belong to Big.Modular.
    function Owned_By_Arith (F : String) return Boolean is
@@ -157,8 +282,40 @@ package body Compat_Big_Modular is
         Fixture_Support.Load ("bigint_modhelpers");
       Wide_Rows : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.Load ("modular");
-      Skipped : constant Natural := 0;
+      Skipped : Natural := 0;
       Modular, Helpers, Arith_Wide, Owner_Wide, Excluded : Natural := 0;
+      Root_Modular, Root_Helpers, Root_Wide, Root_Excluded : Natural := 0;
+      Composite_Sqrt, Composite_Root : Natural := 0;
+      --  Replay one root row, or check the correct value of a named skip.
+      procedure Replay_Root
+        (File : String; C : Fixture_Support.Case_Record;
+         Counter : in out Natural) is
+      begin
+         if File = "bigint_modular.tsv" and then Is_Named_Skip (C) then
+            Check_Skipped_Root (C);
+            Skipped := Skipped + 1;
+         else
+            Check_Row (File, C, Root_Compute (C));
+            Counter := Counter + 1;
+         end if;
+      end Replay_Root;
+      --  Count the sqrtmod and rootmod rows of composite moduli with 40
+      --  digits or more (none of them is a named skip).
+      procedure Count_Composite (C : Fixture_Support.Case_Record) is
+         F : constant String := To_String (C.Func);
+         N : constant BI.Big_Integer := Big_Arg (C, Natural (C.Args.Length));
+      begin
+         if F in "sqrtmod" | "rootmod" and then Image (N)'Length >= 40
+           and then Pr.Is_Prime (N) = 0
+         then
+            Assert (not Is_Named_Skip (C), "composite rows are not skipped");
+            if F = "sqrtmod" then
+               Composite_Sqrt := Composite_Sqrt + 1;
+            else
+               Composite_Root := Composite_Root + 1;
+            end if;
+         end if;
+      end Count_Composite;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       Seconds : Duration;
    begin
@@ -167,19 +324,30 @@ package body Compat_Big_Modular is
          if Is_Foundation (To_String (C.Func)) then
             Check_Row ("bigint_modular.tsv", C, Foundation_Compute (C));
             Modular := Modular + 1;
+         elsif Is_Root_Function (To_String (C.Func)) then
+            Count_Composite (C);
+            Replay_Root ("bigint_modular.tsv", C, Root_Modular);
          end if;
       end loop;
       for C of Helper_Rows loop
          if Is_Foundation (To_String (C.Func)) then
             Check_Row ("bigint_modhelpers.tsv", C, Foundation_Compute (C));
             Helpers := Helpers + 1;
+         elsif Is_Root_Function (To_String (C.Func)) then
+            Replay_Root ("bigint_modhelpers.tsv", C, Root_Helpers);
          end if;
       end loop;
       for C of Wide_Rows loop
          declare
             F : constant String := To_String (C.Func);
          begin
-            if not Is_Wide_Function (F) then
+            if Is_Wide_Root (F) then
+               if All_Fit_U64 (C) then
+                  Root_Excluded := Root_Excluded + 1;
+               else
+                  Replay_Root ("modular.tsv", C, Root_Wide);
+               end if;
+            elsif not Is_Wide_Function (F) then
                null;
             elsif All_Fit_U64 (C) then
                Excluded := Excluded + 1;
@@ -203,7 +371,17 @@ package body Compat_Big_Modular is
         ("rows wide Big.Arith=" & Nat_Image (Arith_Wide)
          & " Big.Modular=" & Nat_Image (Owner_Wide)
          & " excluded_u64=" & Nat_Image (Excluded));
-      Ada.Text_IO.Put_Line ("skips none: every selected row is replayed");
+      Ada.Text_IO.Put_Line
+        ("rows roots bigint_modular=" & Nat_Image (Root_Modular)
+         & " bigint_modhelpers=" & Nat_Image (Root_Helpers)
+         & " wide_modular=" & Nat_Image (Root_Wide)
+         & " excluded_u64=" & Nat_Image (Root_Excluded));
+      Ada.Text_IO.Put_Line
+        ("rows composite40 sqrtmod=" & Nat_Image (Composite_Sqrt)
+         & " rootmod=" & Nat_Image (Composite_Root) & " skipped=0");
+      Ada.Text_IO.Put_Line
+        ("skips foundation none; roots named " & Nat_Image (Skipped)
+         & " (finding 19: bigint_modular.tsv lines 294 295 438 439)");
       Assert (Modular = Expected_Modular_Rows,
               "all assigned rows of bigint_modular.tsv are selected");
       Assert (Helpers = Expected_Helper_Rows,
@@ -214,9 +392,22 @@ package body Compat_Big_Modular is
               "all wide Big.Modular rows of modular.tsv are selected");
       Assert (Excluded = Expected_Excluded_Rows,
               "the rows that fit U64 are the excluded ones");
+      Assert (Root_Modular + Skipped = Expected_Root_Modular_Rows,
+              "all root rows of bigint_modular.tsv are selected");
+      Assert (Root_Helpers = Expected_Root_Helper_Rows,
+              "all root rows of bigint_modhelpers.tsv are selected");
+      Assert (Root_Wide = Expected_Root_Wide_Rows,
+              "all wide root rows of modular.tsv are selected");
+      Assert (Root_Excluded = Expected_Root_Excluded_Rows,
+              "the native root rows are the excluded ones");
+      Assert (Skipped = Expected_Root_Skips, "the named skips are counted");
+      Assert (Composite_Sqrt = Expected_Composite_Sqrt_Rows
+              and then Composite_Root = Expected_Composite_Root_Rows,
+              "the composite 40 digit rows are all replayed");
       Assert (Seconds < Time_Limit, "the replay stays under one minute");
       Report ("compat_big_modular", Modular + Helpers + Arith_Wide
-              + Owner_Wide, Skipped, Expected_Rows);
+              + Owner_Wide + Root_Modular + Root_Helpers + Root_Wide,
+              Skipped, Expected_Rows);
    end Replay;
    --  Values outside the fixtures: signed and zero moduli, ranges, errors.
    procedure Edges (T : in out Test_Case'Class) is
