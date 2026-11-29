@@ -75,7 +75,7 @@ def run_case(runner, name):
     return done, time.monotonic() - start
 
 
-def assert_passed(completed, tests=4):
+def assert_passed(completed, tests=5):
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
     assert f"Total Tests Run:   {tests}" in output, output

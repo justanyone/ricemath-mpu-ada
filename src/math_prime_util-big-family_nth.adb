@@ -40,8 +40,6 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       raise Constraint_Error with Why;
    end Unsupported;
    function Defined_Value (X : Big) return Optional_Big is (True, X);
-   function Length_Of (V : Vc.Int_Vector) return Big is
-     (BI.To_Big_Integer (Integer (V.Length)));
    --  Marks of the squarefree table, one bit each.
    type Mark_Array is array (Positive range <>) of Boolean with Pack;
    --  Largest index of nth_prime above the native limit that is walked.
