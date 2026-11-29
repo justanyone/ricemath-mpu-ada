@@ -126,7 +126,7 @@ Every number below is the output of the named command, run on the final tree of 
 
 | What | Value | Command |
 | --- | ---: | --- |
-| Tests run and passed | full gate red; no green total claimed | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Full-suite verdict | red: test runner exit 1; no final AUnit summary | `tools/gate.sh` (tests-run step) |
 | Wide random replay | 464 checked, 42 Typed_Arguments skips; 354 mismatches | `./bin/test_runner "Big native wide : 464 wide random rows"` (run from `tests/`) |
 | Fixture files | 45 (44 arithmetic/random + 1 configuration) | `ls tests/fixtures/*.tsv \| wc -l` |
 | Fixture rows | 286980 (286958 arithmetic/random + 22 configuration) | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
