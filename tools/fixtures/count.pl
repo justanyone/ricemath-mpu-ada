@@ -13,7 +13,8 @@ sub gen_count {
              2147483647, 4294967295, 130066574, 66123456, 1456789, 145678, 3456789, 654321,
              68719476735, 1099511627775, 17592186044415);
   push @pin, map { 10**$_ } 1..13;        # each 10^k up to 10^13 answers in < 0.4 s
-  # left out: prime_count(10^14) takes 1.7 s; 10^16 and above take over 10 s (and the 2^48+ t-file values).
+  push @pin, 20000000000000, 1000000000000000;  # 2*10^13 and 10^15 (C: 0.84 s and 9.4 s)
+  # left out: prime_count(10^14) takes 1.7 s; 10^16 and above take over 40 s (and the 2^48+ t-file values).
   for my $n (@pin) { emit($fh, 'prime_count', [$n], sub { prime_count("$n") }); }
   for my $n (0..300, 1000..1100) { emit($fh, 'prime_count', [$n], sub { prime_count($n) }); }
   # prime_count(lo,hi): intervals of t/13-primecount.t
