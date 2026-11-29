@@ -175,7 +175,7 @@ package body Math_Prime_Util.Big.Arith is
    --  PP.pm: _logint; estimate from bit lengths and compare bounded powers.
    function Logint (N, B : BI.Big_Integer) return Natural is
       Estimate : Natural := 0;
-      Power : BI.Big_Integer := B;
+      Power : BI.Big_Integer := BI.To_Big_Integer (1);
    begin
       if N < B then
          return 0;
@@ -184,7 +184,6 @@ package body Math_Prime_Util.Big.Arith is
          Power := Power * B;
          Estimate := Estimate + 1;
       end loop;
-      --  Power is the first power above N, so its predecessor is the answer.
       return Estimate;
    end Logint;
    --  PP.pm: is_power with no exponent; test each exponent from the top.
