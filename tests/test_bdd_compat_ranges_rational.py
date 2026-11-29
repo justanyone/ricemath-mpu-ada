@@ -81,11 +81,7 @@ def check_totals(completed):
             f"skipped={skipped} total={total}"
         ) in output
     lines = [l for l in output.splitlines() if l.startswith("replay compat_ranges ")]
-<<<<<<< HEAD
-    assert lines == ["replay compat_ranges replayed=2512 skipped=9"], lines
-=======
-    assert lines == ["replay compat_ranges replayed=2518 skipped=9"], lines
->>>>>>> origin/dev-mpuada-001
+    assert lines == ["replay compat_ranges replayed=2524 skipped=9"], lines
     for line in output.splitlines():
         if line.startswith("skip "):
             assert re.match(r"skip tests/fixtures/\w+\.tsv:\d+ \w+ \S", line), line
