@@ -145,6 +145,8 @@ package body Math_Prime_Util.Big.Fixed is
      (if X.Acc = 0 then Y.Acc
       elsif Y.Acc = 0 then X.Acc
       else Natural'Min (X.Acc, Y.Acc));
+   function At_Scale (N : BI.Big_Integer; Scale : Positive) return Number is
+     (Make (N * Scale_Unit (Scale), Scale => Scale));
    function Op_Scale (X, Y : Number) return Positive is
      (Positive'Max (X.Scale, Y.Scale));
    function Rescale (F : Fixed; From, To : Positive) return Fixed is

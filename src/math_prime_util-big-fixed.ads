@@ -61,6 +61,7 @@ private package Math_Prime_Util.Big.Fixed with SPARK_Mode => Off is
      (F : Fixed; Acc : Natural := 0; Scale : Positive := Scale_Digits)
       return Number is
      (Val => F, Acc => Acc, Scale => Scale);
+   function At_Scale (N : BI.Big_Integer; Scale : Positive) return Number;
    function Num (Text : String) return Number is (Make (From_Text (Text)));
    function Num (N : Natural) return Number is
      (Make (From_Int (BI.To_Big_Integer (N))));
