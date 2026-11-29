@@ -143,6 +143,7 @@ package body Compat_Sieve is
          else
             --  sieve.tsv Outside_U64: signed or oversized inputs cannot
             --  be represented by the native sieve APIs.
+            --  Replayed by compat_big_native_wide (Big.Families).
             Skipped := Skipped + 1;
          end if;
       end loop;
