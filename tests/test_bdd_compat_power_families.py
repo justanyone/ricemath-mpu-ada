@@ -10,7 +10,7 @@ bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd
 # Public entry points are discovered dynamically by pytest and pytest-bdd.
 __all__ = ["power_inventory", "pytest_plugins", "replay_power_families"]
 
-pytest_plugins = ("aunit_support",)
+pytest_plugins = ("bdd_steps",)
 
 bdd.scenarios("features/compat_power_families.feature")
 
