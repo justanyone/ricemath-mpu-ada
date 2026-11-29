@@ -3,7 +3,7 @@ Feature: Big-integer primality classification and prime navigation
     Given the checked Big foundation runner
   Scenario: Replay all primary primality fixtures
     When the Big primality suite runs
-    Then one replay line shows replayed=2305 skipped=5 and they sum to 2310
+    Then one replay line shows replayed=2545 skipped=5 and they sum to 2550
     And all 15 functions are replayed and every skipped row is named with file, line and reason
   Scenario: Compare big and native primality with a fixed seed
     When the Big primality suite runs

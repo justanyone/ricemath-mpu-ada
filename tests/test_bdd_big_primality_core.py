@@ -28,19 +28,19 @@ then("the foundation files and the suite file keep their authorized scope")(basi
 # Justification: reuse the basics scan for warning suppression, dependency and GMP text.
 then("no dependency, warning suppression or workflow change is added")(basics.no_forbidden)
 # Justification: the single summary line carries the accounting of all 2,310 rows.
-@then("one replay line shows replayed=2305 skipped=5 and they sum to 2310")
+@then("one replay line shows replayed=2545 skipped=5 and they sum to 2550")
 def accounting(completed):
     output = basics.assert_passed(completed)
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == ["replay compat_big_primality replayed=2305 skipped=5"], lines
-    assert 2305 + 5 == 2310
+    assert lines == ["replay compat_big_primality replayed=2545 skipped=5"], lines
+    assert 2545 + 5 == 2310 + 240
 # Justification: the unit must name all 15 functions and document each skip.
 @then("all 15 functions are replayed and every skipped row is named with file, line and reason")
 def fifteen():
     source = basics.UNIT.read_text()
     for name in FUNCTIONS:
         assert f'"{name}"' in source, name
-    assert "Expected_Rows : constant := 2_310;" in source
+    assert "Primality_Rows : constant := 2_310;" in source
     basics.skip_comment()
 # Justification: criterion 2 needs the fixed seed, the bound and the count in the unit.
 @then("2000 seeded values below 2**63 agree with the native Is_Prime")

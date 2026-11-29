@@ -24,7 +24,11 @@ package body Compat_Big_Primality is
    use type AUnit.Message_String;
    package Pr renames Math_Prime_Util.Big.Primality;
    --  Rows of the fifteen functions in bigint_primality.tsv.
-   Expected_Rows : constant := 2_310;
+   Primality_Rows : constant := 2_310;
+   --  Rows of the eight supplemental functions in bigint_moretests.tsv
+   --  (the factoring rows of that file belong to other tasks).
+   Supplemental_Rows : constant := 240;
+   Expected_Rows : constant := Primality_Rows + Supplemental_Rows;
    type Primality_Case is new Test_Case with null record;
    overriding function Name (T : Primality_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Primality_Case);
@@ -36,6 +40,12 @@ package body Compat_Big_Primality is
         | "is_euler_plumb_pseudoprime"
         | "is_bpsw_prime" | "is_prime" | "is_prob_prime"
         | "is_mersenne_prime" | "next_prime" | "prev_prime");
+   --  The eight supplemental functions of bigint_moretests.tsv.
+   function Is_Supplemental (F : String) return Boolean is
+     (F in "is_chen_prime" | "is_delicate_prime" | "is_safe_prime"
+        | "is_gaussian_prime" | "is_perrin_pseudoprime"
+        | "is_frobenius_pseudoprime" | "is_frobenius_khashin_pseudoprime"
+        | "is_frobenius_underwood_pseudoprime");
    function Flag (B : Boolean) return String is (if B then "1" else "0");
    --  Primality class: 0 composite, 1 probable prime, 2 prime.
    function Class (R : Pr.Prime_Result) return String is
@@ -99,6 +109,31 @@ package body Compat_Big_Primality is
          return Image (Pr.Next_Prime (N));
       elsif F = "prev_prime" then
          return Prime_Image (Pr.Prev_Prime (N));
+      elsif F = "is_chen_prime" then
+         return Flag (Pr.Is_Chen_Prime (N));
+      elsif F = "is_delicate_prime" then
+         return Flag
+           (if C.Args.Length >= 2 then Pr.Is_Delicate_Prime (N, Big_Arg (C, 2))
+            else Pr.Is_Delicate_Prime (N));
+      elsif F = "is_safe_prime" then
+         return Flag (Pr.Is_Safe_Prime (N));
+      elsif F = "is_gaussian_prime" then
+         return Class (Pr.Is_Gaussian_Prime (N, Big_Arg (C, 2)));
+      elsif F = "is_perrin_pseudoprime" then
+         return Flag
+           (if C.Args.Length >= 2
+            then Pr.Is_Perrin_Pseudoprime (N, Big_Arg (C, 2))
+            else Pr.Is_Perrin_Pseudoprime (N));
+      elsif F = "is_frobenius_pseudoprime" then
+         return Flag
+           (if C.Args.Length >= 3
+            then Pr.Is_Frobenius_Pseudoprime
+                   (N, Big_Arg (C, 2), Big_Arg (C, 3))
+            else Pr.Is_Frobenius_Pseudoprime (N));
+      elsif F = "is_frobenius_khashin_pseudoprime" then
+         return Flag (Pr.Is_Frobenius_Khashin_Pseudoprime (N));
+      elsif F = "is_frobenius_underwood_pseudoprime" then
+         return Flag (Pr.Is_Frobenius_Underwood_Pseudoprime (N));
       end if;
       raise Program_Error with "unreplayed function " & F;
    exception
@@ -117,14 +152,22 @@ package body Compat_Big_Primality is
    function Is_Empty_Result_Skip
      (C : Fixture_Support.Case_Record) return Boolean is
      (for some Line of Empty_Result_Lines => Line = C.Line_Number);
-   --  Every other row of the fifteen functions is replayed.
+   --  Every other row of the fifteen functions is replayed, then every row
+   --  of the eight supplemental functions in bigint_moretests.tsv (selected
+   --  by function name; no row of that file is skipped). One line reports
+   --  both files; each file's selected rows must equal its row count.
    procedure Replay (T : in out Test_Case'Class) is
       Rows : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.Load ("bigint_primality");
-      Replayed, Skipped : Natural := 0;
+      More : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.Load ("bigint_moretests");
+      Replayed, Skipped, Selected_Primality, Selected_More : Natural := 0;
    begin
       Assert (T.Name /= null, "named primality replay");
       for C of Rows loop
+         if Is_Replayed (To_String (C.Func)) then
+            Selected_Primality := Selected_Primality + 1;
+         end if;
          if Is_Replayed (To_String (C.Func))
            and then Is_Empty_Result_Skip (C)
          then
@@ -138,6 +181,17 @@ package body Compat_Big_Primality is
             Replayed := Replayed + 1;
          end if;
       end loop;
+      for C of More loop
+         if Is_Supplemental (To_String (C.Func)) then
+            Selected_More := Selected_More + 1;
+            Check_Row ("bigint_moretests.tsv", C, Compute (C));
+            Replayed := Replayed + 1;
+         end if;
+      end loop;
+      Assert (Selected_Primality = Primality_Rows,
+              "all rows of bigint_primality.tsv are selected");
+      Assert (Selected_More = Supplemental_Rows,
+              "all supplemental rows of bigint_moretests.tsv are selected");
       Report ("compat_big_primality", Replayed, Skipped, Expected_Rows);
    end Replay;
    procedure Contracts (T : in out Test_Case'Class) is
@@ -174,6 +228,34 @@ package body Compat_Big_Primality is
             Raised := True;
       end;
       Assert (Raised, "zero modulus raises");
+      Raised := False;
+      begin
+         Assert (not Pr.Is_Perrin_Pseudoprime (Seven, Value ("4")),
+                 "restriction four rejected");
+      exception
+         when Constraint_Error | Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "restriction above three raises");
+      Raised := False;
+      begin
+         Assert (not Pr.Is_Frobenius_Pseudoprime
+                   (Seven, Value ("3"), Value ("2")),
+                 "square discriminant rejected");
+      exception
+         when Constraint_Error | Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "square discriminant raises");
+      Raised := False;
+      begin
+         Assert (not Pr.Is_Delicate_Prime (Seven, Value ("1")),
+                 "base one rejected");
+      exception
+         when Constraint_Error | Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "delicate base below two raises");
       Raised := False;
       begin
          Assert (Pr.Next_Prime (Value ("-1")) = 2, "negative rejected");
@@ -219,6 +301,37 @@ package body Compat_Big_Primality is
       Assert (Pr.Is_Euler_Plumb_Pseudoprime (V ("3")), "plumb three");
       Assert (Pr.Is_Almost_Extra_Strong_Lucas_Pseudoprime (V ("11")),
               "almost extra strong eleven");
+      Assert (Pr.Is_Gaussian_Prime (V ("-3"), V ("0")) = 2, "3 is Gaussian");
+      Assert (Pr.Is_Gaussian_Prime (V ("0"), V ("-7")) = 2, "7i is Gaussian");
+      Assert (Pr.Is_Gaussian_Prime (V ("0"), V ("5")) = 0, "5i is not");
+      Assert (Pr.Is_Gaussian_Prime (V ("1"), V ("-1")) = 2, "1-i is");
+      Assert (not Pr.Is_Safe_Prime (V ("-7")), "negative is not safe");
+      Assert (Pr.Is_Safe_Prime (V ("11")) and then Pr.Is_Safe_Prime (V ("23"))
+              and then not Pr.Is_Safe_Prime (V ("13")), "safe primes");
+      Assert (not Pr.Is_Chen_Prime (V ("-5"))
+              and then Pr.Is_Chen_Prime (V ("5"))
+              and then not Pr.Is_Chen_Prime (V ("9")), "Chen small");
+      Assert (Pr.Is_Chen_Prime (V ("2")) and then Pr.Is_Chen_Prime (V ("23"))
+              and then not Pr.Is_Chen_Prime (V ("43")),
+              "Chen semiprime and prime successors");
+      Assert (Pr.Is_Delicate_Prime (V ("294001"))
+              and then not Pr.Is_Delicate_Prime (V ("-7"))
+              and then not Pr.Is_Delicate_Prime (V ("11"))
+              and then Pr.Is_Delicate_Prime (V ("2"), V ("3")),
+              "delicate small");
+      Assert (Pr.Is_Perrin_Pseudoprime (V ("101"), V ("3"))
+              and then not Pr.Is_Perrin_Pseudoprime (V ("8"), V ("3"))
+              and then Pr.Is_Perrin_Pseudoprime (V ("23"), V ("3")),
+              "Perrin restricted");
+      Assert (Pr.Is_Frobenius_Pseudoprime (V ("101"), V ("1"), V ("-1"))
+              and then not Pr.Is_Frobenius_Pseudoprime
+                             (V ("100"), V ("1"), V ("-1"))
+              and then Pr.Is_Frobenius_Pseudoprime
+                         (V ("3"), V ("1"), V ("-1")),
+              "Frobenius with parameters");
+      Assert (not Pr.Is_Frobenius_Khashin_Pseudoprime (V ("-7"))
+              and then not Pr.Is_Frobenius_Underwood_Pseudoprime (V ("9")),
+              "Frobenius variants on small composites");
    end Small_Values;
    --  Criterion 2: Is_Prime of the big tier against the native Is_Prime on
    --  2,000 values below 2**63 from the project's seeded generator (seed

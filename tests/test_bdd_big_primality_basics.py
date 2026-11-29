@@ -40,12 +40,12 @@ def replay(completed):
                  "is_euler_pseudoprime", "is_euler_plumb_pseudoprime"):
         assert f'"{name}"' in source, name
 # Justification: the single summary line carries the accounting of all rows.
-@then("one replay line shows replayed=2305 skipped=5 and they sum to 2310")
+@then("one replay line shows replayed=2545 skipped=5 and they sum to 2550")
 def accounting(completed):
     output = assert_passed(completed)
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == ["replay compat_big_primality replayed=2305 skipped=5"], lines
-    assert 2305 + 5 == 2310
+    assert lines == ["replay compat_big_primality replayed=2545 skipped=5"], lines
+    assert 2545 + 5 == 2310 + 240
 # Justification: each skipped fixture line must be named in the unit source.
 @then("every skipped row is named in a source comment with line and reason")
 def skip_comment():
