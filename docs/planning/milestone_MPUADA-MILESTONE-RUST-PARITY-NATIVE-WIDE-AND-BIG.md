@@ -445,6 +445,59 @@ Named runtime skip reasons (line numbers normalized; count is printed occurrence
 
 Independent replay elapsed wall time: 428.23 seconds.
 
+
+Per-file reconciliation of the observed counters (N / M means replayed / skipped oracle comparisons):
+
+| Fixture | N / M | Scope / derivation |
+| --- | ---: | --- |
+| `arith.tsv` | 189 / 68 | **subset only**: compat_arith leftovers; phi/moebius counters separate; whole-file totals not separately reported |
+| `bigint_arith.tsv` | 769 / 0 | whole file; big-arith-all (subgroups overlap) |
+| `bigint_combinat.tsv` | 221 / 0 | whole file |
+| `bigint_counts.tsv` | 227 / 0 | whole file |
+| `bigint_digits.tsv` | 752 / 92 | whole file; combined digits/oneint counter minus 133 oneint rows; all 92 skips name bigint_digits |
+| `bigint_factor.tsv` | 1106 / 0 | whole file; combined factor/moretests counter minus 26 moretests rows |
+| `bigint_families.tsv` | 30 / 0 | whole file |
+| `bigint_family_bounds.tsv` | 659 / 59 | whole file |
+| `bigint_family_counts.tsv` | 139 / 0 | whole file |
+| `bigint_family_nth.tsv` | 70 / 0 | whole file |
+| `bigint_functions.tsv` | 197 / 0 | whole file |
+| `bigint_goldbach.tsv` | 78 / 0 | whole file |
+| `bigint_iter.tsv` | 43 / 0 | whole file |
+| `bigint_modhelpers.tsv` | 51 / 0 | whole file; 18 foundation + 30 roots + 3 group rows |
+| `bigint_modular.tsv` | 1567 / 38 | whole file; 589 foundation + 556 roots + 422 group comparisons; 34 binomial + 4 root skips |
+| `bigint_moretests.tsv` | 266 / 0 | whole file; 240 primality + 26 factor rows, neither group skipped |
+| `bigint_oneint.tsv` | 133 / 0 | whole file; 133 rows in combined digits/oneint replay (rational overlap excluded) |
+| `bigint_predicates.tsv` | 2679 / 0 | whole file |
+| `bigint_primality.tsv` | 2305 / 5 | whole file; combined primality/moretests counter minus 240 moretests rows; 5 empty-false skips |
+| `bigint_proving.tsv` | 273 / 0 | whole file |
+| `bigint_random.tsv` | 24 / 1 | whole file; combined random/proven counter minus 42 proven rows; one named PP safe-prime skip |
+| `bigint_random_proven.tsv` | 42 / 0 | whole file; all 42 proven rows in combined random/proven counter |
+| `bigint_rational.tsv` | 44 / 0 | whole file |
+| `bigint_sequences.tsv` | 275 / 0 | whole file |
+| `bigint_sets.tsv` | 1530 / 52 | whole file |
+| `combinat.tsv` | 401 / 2 | **subset only**: compat_combinat selected families; whole-file totals not separately reported |
+| `config.tsv` | 23 / 0 | whole file; matching counter |
+| `count.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `digits.tsv` | 571 / 95 | **subset only**: compat_digits selected rows; whole-file totals not separately reported |
+| `factor.tsv` | 445 / 3 | **subset only**: compat_factor selected rows; wide/factor-class counters separate; whole-file totals not separately reported |
+| `families.tsv` | 5258 / 18 | **subset only**: Compat_Powers only; whole-file totals not separately reported |
+| `int.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `iter.tsv` | 50 / 22 | **subset only**: compat_iter selected object rows; whole-file totals not separately reported |
+| `lucas.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `modular.tsv` | 5155 / 550 | **subset only**: compat_modular basic operations; Big.Modular covers wide rows; whole-file totals not separately reported |
+| `modular_speed.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `native_top_lucky.tsv` | 10 / 0 | whole file; matching counter |
+| `primality.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `proving_bls15_lucas.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `proving_factor_bounds.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+| `random.tsv` | 737 / 798 | **subset only**: compat_random selected families; repeated suite registration; whole-file totals not separately reported |
+| `rational.tsv` | 24 / 2 | **subset only**: compat_rational leftovers; whole-file totals not separately reported |
+| `real.tsv` | 255 / 17 | **subset only**: compat_real leftovers; whole-file totals not separately reported |
+| `sieve.tsv` | 2095 / 22 | **subset only**: compat_sieve leftovers; whole-file totals not separately reported |
+| `vec.tsv` | not reported | replay unit is listed above; no whole-file replay counter |
+
+The bigint decompositions use the complete runtime counter lines and their source inventory assertions; all 24 N+M values equal the fixture inventory. They do not add native replays of the same rows. Whole-file N/M totals for the remaining native fixtures cannot be recovered from these reports without additional accounting instrumentation, which would change tests and is outside this documentation-only packet. Thus the stricter requested all-file accounting criterion is not established, despite the green gate and all fixture owners being present.
+
 Counter interpretation: `big-foundation*` exercises synthetic accounting rather than fixture coverage; `big-arith` and its subgroup counters overlap `big-arith-all`. Duplicate `Compat_Arith` and `Compat_Modular` registrations repeat their counts. Other counters cover selected function families or combine several files. A skipped native row can be replayed by a bigint unit. Consequently the raw lines alone cannot establish unique replayed/skipped totals for every fixture. Missing per-file counters remain an audit limitation, not zero skips.
 
 
@@ -475,6 +528,7 @@ Skip classes identified in the existing replay code (native-tier exclusions can 
 | Powerful algorithm bound | `bigint_family_nth.tsv`, `Compat_Big_Family_Nth` | Range roots above Powerful_Root_Limit or the package's reported bound; each skipped row prints its reason. |
 | Digit length contract | `bigint_digits.tsv`, `Compat_Big_Digits` | Length above Digit_Operations.Bigints contract limit. |
 | Decimal exponent contract | same | toint exponent >= 39 rejected by the existing Bigints implementation. |
+| MPU075_PP_SAFE_INTERNAL | `bigint_random.tsv`, `Compat_Big_Random` | One random_safe_prime row: PP croaks; the port checks the result form instead. |
 | Bignum_Limit | `bigint_proving.tsv`, `Compat_Big_Proving` | Standard big-integer storage limit (6432 bits), printed by row. |
 | Approx_Differs | `real.tsv:488,490`, `Compat_Big_Native_Wide` | Last digits differ; relative agreement within 10^-9 checked. |
 
