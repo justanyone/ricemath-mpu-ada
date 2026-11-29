@@ -365,7 +365,8 @@ package body Compat_Iter is
             then
                --  Perl_Object_Addresses: iter.tsv 494..542 stride 3 (17).
                --  Typed_Start: iter.tsv 545,548,551: non-U64 (3 errors).
-               --  Bigint_Successor: 561,562 replayed by compat_big_native_wide_2.
+               --  Bigint_Successor: 561,562 replayed by
+               --  compat_big_native_wide_2.
                --  NumSeq methods: iter.tsv 563..591 (29) are replayed.
                if Func = "prime_iterator_object" or else
                  (Is_Pio and then C.Line_Number in 561 .. 562)
