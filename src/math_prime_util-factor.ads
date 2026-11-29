@@ -1,3 +1,4 @@
+with Math_Prime_Util.Int;
 with Ada.Containers.Vectors;
 
 --  Factoring from MPU 0.75 factor.c and the XS wrappers in XS.xs.
@@ -51,6 +52,11 @@ package Math_Prime_Util.Factor is
    function Prime_Signature (N : U64) return U64_Vectors.Vector
      with Post => Natural (Prime_Signature'Result.Length) <= Max_Factors;
 
+   --  Util.pm: prime_signature (scalar context); PP.pm: prime_signature.
+   --  The smallest integer with the signature of N: 2^a * 3^b * 5^c * ...
+   --  for the exponents a >= b >= c ... Zero gives 2 and one gives 0.
+   --  Undefined when the result does not fit U64. No errors.
+   function Prime_Signature_Value (N : U64) return Int.Optional_U64;
    --  util.c: is_square_free. True iff no squared prime divides N.
    --  False at zero, true at one. No errors.
    function Is_Square_Free (N : U64) return Boolean

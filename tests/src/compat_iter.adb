@@ -309,6 +309,47 @@ package body Compat_Iter is
       function Text (V : Int.Optional_U64) return Unbounded_String is
         (To_Unbounded_String
           ((if V.Defined then Image (V.Value) else "undef")));
+      function Numseq (Func : String; Arg : U64) return String is
+         function Flag (B : Boolean) return String is
+           (if B then "1" else "0");
+      begin
+         if Func = "pio_tell_i" then
+            Rewind (Cursor);
+            for I in 1 .. 100 loop
+               Next (Cursor);
+            end loop;
+            return To_String (Text (Tell_I (Cursor)));
+         elsif Func = "pio_i_start" then
+            return Image (I_Start);
+         elsif Func = "pio_values_min" then
+            return Image (Values_Min);
+         elsif Func = "pio_values_max" then
+            return To_String (Text (Values_Max));
+         elsif Func = "pio_oeis_anum" then
+            return Oeis_Anum;
+         elsif Func = "pio_seek_to_i" then
+            Seek_To_I (Cursor, Arg);
+            return To_String (Text (Value (Cursor)));
+         elsif Func = "pio_seek_to_value" then
+            Seek_To_Value (Cursor, Arg);
+            return To_String (Text (Value (Cursor)));
+         elsif Func = "pio_ith" then
+            return To_String (Text (Ith (Arg)));
+         elsif Func = "pio_pred" then
+            return Flag (Pred (Arg));
+         elsif Func = "pio_value_to_i" then
+            return To_String (Text (Value_To_I (Arg)));
+         elsif Func = "pio_value_to_i_floor" then
+            return Image (Value_To_I_Floor (Arg));
+         elsif Func = "pio_value_to_i_ceil" then
+            return To_String (Text (Value_To_I_Ceil (Arg)));
+         elsif Func = "pio_value_to_i_estimate" then
+            --  tools/fixtures/iter.pl records int (estimate / 1000).
+            return Image (Value_To_I_Estimate (Arg) / 1000);
+         else
+            raise Program_Error with "unknown NumSeq row " & Func;
+         end if;
+      end Numseq;
    begin
       Assert (T.Name.all'Length > 0, "named test");
       for C of Load ("iter") loop
@@ -323,10 +364,10 @@ package body Compat_Iter is
             then
                --  Perl_Object_Addresses: iter.tsv 494..542 stride 3 (17).
                --  Typed_Start: iter.tsv 545,548,551: non-U64 (3 errors).
-               --  Bigint_Successor: iter.tsv 561,562 (2); NumSeq_Not_Exposed:
-               --  iter.tsv 563..591: no Ada API (29).
+               --  Bigint_Successor: iter.tsv 561,562 (2).
+               --  NumSeq methods: iter.tsv 563..591 (29) are replayed.
                if Func = "prime_iterator_object" or else
-                 (Is_Pio and then C.Line_Number >= 561)
+                 (Is_Pio and then C.Line_Number in 561 .. 562)
                  or else (for some Arg of C.Args =>
                    not Parse_U64 (To_String (Arg), A))
                then
@@ -341,6 +382,8 @@ package body Compat_Iter is
                         Prev (Cursor);
                      elsif Func = "pio_peek" then
                         Got := Text (Peek (Cursor));
+                     elsif C.Line_Number >= 563 then
+                        Got := To_Unbounded_String (Numseq (Func, A));
                      elsif Func = "pio_iterate_twice" then
                         Iterate (Cursor, P);
                         Got := Text (P);
@@ -357,7 +400,9 @@ package body Compat_Iter is
                         end if;
                         Prev (Cursor);
                      end if;
-                     if Func not in "pio_peek" | "pio_iterate_twice" then
+                     if Func not in "pio_peek" | "pio_iterate_twice"
+                       and then C.Line_Number < 563
+                     then
                         Got := Text (Value (Cursor));
                      end if;
                   else

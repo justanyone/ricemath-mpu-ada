@@ -158,6 +158,38 @@ package Math_Prime_Util.Iter with SPARK_Mode => On is
      (Cursor : in out Prime_Object; Result : out Int.Optional_U64)
      with Pre => True,
           Post => (if Result.Defined then Result.Value >= 2);
+   --  PrimeIterator.pm: tell_i. Prime count of the current prime, so the
+   --  index of the current prime. Undefined at native overflow.
+   function Tell_I (Cursor : Prime_Object) return Int.Optional_U64;
+   --  PrimeIterator.pm: pred. True when N is prime.
+   function Pred (N : U64) return Boolean;
+   --  PrimeIterator.pm: ith. The N-th prime; undefined for N = 0 and for N
+   --  above the native prime index limit.
+   function Ith (N : U64) return Int.Optional_U64;
+   --  PrimeIterator.pm: seek_to_i. Rewind to the N-th prime. N = 0 rewinds
+   --  to two; N above the native index limit leaves the value undefined.
+   procedure Seek_To_I (Cursor : in out Prime_Object; N : U64);
+   --  PrimeIterator.pm: seek_to_value. Same as Rewind.
+   procedure Seek_To_Value (Cursor : in out Prime_Object; N : U64);
+   --  PrimeIterator.pm: value_to_i. Index of the prime N; undefined when N
+   --  is not prime.
+   function Value_To_I (N : U64) return Int.Optional_U64;
+   --  PrimeIterator.pm: value_to_i_ceil. Index of the first prime >= N;
+   --  undefined when that prime exceeds the native range.
+   function Value_To_I_Ceil (N : U64) return Int.Optional_U64;
+   --  PrimeIterator.pm: value_to_i_floor. Count of primes <= N.
+   function Value_To_I_Floor (N : U64) return U64;
+   --  PrimeIterator.pm: value_to_i_estimate. Native prime count
+   --  approximation (prime_counts.c: prime_count_approx).
+   function Value_To_I_Estimate (N : U64) return U64;
+   --  PrimeIterator.pm: i_start. Index of the first prime.
+   function I_Start return U64;
+   --  PrimeIterator.pm: values_min. Smallest value, two.
+   function Values_Min return U64;
+   --  PrimeIterator.pm: values_max. Always undefined (no largest prime).
+   function Values_Max return Int.Optional_U64;
+   --  PrimeIterator.pm: oeis_anum. The OEIS number of the primes.
+   function Oeis_Anum return String;
    --  util.c: print_primes. Inclusive range, decimal prime per line.
    --  Text_IO exceptions propagate; reversed bounds write nothing.
    procedure Print_Primes
