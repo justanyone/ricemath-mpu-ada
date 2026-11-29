@@ -3,3 +3,4 @@ I will run the declared gate and capture fixture replay counts, status coverage,
 I will change only the milestone note and this required worker record, leaving source and tests intact.
 Missing evidence will be identified explicitly rather than claimed as verified.
 The gate reached the development build but Alire could not write its runtime temporary file; retrying with XDG_RUNTIME_DIR and TMPDIR under obj/. Found 45 fixture files (24 bigint), rather than the packet's 42; the note will preserve the observed count.
+- 2026-11-29T11:40:30Z launcher: no commit for 67 s; 132 s elapsed. Files changed so far: docs/worker-notes/demand-3a886b7abdb046f9a72c6a73fa88c6a4.md.
