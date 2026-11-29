@@ -93,9 +93,89 @@ package Math_Prime_Util.Big.Iter with SPARK_Mode => Off is
       Process : not null access procedure
         (Value : BI.Big_Integer; Context : in out Loop_Context))
      with Pre => N >= 0;
+   --  PP.pm: forprimes. Visit primes in [Low, High], ascending. Low below
+   --  two starts at two; a reversed range gives no callbacks.
+   procedure Forprimes
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+     with Pre => Low >= 0 and then High >= 0;
+   --  PP.pm: forprimes, default lower bound 2. Same errors as above.
+   procedure Forprimes
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+     with Pre => High >= 0;
+   --  PP.pm: forcomposites. Visit the composites in [Low, High]; Low below
+   --  four starts at four (one and the primes are not visited).
+   procedure Forcomposites
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+     with Pre => Low >= 0 and then High >= 0;
+   --  PP.pm: forcomposites, default lower bound 4. Same errors as above.
+   procedure Forcomposites
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+     with Pre => High >= 0;
+   --  XS.xs: foroddcomposites. Visit the odd composites in [Low, High];
+   --  Low below nine starts at nine.
+   procedure Foroddcomposites
+     (Low, High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+     with Pre => Low >= 0 and then High >= 0;
+   --  XS.xs: foroddcomposites, default lower bound 9. Same errors as above.
+   procedure Foroddcomposites
+     (High : BI.Big_Integer;
+      Process : not null access procedure
+        (Value : BI.Big_Integer; Context : in out Loop_Context))
+     with Pre => High >= 0;
+   --  Cursor over the primes, after PrimeIterator.pm. Unlike the native
+   --  cursors, no result is ever undefined: the primes have no largest
+   --  member here.
+   type Prime_Cursor is private;
+   --  PrimeIterator.pm: prime_iterator. The first result of Next is the
+   --  smallest prime of Start or more (two by default).
+   function Prime_Iterator (Start : BI.Big_Integer := 2) return Prime_Cursor
+     with Pre => Start >= 0;
+   --  Return the next prime and advance the cursor.
+   procedure Next (Cursor : in out Prime_Cursor; Value : out BI.Big_Integer)
+     with Post => Value >= 2;
+   --  Util.pm: prime_iterator_object. Object that holds a current prime.
+   type Prime_Object is tagged private;
+   --  PrimeIterator.pm: new. Start at the first prime of Start or more.
+   function Prime_Iterator_Object
+     (Start : BI.Big_Integer := 2) return Prime_Object
+     with Pre => Start >= 0;
+   --  PrimeIterator.pm: value. The current prime.
+   function Value (Cursor : Prime_Object) return BI.Big_Integer
+     with Post => Value'Result >= 2;
+   --  PrimeIterator.pm: next. Advance to the next prime.
+   procedure Next (Cursor : in out Prime_Object);
+   --  PrimeIterator.pm: prev. Move to the previous prime; stays at two.
+   procedure Prev (Cursor : in out Prime_Object);
+   --  PrimeIterator.pm: peek. The successor, without moving.
+   function Peek (Cursor : Prime_Object) return BI.Big_Integer
+     with Post => Peek'Result >= 3;
+   --  PrimeIterator.pm: rewind. Reset to the first prime of Start or more.
+   procedure Rewind (Cursor : in out Prime_Object; Start : BI.Big_Integer := 2)
+     with Pre => Start >= 0;
+   --  PrimeIterator.pm: iterate. Return the current prime, then advance.
+   procedure Iterate
+     (Cursor : in out Prime_Object; Result : out BI.Big_Integer)
+     with Post => Result >= 2;
 private
    type Loop_Context is limited record
       Active : Boolean := False;
       Stop : Boolean := False;
+   end record;
+   --  Pending is the prime that the next result returns.
+   type Prime_Cursor is record
+      Pending : BI.Big_Integer := BI.To_Big_Integer (2);
+   end record;
+   type Prime_Object is tagged record
+      Current : BI.Big_Integer := BI.To_Big_Integer (2);
    end record;
 end Math_Prime_Util.Big.Iter;
