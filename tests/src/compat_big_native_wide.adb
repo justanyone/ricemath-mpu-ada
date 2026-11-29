@@ -721,56 +721,7 @@ package body Compat_Big_Native_Wide is
       F : constant String := To_String (C.Func);
       A : constant BI.Big_Integer := Big_Arg (C, 1);
    begin
-      if F = "factor" then
-         return Image (Fa.Factor (A));
-      elsif F = "trial_factor" then
-         return Image (Fa.Trial_Factor (A, Arg_Or (C, 2, 0)));
-      elsif F = "pminus1_factor" then
-         return Image (Fa.Pminus1_Factor
-           (A, Arg_Or (C, 2, 1_000_000), Arg_Or (C, 3, 0)));
-      elsif F = "prime_omega" then
-         return Img (Fa.Prime_Omega (A));
-      elsif F = "prime_bigomega" then
-         return Img (Fa.Prime_Bigomega (A));
-      elsif F = "prime_signature_scalar" then
-         return Image (Fn.Prime_Signature_Value (A));
-      elsif F = "powerfree_part" then
-         return Image (Fn.Powerfree_Part (A, Arg_Or (C, 2, 2)));
-      elsif F = "squarefree_kernel" then
-         return Image (Fn.Squarefree_Kernel (A));
-      elsif F = "is_square_free" then
-         return Flag (Fa.Is_Square_Free (A));
-      elsif F = "is_almost_prime" then
-         return Flag (Pd.Is_Almost_Prime (A, Big_Arg (C, 2)));
-      elsif F = "is_carmichael" then
-         return Flag (Md.Is_Carmichael (A));
-      elsif F = "is_quasi_carmichael" then
-         return Img (Md.Is_Quasi_Carmichael (A));
-      elsif F = "is_safe_prime" then
-         return Flag (Pr.Is_Safe_Prime (A));
-      elsif F = "next_perfect_power" then
-         return Image (Fm.Next_Perfect_Power (A));
-      elsif F = "prev_perfect_power" then
-         return Image (Fm.Prev_Perfect_Power (A));
-      elsif F = "is_powerful" then
-         return Flag (Pd.Is_Powerful (A, Arg_Or (C, 2, 2)));
-      elsif F = "powerful_count" then
-         return Image (Fc.Powerful_Count (A, Arg_Or (C, 2, 2)));
-      elsif F = "powersum" then
-         return Image (Sq.Powersum (A, Big_Arg (C, 2)));
-      elsif F = "inverse_li" then
-         return Image (Fb.Inverse_Li (A));
-      elsif F = "is_semiprime" then
-         return Flag (Pd.Is_Semiprime (A));
-      elsif F = "is_cyclic" then
-         return Flag (Pd.Is_Cyclic (A));
-      elsif F = "is_perfect_number" then
-         return Flag (Pd.Is_Perfect_Number (A));
-      elsif F = "is_practical" then
-         return Flag (Pd.Is_Practical (A));
-      elsif F = "is_perfect_power" then
-         return Flag (Pd.Is_Perfect_Power (A));
-      elsif F = "minimal_goldbach_pair" then
+      if F = "minimal_goldbach_pair" then
          declare
             R : constant Optional_Big := Fm.Minimal_Goldbach_Pair (A);
          begin
@@ -805,7 +756,39 @@ package body Compat_Big_Native_Wide is
             return To_String (Text);
          end;
       end if;
-      return Iter_Image (C);
+      return
+        (if F = "factor" then Image (Fa.Factor (A))
+         elsif F = "trial_factor" then
+           Image (Fa.Trial_Factor (A, Arg_Or (C, 2, 0)))
+         elsif F = "pminus1_factor" then
+           Image (Fa.Pminus1_Factor (A, Arg_Or (C, 2, 1_000_000), Arg_Or (C, 3, 0)))
+         elsif F = "prime_omega" then Img (Fa.Prime_Omega (A))
+         elsif F = "prime_bigomega" then Img (Fa.Prime_Bigomega (A))
+         elsif F = "prime_signature_scalar" then
+           Image (Fn.Prime_Signature_Value (A))
+         elsif F = "powerfree_part" then
+           Image (Fn.Powerfree_Part (A, Arg_Or (C, 2, 2)))
+         elsif F = "squarefree_kernel" then Image (Fn.Squarefree_Kernel (A))
+         elsif F = "is_square_free" then Flag (Fa.Is_Square_Free (A))
+         elsif F = "is_almost_prime" then
+           Flag (Pd.Is_Almost_Prime (A, Big_Arg (C, 2)))
+         elsif F = "is_carmichael" then Flag (Md.Is_Carmichael (A))
+         elsif F = "is_quasi_carmichael" then Img (Md.Is_Quasi_Carmichael (A))
+         elsif F = "is_safe_prime" then Flag (Pr.Is_Safe_Prime (A))
+         elsif F = "next_perfect_power" then Image (Fm.Next_Perfect_Power (A))
+         elsif F = "prev_perfect_power" then Image (Fm.Prev_Perfect_Power (A))
+         elsif F = "is_powerful" then
+           Flag (Pd.Is_Powerful (A, Arg_Or (C, 2, 2)))
+         elsif F = "powerful_count" then
+           Image (Fc.Powerful_Count (A, Arg_Or (C, 2, 2)))
+         elsif F = "powersum" then Image (Sq.Powersum (A, Big_Arg (C, 2)))
+         elsif F = "inverse_li" then Image (Fb.Inverse_Li (A))
+         elsif F = "is_semiprime" then Flag (Pd.Is_Semiprime (A))
+         elsif F = "is_cyclic" then Flag (Pd.Is_Cyclic (A))
+         elsif F = "is_perfect_number" then Flag (Pd.Is_Perfect_Number (A))
+         elsif F = "is_practical" then Flag (Pd.Is_Practical (A))
+         elsif F = "is_perfect_power" then Flag (Pd.Is_Perfect_Power (A))
+         else Iter_Image (C));
    exception
       when Constraint_Error | Ada.Assertions.Assertion_Error =>
          return "ERROR";
