@@ -4,6 +4,7 @@ with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Factor;
 with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Sieve;
 with Math_Prime_Util.Vec;
 package body Math_Prime_Util.Big.Families is
    package Ar renames Math_Prime_Util.Big.Arith;
@@ -12,6 +13,7 @@ package body Math_Prime_Util.Big.Families is
    package Pr renames Math_Prime_Util.Big.Primality;
    subtype Big is BI.Big_Integer;
    use type Pr.Prime_Result;
+   use type U64;
 
    package Sorting is new Math_Prime_Util.Vec.Int_Vectors.Generic_Sorting;
 
@@ -91,6 +93,53 @@ package body Math_Prime_Util.Big.Families is
       end loop;
    end Mark_Multiples;
 
+   --  Primes per chunk of the native sieve that Sieve_Range crosses out.
+   Prime_Chunk : constant := 2 ** 20;
+   --  Cross out each index I with Seg_Lo + I divisible by the prime P,
+   --  except where that number is P itself. P is any 64-bit prime.
+   procedure Mark_Prime (Marks : in out Mark_Array; Seg_Lo : Big; P : U64);
+   procedure Mark_Prime (Marks : in out Mark_Array; Seg_Lo : Big; P : U64) is
+      Prime : constant Big := To_Big (P);
+      R : constant U64 := To_U64 (Seg_Lo mod Prime);
+      Last : constant U64 := U64 (Marks'Last);
+      Skip : constant Integer :=
+        (if Seg_Lo <= Prime and then Prime - Seg_Lo <= To_Big (Last)
+         then Integer (To_U64 (Prime - Seg_Lo)) else -1);
+      I : U64 := (if R = 0 then 0 else P - R);
+   begin
+      while I <= Last loop
+         if Integer (I) /= Skip then
+            Marks (Integer (I)) := True;
+         end if;
+         exit when P > Last - I;
+         I := I + P;
+      end loop;
+   end Mark_Prime;
+   --  Cross out the multiples of every prime up to Bound (at least two),
+   --  taking the primes from the native sieve one chunk at a time.
+   procedure Mark_Primes_Up_To
+     (Marks : in out Mark_Array; Seg_Lo : Big; Bound : U64);
+   procedure Mark_Primes_Up_To
+     (Marks : in out Mark_Array; Seg_Lo : Big; Bound : U64)
+   is
+      Low : U64 := 2;
+      High : U64;
+   begin
+      loop
+         High := (if Bound - Low >= Prime_Chunk - 1
+                  then Low + (Prime_Chunk - 1) else Bound);
+         declare
+            Found : constant Math_Prime_Util.Sieve.Prime_Vectors.Vector :=
+              Math_Prime_Util.Sieve.Primes (Low, High);
+         begin
+            for I in Found.First_Index .. Found.Last_Index loop
+               Mark_Prime (Marks, Seg_Lo, Found.Element (I));
+            end loop;
+         end;
+         exit when High = Bound;
+         Low := High + 1;
+      end loop;
+   end Mark_Primes_Up_To;
    --  Length of the segment that starts at Seg_Lo and stops at Last.
    function Segment_Length (Seg_Lo, Last : Big) return Positive
      with Pre => Seg_Lo <= Last;
@@ -356,10 +405,8 @@ package body Math_Prime_Util.Big.Families is
       end if;
       declare
          Last : constant Big := Start + Left - 1;
-         Bound : constant Natural :=
-           To_Nat (Max (5, Min (Depth, Ar.Sqrtint (Last))));
-         Small : constant Prime_List :=
-           Small_Primes (if Depth >= 5 then Bound else 5);
+         Bound : constant U64 :=
+           To_U64 (Max (5, Min (Depth, Ar.Sqrtint (Last))));
          Seg_Lo : Big := Start;
       begin
          while Seg_Lo <= Last loop
@@ -368,9 +415,7 @@ package body Math_Prime_Util.Big.Families is
                Marks : Mark_Array (0 .. Len - 1) := (others => False);
             begin
                if Depth >= 5 then
-                  for P of Small loop
-                     Mark_Multiples (Marks, Seg_Lo, 0, P);
-                  end loop;
+                  Mark_Primes_Up_To (Marks, Seg_Lo, Bound);
                elsif Depth >= 2 then
                   Mark_Multiples (Marks, Seg_Lo, 0, 2);
                   if Depth >= 3 then
