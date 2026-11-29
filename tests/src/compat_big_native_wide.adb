@@ -23,6 +23,8 @@ with Math_Prime_Util.Big.Family_Counts;
 with Math_Prime_Util.Big.Family_Bounds;
 with Math_Prime_Util.Big.Sequences;
 with Math_Prime_Util.Big.Iter;
+with Math_Prime_Util.Big.Random;
+with Math_Prime_Util.Random;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
 package body Compat_Big_Native_Wide is
@@ -819,6 +821,121 @@ package body Compat_Big_Native_Wide is
       Report ("compat_big_native_wide_2", Replayed, Skipped, 117);
    end Replay_Second;
 
+   --  random.tsv seeds are hex bytes, including the long seed blocks.
+   procedure Replay_Third (T : in out Test_Case'Class) is
+      package R renames Math_Prime_Util.Random;
+      package Br renames Math_Prime_Util.Big.Random;
+      Replayed, Typed_Arguments : Natural := 0;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      function Decode (S : String) return R.Byte_Array is
+        ([for I in 1 .. S'Length / 2 => R.Byte'Value
+          ("16#" & S (S'First + 2 * (I - 1) .. S'First + 2 * I - 1) & "#")]);
+      function Optional_Image (V : Optional_Big) return String is
+        (if V.Defined then Image (V.Value) else "undef");
+      function Compute_Random (C : Fixture_Support.Case_Record) return String
+      is
+         F : constant String := To_String (C.Func);
+         G : R.Generator;
+         Actual : Unbounded_String;
+         A : constant BI.Big_Integer := Big_Arg (C, 2);
+      begin
+         R.Csrand (G, Decode (To_String (C.Args (1))));
+         if F = "urandomb" then
+            return Image (Br.Urandomb (G, BI.To_Integer (A)));
+         elsif F = "urandomm" then
+            return Image (Br.Urandomm (G, A));
+         elsif F = "urandomr" then
+            return Optional_Image (Br.Urandomr (G, A, Big_Arg (C, 3)));
+         elsif F = "random_prime" then
+            return Optional_Image
+              ((if Natural (C.Args.Length) = 2 then Br.Random_Prime (G, A)
+                else Br.Random_Prime (G, A, Big_Arg (C, 3))));
+         elsif F = "random_nbit_prime" then
+            return Image (Br.Random_Nbit_Prime (G, BI.To_Integer (A)));
+         elsif F = "random_ndigit_prime" then
+            return Image (Br.Random_Ndigit_Prime (G, BI.To_Integer (A)));
+         elsif F = "random_strong_prime" then
+            return Image (Br.Random_Strong_Prime (G, BI.To_Integer (A)));
+         elsif F = "random_unrestricted_semiprime" then
+            return Image
+              (Br.Random_Unrestricted_Semiprime (G, BI.To_Integer (A)));
+         elsif F = "random_factored_integer" then
+            declare
+               V : constant Br.Factored_Integer :=
+                 Br.Random_Factored_Integer (G, A);
+            begin
+               return Image (V.Value) & " " & Image (V.Factors);
+            end;
+         else
+            Assert (F in "random_semiprime" | "random_semiprime_seq",
+                    "selected random function " & F);
+            for I in 1 .. (if F = "random_semiprime_seq" then 10 else 1) loop
+               Append (Actual, (if I = 1 then "" else " ") &
+                       Image (Br.Random_Semiprime (G, BI.To_Integer (A))));
+            end loop;
+            return To_String (Actual);
+         end if;
+      exception
+         when Constraint_Error | Ada.Assertions.Assertion_Error =>
+            return "ERROR";
+      end Compute_Random;
+   begin
+      Assert (T.Name /= null, "named third wide replay");
+      for C of Fixture_Support.Load ("random") loop
+         declare
+            F : constant String := To_String (C.Func);
+            A, B : Math_Prime_Util.U64 := 0;
+            Fits : Boolean := True;
+            Selected, Typed : Boolean := False;
+            function Arg (I : Positive) return String is
+              (To_String (C.Args (I)));
+         begin
+            if F = "urandomb" then
+               Selected := Natural'Value (Arg (2)) > 64;
+            elsif F in "urandomm" | "urandomr" then
+               Selected := not Fixture_Support.Parse_U64 (Arg (2), A);
+               if F = "urandomr" then
+                  Selected := not Fixture_Support.Parse_U64 (Arg (3), B)
+                    or else Selected;
+               end if;
+            elsif F = "random_prime" then
+               Fits := Fixture_Support.Parse_U64 (Arg (2), A);
+               Typed := not Fits and then Arg (2) in "undef" | "-3" | "a";
+               if Natural (C.Args.Length) = 3 then
+                  Fits := Fixture_Support.Parse_U64 (Arg (3), B)
+                    and then Fits;
+               end if;
+               Selected := not Fits;
+            elsif F = "random_ndigit_prime" then
+               Selected := Natural'Value (Arg (2)) > 19;
+            elsif F in "random_nbit_prime" | "random_semiprime" |
+              "random_semiprime_seq" | "random_unrestricted_semiprime"
+            then
+               Selected := Natural'Value (Arg (2)) > 64;
+            elsif F = "random_strong_prime" then
+               Selected := not C.Error;
+            elsif F = "random_factored_integer" then
+               Selected := not Fixture_Support.Parse_U64 (Arg (2), A);
+            end if;
+            if Selected then
+               if Typed then
+                  --  Typed_Arguments: absent, negative-text or nonnumeric
+                  --  first bound has no nonnegative Big argument form.
+                  Typed_Arguments := Typed_Arguments + 1;
+               else
+                  Check_Row ("random.tsv", C, Compute_Random (C));
+                  Replayed := Replayed + 1;
+               end if;
+            end if;
+         end;
+      end loop;
+      Assert (Replayed = 464 and then Typed_Arguments = 42,
+              "third wide random row counts");
+      Report ("compat_big_native_wide_3", Replayed, Typed_Arguments, 506);
+      Ada.Text_IO.Put_Line ("wide random elapsed" & Elapsed (Start)'Image);
+      Assert (Elapsed (Start) < Time_Limit, "wide random hang guard");
+   end Replay_Third;
+
    procedure Signature_Values (T : in out Test_Case'Class) is
       use type Math_Prime_Util.U64;
       Boundaries : constant array (Positive range <>) of Math_Prime_Util.U64 :=
@@ -851,6 +968,8 @@ package body Compat_Big_Native_Wide is
 
    overriding procedure Register_Tests (T : in out Wide_Case) is
    begin
+      Registration.Register_Routine
+        (T, Replay_Third'Access, "464 wide random rows");
       Registration.Register_Routine
         (T, Replay_Second'Access, "117 factor families iterator wide rows");
       Registration.Register_Routine
