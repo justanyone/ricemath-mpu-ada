@@ -5,3 +5,5 @@ Run focused checks and the declared gate; use its replay verdicts for README tot
 - 2026-11-29T12:54:55Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-827abd4e429f4d8781580cabf34accb2.md.
 Added the third replay and native skip cross-references; the first build attempt exposed an unwritable Alire runtime directory, so builds will use TMPDIR under obj.
 Alire builds now run with XDG_RUNTIME_DIR under obj; enumerated the oracle's exact 416 exports and found 322 same-name Big entry points before alias resolution.
+Checked build passes. Wrote the 416-export inventory with explicit native-only gaps and shared Big-capable Vec APIs; running the third replay before the full gate.
+Focused replay fails at random.tsv:73 (urandomb 65): got 12167250717629140245, expected 32489370119990489433. Preserving the assertion and investigating seed semantics without editing protected Big.Random.
