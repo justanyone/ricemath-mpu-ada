@@ -87,14 +87,30 @@ package body Math_Prime_Util.Config is
      (for all C of S => C in '0' .. '9');
 
    --  Perl verbose values: digits, or a word starting with t, y, f, n.
-   function Parse_Verbose (Value : String) return Natural is
-     (if Is_Digits (Value) then
-        (if Value'Length > Natural'Width - 1
-         then Natural'Last
-         else Natural'Min (Natural'Last, Natural'Value (Value)))
-      elsif Value (Value'First) in 't' | 'T' | 'y' | 'Y' then 1
-      else 0)
+   function Parse_Verbose (Value : String) return Natural
      with Pre => Is_Valid_Value (Key => "verbose", Value => Value);
+   function Parse_Verbose (Value : String) return Natural is
+      Result : Natural := 0;
+   begin
+      if Is_Digits (Value) then
+         for C of Value loop
+            declare
+               Digit : constant Natural := Character'Pos (C) -
+                 Character'Pos ('0');
+            begin
+               if Result > (Natural'Last - Digit) / 10 then
+                  return Natural'Last;
+               end if;
+               Result := Result * 10 + Digit;
+            end;
+         end loop;
+         return Result;
+      elsif Value (Value'First) in 't' | 'T' | 'y' | 'Y' then
+         return 1;
+      else
+         return 0;
+      end if;
+   end Parse_Verbose;
 
    --  Perl truth: "" and "0" are false.
    function Truthy (Value : String) return Boolean is
