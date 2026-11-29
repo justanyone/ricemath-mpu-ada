@@ -98,8 +98,115 @@ package body Compat_Vec_Scaling is
    procedure Check_Delta is new Check (Delta);
    procedure Check_Subset is new Check (Subset);
    procedure Check_Sumfree is new Check (Sumfree);
+   procedure Check_Small (T : in out Test_Case'Class) is
+      function Count (Items : Int_Vector; Value : BI.Big_Integer)
+        return Natural
+      is
+         Total : Natural := 0;
+      begin
+         for V of Items loop
+            if V = Value then
+               Total := Total + 1;
+            end if;
+         end loop;
+         return Total;
+      end Count;
+      A, B, Unique, Singles, Union_Set, Intersection, Difference, Symmetric :
+        Int_Vector;
+      Huge : constant BI.Big_Integer := BI.From_String ("18446744073709551617");
+      Sub, Disjoint, Sumfree : Boolean;
+      Inter_Count : Natural;
+   begin
+      Assert (T = T, "valid test case");
+      for Trial in 0 .. 63 loop
+         A.Clear;
+         B.Clear;
+         Unique.Clear;
+         Singles.Clear;
+         Union_Set.Clear;
+         Intersection.Clear;
+         Difference.Clear;
+         Symmetric.Clear;
+         for I in 1 .. Trial mod 8 loop
+            A.Append (BI.To_Big_Integer ((Trial + I * 3) mod 7 - 3) * Huge);
+         end loop;
+         for I in 1 .. (Trial / 8) mod 8 loop
+            B.Append (BI.To_Big_Integer ((Trial + I * 5) mod 7 - 3) * Huge);
+         end loop;
+         for V of A loop
+            if Count (Unique, V) = 0 then
+               Unique.Append (V);
+            end if;
+            if Count (A, V) = 1 then
+               Singles.Append (V);
+            end if;
+         end loop;
+         Assert (Vecequal (Vecuniq (A), Unique), "stable uniq oracle");
+         Assert (Vecequal (Vecsingleton (A), Singles), "singleton oracle");
+         for V of B loop
+            if Count (Unique, V) = 0 then
+               Unique.Append (V);
+            end if;
+         end loop;
+         for V of Unique loop
+            Union_Set.Append (V);
+            if Count (A, V) > 0 and Count (B, V) > 0 then
+               Intersection.Append (V);
+            end if;
+            if Count (A, V) > 0 and Count (B, V) = 0 then
+               Difference.Append (V);
+            end if;
+            if (Count (A, V) > 0) xor (Count (B, V) > 0) then
+               Symmetric.Append (V);
+            end if;
+         end loop;
+         Union_Set := Vecsort (Union_Set);
+         Intersection := Vecsort (Intersection);
+         Difference := Vecsort (Difference);
+         Symmetric := Vecsort (Symmetric);
+         Assert (Vecequal (Setunion (A, B), Union_Set), "union oracle");
+         Assert (Vecequal (Setintersect (A, B), Intersection), "intersect oracle");
+         Assert (Vecequal (Setminus (A, B), Difference), "minus oracle");
+         Assert (Vecequal (Setdelta (A, B), Symmetric), "delta oracle");
+         Assert (Vecequal (Setremove (A, B), Difference), "remove oracle");
+         Assert (Vecequal (Setinvert (A, B), Symmetric), "invert oracle");
+         Sub := A.Length >= B.Length;
+         Disjoint := True;
+         Inter_Count := 0;
+         for V of B loop
+            Sub := Sub and Count (A, V) > 0;
+            Disjoint := Disjoint and Count (A, V) = 0;
+            if Count (A, V) > 0 then
+               Inter_Count := Inter_Count + 1;
+            end if;
+         end loop;
+         Assert (Set_Is_Subset (A, B) = Sub, "subset oracle");
+         Assert (Setcontains (A, B) = Sub, "contains oracle");
+         Assert (Set_Is_Superset (B, A) = Sub, "superset oracle");
+         Assert (Set_Is_Proper_Subset (A, B) =
+                   (Sub and A.Length > B.Length), "proper subset oracle");
+         Assert (Set_Is_Proper_Superset (B, A) =
+                   (Sub and A.Length > B.Length), "proper superset oracle");
+         Assert (Set_Is_Disjoint (A, B) = Disjoint, "disjoint oracle");
+         Assert (Setcontainsany (A, B) = not Disjoint, "containsany oracle");
+         Assert (Set_Is_Proper_Intersection (A, B) =
+                   (Inter_Count > 0 and then
+                    Ada.Containers.Count_Type (Inter_Count) <
+                      Ada.Containers.Count_Type'Min (A.Length, B.Length)),
+                 "proper intersection oracle");
+         Sumfree := True;
+         for X of A loop
+            for Y of A loop
+               Sumfree := Sumfree and Count (A, X + Y) = 0;
+            end loop;
+         end loop;
+         Assert (Is_Sumfree_Set (A) = Sumfree, "sumfree oracle");
+      end loop;
+   end Check_Small;
+
    overriding procedure Register_Tests (T : in out Scaling_Case) is
    begin
+      Registration.Register_Routine (T, Check_Small'Access, "small oracle");
       Registration.Register_Routine (T, Check_Uniq'Access, "uniq");
       Registration.Register_Routine (T, Check_Singleton'Access, "singleton");
       Registration.Register_Routine (T, Check_Intersect'Access, "intersect");
