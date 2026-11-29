@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Real_Time;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -10,6 +9,7 @@ with Fixture_Support;
 with Math_Prime_Util.Arith;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Rational;
+with Test_Timing;
 
 package body Compat_Range_Helpers is
    use AUnit.Assertions;
@@ -47,8 +47,7 @@ package body Compat_Range_Helpers is
 
    procedure All_Helpers (T : in out Test_Case'Class) is
       use Math_Prime_Util.Arith;
-      use type Ada.Real_Time.Time;
-      Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Rows : constant Case_Vectors.Vector :=
         For_Function (Load ("rational"), "farey_len");
       Count : Natural := 0;
@@ -113,14 +112,14 @@ package body Compat_Range_Helpers is
          Big_N : constant U64 := 1_000_000;
          Big_Len : constant U64 := Farey_Len (Big_N).Value;
          Mid_Index : constant U64 := 150_000_000_000;
-         T0 : Ada.Real_Time.Time;
+         T0 : Test_Timing.Stopwatch;
          Mid : Fraction;
          Last : Fraction;
          Seconds : Duration;
       begin
-         T0 := Ada.Real_Time.Clock;
+         T0 := Test_Timing.Start_Watch;
          Mid := Farey_Nth (Big_N, Mid_Index);
-         Seconds := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - T0);
+         Seconds := Test_Timing.Wall_Seconds (T0);
          Ada.Text_IO.Put_Line
            ("farey_nth 150000000000 seconds=" & Duration'Image (Seconds));
          Assert (Mid.Defined and then Mid.Den in 1 .. Big_N and then
@@ -130,14 +129,22 @@ package body Compat_Range_Helpers is
                  "large index member is reduced");
          Assert (Farey_Rank (Natural (Big_N), U64 (Mid.Num), Mid.Den) =
                    Mid_Index, "large index member has the asked rank");
-         Assert (Seconds < 60.0, "large index time");
-         T0 := Ada.Real_Time.Clock;
+         Ada.Text_IO.Put_Line
+           ("processor seconds="
+            & Duration'Image (Test_Timing.Processor_Seconds (T0)));
+         Assert (Test_Timing.Processor_Seconds (T0)
+                 < Test_Timing.Limit_Seconds, "large index time");
+         T0 := Test_Timing.Start_Watch;
          Last := Farey_Nth (Big_N, Big_Len - 1);
-         Seconds := Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - T0);
+         Seconds := Test_Timing.Wall_Seconds (T0);
          Ada.Text_IO.Put_Line
            ("farey_nth last seconds=" & Duration'Image (Seconds));
          Assert (Last = (1, 1, True), "last member of the maximum order");
-         Assert (Seconds < 60.0, "last index time");
+         Ada.Text_IO.Put_Line
+           ("processor seconds="
+            & Duration'Image (Test_Timing.Processor_Seconds (T0)));
+         Assert (Test_Timing.Processor_Seconds (T0)
+                 < Test_Timing.Limit_Seconds, "last index time");
       end;
       for N in U64 range 0 .. 5000 loop
          Check_Roots (N);
@@ -178,7 +185,11 @@ package body Compat_Range_Helpers is
                  R.Defined'Image & F.Defined'Image &
                  Phi.Length'Image & Mu.Length'Image);
       end loop;
-      Assert (Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - Start) < 60.0,
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "helper unit must run in under 60 seconds");
    end All_Helpers;
 

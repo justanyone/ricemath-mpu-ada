@@ -1,5 +1,5 @@
 with Ada.Assertions;
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -40,17 +40,12 @@ package body Compat_Big_Family_Bounds is
    --  the Ramanujan primes, the semiprimes and the twin primes.
    Bounds_Rows : constant := 172;
    Expected_Rows : constant := Almost_Rows + Power_Rows + Bounds_Rows;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    Fixture_Path : constant String := "tests/fixtures/bigint_family_bounds.tsv";
    type Bounds_Case is new Test_Case with null record;
    overriding function Name (T : Bounds_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Bounds_Case);
    function Optional_Image (R : Optional_Big) return String is
      (if R.Defined then Image (R.Value) else "undef");
-   function Seconds_Since (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
    function Trim (N : Natural) return String is
      (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
    function V (Text : String) return BI.Big_Integer renames Value;
@@ -344,14 +339,15 @@ package body Compat_Big_Family_Bounds is
       Bounds_Considered : Natural := 0;
       Replayed : Natural := 0;
       Skipped : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named family bounds replay");
       for I in 1 .. Natural (Rows.Length) loop
          declare
             C : constant Fixture_Support.Case_Record := Rows.Element (I);
-            Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+            Row_Start : constant Test_Timing.Stopwatch :=
+              Test_Timing.Start_Watch;
          begin
             if Bounds_Selected (To_String (C.Func)) then
                Considered := Considered + 1;
@@ -371,11 +367,11 @@ package body Compat_Big_Family_Bounds is
                     ("bigint_family_bounds.tsv", C, Compute_Bounds (C));
                   Replayed := Replayed + 1;
                end if;
-               if Seconds_Since (Row_Start) > 2.0 then
+               if Test_Timing.Wall_Seconds (Row_Start) > 2.0 then
                   Ada.Text_IO.Put_Line
                     ("timing row " & Fixture_Path & ":"
                      & Trim (C.Line_Number) & " seconds="
-                     & Duration'Image (Seconds_Since (Row_Start)));
+                     & Duration'Image (Test_Timing.Wall_Seconds (Row_Start)));
                end if;
             elsif Selected (To_String (C.Func))
               or else Power_Selected (To_String (C.Func))
@@ -401,16 +397,16 @@ package body Compat_Big_Family_Bounds is
                   Check_Row ("bigint_family_bounds.tsv", C, Compute (C));
                   Replayed := Replayed + 1;
                end if;
-               if Seconds_Since (Row_Start) > 2.0 then
+               if Test_Timing.Wall_Seconds (Row_Start) > 2.0 then
                   Ada.Text_IO.Put_Line
                     ("timing row " & Fixture_Path & ":"
                      & Trim (C.Line_Number) & " seconds="
-                     & Duration'Image (Seconds_Since (Row_Start)));
+                     & Duration'Image (Test_Timing.Wall_Seconds (Row_Start)));
                end if;
             end if;
          end;
       end loop;
-      Seconds := Seconds_Since (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Considered = Expected_Rows,
@@ -419,7 +415,12 @@ package body Compat_Big_Family_Bounds is
               "all power rows of bigint_family_bounds.tsv selected");
       Assert (Bounds_Considered = Bounds_Rows,
               "all rows of the seventeen functions selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_family_bounds", Replayed, Skipped, Expected_Rows);
    end Replay;
    function Raises_Contract (Call : not null access function return Boolean)
@@ -606,7 +607,7 @@ package body Compat_Big_Family_Bounds is
    --  reductions by powers of two.
    procedure Cross_Checks (T : in out Test_Case'Class);
    procedure Cross_Checks (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Two : constant BI.Big_Integer := Small (2);
       Ks : constant array (1 .. 7) of Natural := [3, 4, 5, 6, 8, 13, 20];
       Ns : constant array (1 .. 4) of BI.Big_Integer :=
@@ -750,8 +751,11 @@ package body Compat_Big_Family_Bounds is
       Bounds_Cross_Checks;
       Ada.Text_IO.Put_Line
         ("timing cross checks seconds="
-         & Duration'Image (Seconds_Since (Start)));
-      Assert (Seconds_Since (Start) < Time_Limit,
+         & Duration'Image (Test_Timing.Wall_Seconds (Start))
+         & " processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "the cross checks stay under one minute");
    end Cross_Checks;
    --  Edges of the twelve power functions: index zero, the small tables,
@@ -825,7 +829,7 @@ package body Compat_Big_Family_Bounds is
    end Power_Edges;
    procedure Edges (T : in out Test_Case'Class);
    procedure Edges (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Two_64 : constant BI.Big_Integer := V ("18446744073709551616");
       Two_70 : constant BI.Big_Integer := V ("1180591620717411303424");
       function Negative_K return Boolean is
@@ -900,8 +904,12 @@ package body Compat_Big_Family_Bounds is
       Power_Edges;
       Bounds_Edges;
       Ada.Text_IO.Put_Line
-        ("timing edges seconds=" & Duration'Image (Seconds_Since (Start)));
-      Assert (Seconds_Since (Start) < Time_Limit,
+        ("timing edges seconds="
+         & Duration'Image (Test_Timing.Wall_Seconds (Start))
+         & " processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "the edge checks stay under one minute");
    end Edges;
    overriding function Name (T : Bounds_Case) return AUnit.Message_String

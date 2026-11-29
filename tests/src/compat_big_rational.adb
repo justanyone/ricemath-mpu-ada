@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
@@ -9,6 +8,7 @@ with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Rational;
 with Math_Prime_Util.Vec;
+with Test_Timing;
 package body Compat_Big_Rational is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -23,9 +23,6 @@ package body Compat_Big_Rational is
    Expected_Rows : constant := 44;
    --  Data rows of bigint_oneint.tsv for farey_rank, all replayed.
    Farey_Rows : constant := 72;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Rational_Case is new Test_Case with null record;
    overriding function Name (T : Rational_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Rational_Case);
@@ -100,9 +97,6 @@ package body Compat_Big_Rational is
    function Gcd (A, B : Natural) return Natural is
      (if B = 0 then A else Gcd (B, A mod B));
 
-   function Elapsed (Start : Ada.Calendar.Time) return Duration is
-     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
-
    --  No fixture row is skipped: every one of the 44 rows is replayed and
    --  compared with its oracle, and the whole replay is timed.
    procedure Replay (T : in out Test_Case'Class) is
@@ -110,7 +104,7 @@ package body Compat_Big_Rational is
         Fixture_Support.Load ("bigint_rational");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named rational replay");
@@ -118,12 +112,17 @@ package body Compat_Big_Rational is
          Check_Row ("bigint_rational.tsv", C, Compute (C));
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Elapsed (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay rational seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_rational.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_rational", Replayed, Skipped, Expected_Rows);
    end Replay;
 
@@ -135,7 +134,7 @@ package body Compat_Big_Rational is
         Fixture_Support.For_Function
           (Fixture_Support.Load ("bigint_oneint"), "farey_rank");
       Matched : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named farey rank replay");
@@ -143,13 +142,18 @@ package body Compat_Big_Rational is
          Check_Row ("bigint_oneint.tsv", C, Compute (C));
          Matched := Matched + 1;
       end loop;
-      Seconds := Elapsed (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay farey_rank seconds=" & Duration'Image (Seconds));
       Ada.Text_IO.Put_Line
         ("farey_rank oneint rows=" & Natural'Image (Matched));
       Assert (Matched = Farey_Rows, "all 72 farey_rank rows are replayed");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
    end Farey;
 
    --  Values outside the fixtures: signs, small cases, errors, and the

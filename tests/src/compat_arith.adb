@@ -1,5 +1,5 @@
 with Ada.Assertions;
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Text_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -45,15 +45,21 @@ package body Compat_Arith is
 
    --  Large rows (moebius.c mertens and the inverse_sigma0.c signature
    --  paths) print their measured time. The design budget is a few
-   --  seconds per call; the assertion keeps the 60-second floor of the
-   --  test rule (AGENTS.md test practice 8).
-   procedure Report_Time (Label : String; Elapsed : Duration) is
+   --  seconds per call; the assertion is a limit on the processor time
+   --  of the test process (AGENTS.md test practice 8).
+   procedure Report_Time (Label : String; Watch : Test_Timing.Stopwatch) is
+      Processor : constant Duration := Test_Timing.Processor_Seconds (Watch);
    begin
       Ada.Text_IO.Put_Line
         ("timing compat_arith " & Label & " seconds=" &
-         Ada.Strings.Fixed.Trim (Duration'Image (Elapsed), Ada.Strings.Both));
-      Assert (Elapsed < 60.0,
-              "time budget " & Label & Duration'Image (Elapsed));
+         Ada.Strings.Fixed.Trim
+           (Duration'Image (Test_Timing.Wall_Seconds (Watch)),
+            Ada.Strings.Both)
+         & " processor seconds="
+         & Ada.Strings.Fixed.Trim
+             (Duration'Image (Processor), Ada.Strings.Both));
+      Assert (Processor < Test_Timing.Limit_Seconds,
+              "time budget " & Label & Duration'Image (Processor));
    end Report_Time;
 
    procedure Replay_Inverse (Func : String) is
@@ -63,10 +69,9 @@ package body Compat_Arith is
       Assert (not Rows.Is_Empty, "missing " & Func);
       for C of Rows loop
          declare
-            use type Ada.Calendar.Time;
             K, Low, High : U64 := 0;
             Actual : Unbounded_String;
-            Started : Ada.Calendar.Time;
+            Started : Test_Timing.Stopwatch;
          begin
             Assert (Parse_U64 (To_String (C.Args (1)), K), "parse k");
             if Natural (C.Args.Length) = 2 then
@@ -78,7 +83,7 @@ package body Compat_Arith is
                Assert
                  (Parse_U64 (To_String (C.Args (3)), High), "parse high");
             end if;
-            Started := Ada.Calendar.Clock;
+            Started := Test_Timing.Start_Watch;
             if Func = "inverse_sigma0_count" then
                Actual := To_Unbounded_String
                  (Image
@@ -107,8 +112,7 @@ package body Compat_Arith is
                end;
             end if;
             if High >= 100_000_000 then
-               Report_Time (Func & " " & Args_Image (C),
-                            Ada.Calendar.Clock - Started);
+               Report_Time (Func & " " & Args_Image (C), Started);
             end if;
             Assert
               (Actual = C.Result, Func & " line" & C.Line_Number'Image);
@@ -138,15 +142,13 @@ package body Compat_Arith is
       Actual : Unbounded_String;
       R : Optional_U64;
       Range_Count : Natural := 0;
-      Started : Ada.Calendar.Time;
-      Elapsed : Duration;
+      Started : Test_Timing.Stopwatch;
       Timed : Boolean;
    begin
       AUnit.Assertions.Assert (not Cases.Is_Empty, Func & " has fixtures");
       for C of Cases loop
          Actual := Null_Unbounded_String;
          Timed := False;
-         Elapsed := 0.0;
          begin
             A := I128'Value (To_String (C.Args (1)));
             B := (if Natural (C.Args.Length) = 2 then
@@ -164,14 +166,9 @@ package body Compat_Arith is
                if A < 0 or else B < 0 then
                   raise Constraint_Error;
                end if;
-               Started := Ada.Calendar.Clock;
+               Started := Test_Timing.Start_Watch;
                Value := (if Natural (C.Args.Length) = 2 then
                            Mertens (U64 (A), U64 (B)) else Mertens (U64 (A)));
-               declare
-                  use type Ada.Calendar.Time;
-               begin
-                  Elapsed := Ada.Calendar.Clock - Started;
-               end;
                Timed := B >= 1_000_000_000;
                Actual := To_Unbounded_String (Image (Value));
             elsif B < A then
@@ -220,7 +217,7 @@ package body Compat_Arith is
                Actual := To_Unbounded_String ("ERROR");
          end;
          if Timed then
-            Report_Time (Func & " " & Args_Image (C), Elapsed);
+            Report_Time (Func & " " & Args_Image (C), Started);
          end if;
          AUnit.Assertions.Assert
            (Actual = C.Result,

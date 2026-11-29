@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Exceptions;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -16,6 +15,7 @@ with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Factor.Classes;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Modular;
+with Test_Timing;
 package body Compat_Big_Modular is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -88,9 +88,6 @@ package body Compat_Big_Modular is
      + Expected_Root_Wide_Rows + Expected_Group_Modular_Rows
      + Expected_Group_Helper_Rows + Expected_Group_Wide_Rows
      + Expected_Binomial_Skips;
-   --  Measured on trillian the replay takes seconds; the bound only guards
-   --  against a hang and is no performance claim.
-   Time_Limit : constant := 60.0;
    type Modular_Case is new Test_Case with null record;
    overriding function Name (T : Modular_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Modular_Case);
@@ -530,7 +527,7 @@ package body Compat_Big_Modular is
             end if;
          end if;
       end Count_Group_Composite;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named modular replay");
@@ -608,7 +605,7 @@ package body Compat_Big_Modular is
             end if;
          end;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Nat_Image (Natural (Seconds)));
       Ada.Text_IO.Put_Line
@@ -682,7 +679,12 @@ package body Compat_Big_Modular is
       Assert (Composite_Sqrt = Expected_Composite_Sqrt_Rows
               and then Composite_Root = Expected_Composite_Root_Rows,
               "the composite 40 digit rows are all replayed");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_modular", Modular + Helpers + Arith_Wide
               + Owner_Wide + Root_Modular + Root_Helpers + Root_Wide
               + Group_Modular + Group_Helpers + Group_Wide,

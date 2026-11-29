@@ -17,6 +17,7 @@ with Math_Prime_Util.Big.Family_Nth;
 with Math_Prime_Util.Big.Predicates;
 with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Vec;
+with Test_Timing;
 package body Compat_Big_Family_Nth is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -36,12 +37,11 @@ package body Compat_Big_Family_Nth is
    --  stated algorithm reaches within its bound is skipped and named; the
    --  other rows are replayed and compared with their oracle.
    Expected_Rows : constant := 73;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
-   --  The same guard for the whole replay, whose rows past the native
-   --  range search on counts near 2**64 (each row's time is printed).
-   Replay_Limit : constant := 600.0;
+   --  Guard on the processor time of the whole replay, whose rows past the
+   --  native range search on counts near 2**64 (each slow row prints its
+   --  time). Measured: 143 processor seconds on wonko under 200 percent
+   --  CPU quota, above Test_Timing.Limit_Seconds, so it has its own bound.
+   Replay_Limit : constant Duration := 600.0;
    --  Marker that Compute puts before the reason of a skipped row.
    Skip_Marker : constant String := "SKIP:";
    type Nth_Case is new Test_Case with null record;
@@ -112,13 +112,14 @@ package body Compat_Big_Family_Nth is
         Fixture_Support.Load ("bigint_family_nth");
       Skipped : Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named family nth replay");
       for C of Rows loop
          declare
-            Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+            Row_Start : constant Test_Timing.Stopwatch :=
+              Test_Timing.Start_Watch;
             Actual : constant String := Compute (C);
          begin
             if Actual'Length >= Skip_Marker'Length
@@ -134,19 +135,23 @@ package body Compat_Big_Family_Nth is
                Check_Row ("bigint_family_nth.tsv", C, Actual);
                Replayed := Replayed + 1;
             end if;
-            if Seconds_Since (Row_Start) > 2.0 then
+            if Test_Timing.Wall_Seconds (Row_Start) > 2.0 then
                Ada.Text_IO.Put_Line
                  ("timing row line=" & Trim (C.Line_Number) & " seconds="
-                  & Duration'Image (Seconds_Since (Row_Start)));
+                  & Duration'Image (Test_Timing.Wall_Seconds (Row_Start)));
             end if;
          end;
       end loop;
-      Seconds := Seconds_Since (Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_family_nth.tsv are selected");
-      Assert (Seconds < Replay_Limit, "the replay stays under ten minutes");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start) < Replay_Limit,
+              "the replay stays under ten processor minutes");
       Report ("compat_big_family_nth", Replayed, Skipped, Expected_Rows);
    end Replay;
    function Raises_Contract (Call : not null access function return Boolean)
@@ -174,7 +179,7 @@ package body Compat_Big_Family_Nth is
    --  of Big.Families and the powerful lists of the same package.
    procedure Cross_Checks (T : in out Test_Case'Class);
    procedure Cross_Checks (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Two_70 : constant BI.Big_Integer := V ("1180591620717411303424");
    begin
       Assert (T.Name /= null, "named family nth cross checks");
@@ -252,8 +257,12 @@ package body Compat_Big_Family_Nth is
       end loop;
       Ada.Text_IO.Put_Line
         ("timing cross checks seconds="
-         & Duration'Image (Seconds_Since (Start)));
-      Assert (Seconds_Since (Start) < Time_Limit,
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "the cross checks stay under one minute");
    end Cross_Checks;
    --  Odd integers up to X with exactly K prime factors (with
@@ -327,7 +336,7 @@ package body Compat_Big_Family_Nth is
    end Past_Native;
    procedure Edges (T : in out Test_Case'Class);
    procedure Edges (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Two_64 : constant BI.Big_Integer := V ("18446744073709551616");
       function Negative_Index return Boolean is
         (Fn.Nth_Almost_Prime (V ("2"), V ("-1")).Defined);
@@ -397,8 +406,13 @@ package body Compat_Big_Family_Nth is
       Assert (Opt (2, 64, 'P') = "18446744073709551616",
               "second 64-powerful number");
       Ada.Text_IO.Put_Line
-        ("timing edges seconds=" & Duration'Image (Seconds_Since (Start)));
-      Assert (Seconds_Since (Start) < Time_Limit,
+        ("timing edges seconds="
+         & Duration'Image (Test_Timing.Wall_Seconds (Start)));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "the edge checks stay under one minute");
    end Edges;
    overriding function Name (T : Nth_Case) return AUnit.Message_String

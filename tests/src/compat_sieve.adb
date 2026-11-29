@@ -1,4 +1,4 @@
-with Ada.Real_Time;
+with Test_Timing;
 with Ada.Text_IO;
 with Math_Prime_Util.Primality;
 with Ada.Assertions;
@@ -229,12 +229,7 @@ package body Compat_Sieve is
         (Natural (Primes (100).Length) = 25, "cache recreation");
    end Test_Memfree;
 
-   function Seconds_Since (Began : Ada.Real_Time.Time) return Duration is
-     (Ada.Real_Time.To_Duration (Ada.Real_Time."-"
-        (Ada.Real_Time.Clock, Began)));
-
    --  A hang guard only: the design time is printed, not asserted.
-   Hang_Guard : constant Duration := 300.0;
 
    --  The definition of sieve_range, by trial division: the offsets I
    --  of [Start, Start + Width) where Start + I >= 2 has no prime factor
@@ -329,17 +324,21 @@ package body Compat_Sieve is
    procedure Test_Range_Deep (T : in out Test_Case'Class) is
       Start : constant U64 := 10 ** 18;
       Depth : constant U64 := 10 ** 8;
-      Began : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
+      Began : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Wide, Narrow : Prime_Vectors.Vector;
       Taken : Duration;
    begin
       AUnit.Assertions.Assert (T.Name /= null, "named test case");
       Wide := Sieve_Range (Start, 100_000, Depth);
-      Taken := Seconds_Since (Began);
+      Taken := Test_Timing.Wall_Seconds (Began);
       Ada.Text_IO.Put_Line
         ("sieve_range 10**18 100000 10**8: offsets="
-         & Image (U64 (Wide.Length)) & " seconds=" & Duration'Image (Taken));
-      AUnit.Assertions.Assert (Taken < Hang_Guard, "sieve_range hang guard");
+         & Image (U64 (Wide.Length)) & " seconds=" & Duration'Image (Taken)
+         & " processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Began)));
+      AUnit.Assertions.Assert
+        (Test_Timing.Processor_Seconds (Began) < Test_Timing.Limit_Seconds,
+         "sieve_range hang guard");
       Narrow := Sieve_Range (Start + 40_000, 100, Depth);
       AUnit.Assertions.Assert
         (Same (Narrow, Trial_Range (Start + 40_000, 100, Depth,
@@ -373,7 +372,7 @@ package body Compat_Sieve is
    --  window sieve this call took 63.8 s.
    procedure Test_Cluster_Wide (T : in out Test_Case'Class) is
       Offsets : constant Cluster_Offsets := [2, 6];
-      Began : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
+      Began : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Values : Prime_Vectors.Vector;
       Taken : Duration;
       P : U64;
@@ -382,13 +381,15 @@ package body Compat_Sieve is
    begin
       AUnit.Assertions.Assert (T.Name /= null, "named test case");
       Values := Sieve_Prime_Cluster (0, 10 ** 9, Offsets);
-      Taken := Seconds_Since (Began);
+      Taken := Test_Timing.Wall_Seconds (Began);
       Ada.Text_IO.Put_Line
         ("sieve_prime_cluster 0 10**9 [2, 6]: values="
          & Image (U64 (Values.Length)) & " seconds="
-         & Duration'Image (Taken));
+         & Duration'Image (Taken) & " processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Began)));
       AUnit.Assertions.Assert
-        (Taken < Hang_Guard, "sieve_prime_cluster hang guard");
+        (Test_Timing.Processor_Seconds (Began) < Test_Timing.Limit_Seconds,
+         "sieve_prime_cluster hang guard");
       AUnit.Assertions.Assert (not Values.Is_Empty, "clusters found");
       for I in Values.First_Index .. Values.Last_Index loop
          P := Values.Element (I);

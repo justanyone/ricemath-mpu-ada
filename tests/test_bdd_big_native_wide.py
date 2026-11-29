@@ -42,7 +42,7 @@ def run_case(runner):
     return run_selected(runner, "Big native wide")
 
 
-assert_passed = partial(counts.assert_passed, tests=5)
+assert_passed = partial(counts.assert_passed, tests=6)
 
 
 # Justification: criterion 1 needs the three tests of the unit to pass.
@@ -65,7 +65,7 @@ def declared():
 
 # Justification: reuse the counts replay check with this suite's accounting.
 accounting = partial(counts.accounting, unit="compat_big_native_wide",
-                     replayed=558, skipped=2, tests=5)
+                     replayed=558, skipped=2, tests=6)
 
 
 # Justification: the unit holds the row counts of the row text.

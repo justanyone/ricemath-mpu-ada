@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
@@ -9,6 +8,7 @@ with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Sequences;
 with Math_Prime_Util.Vec;
+with Test_Timing;
 package body Compat_Big_Sequences is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -24,9 +24,6 @@ package body Compat_Big_Sequences is
    --  lucasuv, lucasv and powersum, 8 pn_primorial, 8 primorial and 6 each
    --  of vecprefixsum, vecprod and vecsum.
    Expected_Rows : constant := 275;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Group is record
       Name : Unbounded_String;
       Count : Natural;
@@ -142,7 +139,7 @@ package body Compat_Big_Sequences is
         Fixture_Support.Load ("bigint_sequences");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named sequences replay");
@@ -151,7 +148,7 @@ package body Compat_Big_Sequences is
                     Compute (Rows.Element (I)));
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
@@ -160,7 +157,12 @@ package body Compat_Big_Sequences is
          Assert (Rows_Of (Rows, To_String (G.Name)) = G.Count,
                  "row count of " & To_String (G.Name));
       end loop;
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_sequences", Replayed, Skipped, Expected_Rows);
    end Replay;
    --  True when the call raises the Pre contract error.

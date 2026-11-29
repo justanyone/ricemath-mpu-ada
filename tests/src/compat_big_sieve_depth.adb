@@ -1,4 +1,3 @@
-with Ada.Calendar;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -7,6 +6,7 @@ with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Families;
 with Math_Prime_Util.Sieve;
 with Math_Prime_Util.Vec;
+with Test_Timing;
 package body Compat_Big_Sieve_Depth is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -17,9 +17,6 @@ package body Compat_Big_Sieve_Depth is
    package Fm renames Math_Prime_Util.Big.Families;
    package Sv renames Math_Prime_Util.Sieve;
    subtype U64 is Math_Prime_Util.U64;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Depth_Case is new Test_Case with null record;
    overriding function Name (T : Depth_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Depth_Case);
@@ -75,12 +72,13 @@ package body Compat_Big_Sieve_Depth is
               Message & ": no offset outside the interval");
       Ada.Text_IO.Put_Line (Message & " kept=" & Natural'Image (Kept));
    end Prove;
-   procedure Timed (Seconds : out Duration; Start : Ada.Calendar.Time) is
+   procedure Timed (Seconds : out Duration; Start : Test_Timing.Stopwatch)
+   is
    begin
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
    end Timed;
    procedure Depth_2_25 (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Prove (Two_To_100, 100, 2 ** 25, "depth 2**25");
@@ -88,10 +86,15 @@ package body Compat_Big_Sieve_Depth is
       Timed (Seconds, Start);
       Ada.Text_IO.Put_Line
         ("sieve_range depth 2**25 seconds=" & Duration'Image (Seconds));
-      Assert (Seconds < Time_Limit, "depth 2**25 stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "depth 2**25 stays under one minute");
    end Depth_2_25;
    procedure Depth_16_Million (T : in out Test_Case'Class) is
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Prove (Two_To_100, 10, 16_000_000, "depth 16000000");
@@ -99,7 +102,12 @@ package body Compat_Big_Sieve_Depth is
       Timed (Seconds, Start);
       Ada.Text_IO.Put_Line
         ("sieve_range depth 16000000 seconds=" & Duration'Image (Seconds));
-      Assert (Seconds < Time_Limit, "depth 16000000 stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "depth 16000000 stays under one minute");
    end Depth_16_Million;
    --  The largest 64-bit depth with a small N: every composite is crossed
    --  out and a prime stays, since a number is never crossed out by itself.

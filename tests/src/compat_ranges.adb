@@ -1,7 +1,6 @@
 with AUnit.Assertions;
 with AUnit.Test_Cases;
 with Ada.Containers;
-with Ada.Real_Time;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -13,12 +12,12 @@ with Math_Prime_Util.Families;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Rational;
 with Math_Prime_Util.Sieve;
+with Test_Timing;
 
 package body Compat_Ranges is
    use AUnit.Assertions;
    use AUnit.Test_Cases;
    use Ada.Strings.Unbounded;
-   use Ada.Real_Time;
    use Fixture_Support;
    use Math_Prime_Util;
    use Math_Prime_Util.Families;
@@ -26,9 +25,6 @@ package body Compat_Ranges is
    use type Rational.Fraction;
    use type Int.I128;
    use type Ada.Containers.Count_Type;
-   --  A test asserts no tight wall-clock limit: the gate can run on a
-   --  loaded box. This limit only stops a run that hangs.
-   Hang_Guard_Seconds : constant Duration := 60.0;
    package Duration_IO is new Ada.Text_IO.Fixed_IO (Duration);
 
    procedure Report_Budget (Name : String; Seconds : Duration) is
@@ -193,16 +189,20 @@ package body Compat_Ranges is
    end Replay;
 
    procedure Boundaries (T : in out Test_Case'Class) is
-      Start : Time := Clock;
+      Start : Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       V : Int.Optional_U64;
    begin
       Assert (T in Range_Case, "range boundary case");
       V := Nth_Ramanujan_Prime_Approx (200_000_000_000_000_000);
       Assert (V.Defined and then V.Value > 0, "raised approximation bound");
-      Report_Budget ("approximation", To_Duration (Clock - Start));
-      Assert (To_Duration (Clock - Start) < Hang_Guard_Seconds,
+      Report_Budget ("approximation", Test_Timing.Wall_Seconds (Start));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "approximation budget");
-      Start := Clock;
+      Start := Test_Timing.Start_Watch;
       --  The candidate 2**31 endpoint exceeded 5 seconds on the checked
       --  worker, so retain the old contract and use fixture index 1_000_000.
       --  This is the largest exact fixture index and serves as the
@@ -211,8 +211,12 @@ package body Compat_Ranges is
       V := Nth_Semiprime (1_000_000);
       Assert (V.Defined and then V.Value = 5_109_839,
               "budgeted exact semiprime witness");
-      Report_Budget ("semiprime", To_Duration (Clock - Start));
-      Assert (To_Duration (Clock - Start) < Hang_Guard_Seconds,
+      Report_Budget ("semiprime", Test_Timing.Wall_Seconds (Start));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "semiprime budget");
       --  Its 70_324-integer bound window spans three 32_768 segments.
       --  Independent nth/count fixtures agree at this index and value.
@@ -328,7 +332,7 @@ package body Compat_Ranges is
       Ensure_Combinat;
    end Replay_Combinat;
    procedure Combinat_Boundaries (T : in out Test_Case'Class) is
-      Start : Time := Clock;
+      Start : Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       R : Int.Optional_I128;
       Old : Combinat.Optional_U64;
       Rejected : Boolean := False;
@@ -354,10 +358,14 @@ package body Compat_Ranges is
       --  3.0 s and 2**37 took 4.3 s on the checked worker; 2**36 is the
       --  largest input run here, and its result must agree with the
       --  unsigned API (the 12 * H(n) of 2**36 fits U64).
-      Start := Clock;
+      Start := Test_Timing.Start_Watch;
       R := Combinat.Hclassno_Wide (2 ** 36);
-      Report_Budget ("wide class number", To_Duration (Clock - Start));
-      Assert (To_Duration (Clock - Start) < Hang_Guard_Seconds,
+      Report_Budget ("wide class number", Test_Timing.Wall_Seconds (Start));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "wide class number budget");
       Old := Combinat.Hclassno (2 ** 36);
       Assert (R.Defined and then Old.Defined
@@ -509,7 +517,7 @@ package body Compat_Ranges is
    --  of n; 20_000_000 is the largest order inside the 5 second budget.
    --  The test does not assert this design budget.
    procedure Rational_Boundaries (T : in out Test_Case'Class) is
-      Start : Time := Clock;
+      Start : Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Top : constant U64 := 2 ** 32 - 1;
       Len : Int.Optional_U64;
       F : Rational.Fraction;
@@ -521,12 +529,16 @@ package body Compat_Ranges is
       Assert (Len.Defined, "farey length at the rank limit");
       Assert (Rational.Farey_Rank (Rational.Rank_Limit, 1, 1) + 1
               = Len.Value, "rank at the rank limit");
-      Report_Budget ("rank", To_Duration (Clock - Start));
-      Assert (To_Duration (Clock - Start) < Hang_Guard_Seconds,
+      Report_Budget ("rank", Test_Timing.Wall_Seconds (Start));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "rank budget");
       --  Farey at its largest order: the array has Farey_Len members, runs
       --  from 0/1 to 1/1, and stays inside 2 GB.
-      Start := Clock;
+      Start := Test_Timing.Start_Watch;
       Len := Rational.Farey_Len (Rational.Farey_Tested_Order);
       declare
          Values : constant Rational.Fraction_Array :=
@@ -541,8 +553,12 @@ package body Compat_Ranges is
                  = (1, U64 (Rational.Farey_Tested_Order), True),
                  "first positive member");
       end;
-      Report_Budget ("farey", To_Duration (Clock - Start));
-      Assert (To_Duration (Clock - Start) < Hang_Guard_Seconds,
+      Report_Budget ("farey", Test_Timing.Wall_Seconds (Start));
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "farey budget");
       --  Next_Farey at the C bound uint32_t: neighbours of 0 and 1.
       F := Rational.Next_Farey (Top, 0, 1);
@@ -563,7 +579,7 @@ package body Compat_Ranges is
    end Reconcile;
 
    procedure Replay_Total (T : in out Test_Case'Class) is
-      Start : constant Time := Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Replayed, Skipped : Natural;
    begin
       Assert (T in Total_Case, "aggregate replay case");
@@ -581,7 +597,12 @@ package body Compat_Ranges is
       Ada.Text_IO.Put_Line
         ("replay compat_ranges replayed=" & Image (U64 (Replayed))
          & " skipped=" & Image (U64 (Skipped)));
-      Assert (To_Duration (Clock - Start) < 60.0, "range replay budget");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "range replay budget");
    end Replay_Total;
 
    overriding function Name (T : Rational_Case)
