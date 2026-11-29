@@ -3,3 +3,4 @@ I will inspect the plan, status, and merge stages before making the smallest sou
 I will run focused rational tests and the repository gate where the local toolchain permits.
 The launcher owns all git writes and will commit the resolved working tree.
 Resolved both conflicts: kept the base Rank_Sieve/task workspace and Rank_Limit contract, plus the warning branch short-circuit guards; next build and run importer suites.
+The merged rational files now match the base implementation, retaining the short-circuit guards that the base also contains. Initial Alire build failed because /run/user/1000 is unwritable; retry uses XDG_RUNTIME_DIR under obj and compilation is underway.
