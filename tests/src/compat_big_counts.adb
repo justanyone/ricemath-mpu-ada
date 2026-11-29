@@ -146,6 +146,11 @@ package body Compat_Big_Counts is
       Limit : constant BI.Big_Integer := V ("425656284035217743");
       Big_X : constant BI.Big_Integer :=
         V ("1000000000000000000000000000");
+      type Big_Input_Array is array (Positive range <>) of BI.Big_Integer;
+      Large_Inputs : constant Big_Input_Array :=
+        [BI.To_Big_Integer (10) ** 26, BI.To_Big_Integer (10) ** 103,
+         BI.To_Big_Integer (10) ** 120, BI.To_Big_Integer (2) ** 350,
+         BI.To_Big_Integer (10) ** 200];
       Count_Probe : constant BI.Big_Integer := BI.To_Big_Integer (10) ** 103;
       function Bad_K return Boolean is
         (Cn.Is_Polygonal (V ("10"), V ("2")));
@@ -158,17 +163,13 @@ package body Compat_Big_Counts is
            (Limit + BI.To_Big_Integer (Cn.Nth_Prime_Chain_Limit + 1)).Defined);
    begin
       Assert (T.Name /= null, "named counts edges");
-      --  Large-bound calls preserve the reference ordering around the approximation.
-      for X of (BI.To_Big_Integer (10) ** 26, BI.To_Big_Integer (10) ** 103,
-                BI.To_Big_Integer (10) ** 120, BI.To_Big_Integer (2) ** 350,
-                BI.To_Big_Integer (10) ** 200)
-      loop
+      --  Large bounds must bracket the approximation.
+      for X of Large_Inputs loop
          Assert (Cn.Prime_Count_Lower (X) <= Cn.Prime_Count_Approx (X),
                  "lower count is no greater than approximation");
          Assert (Cn.Prime_Count_Approx (X) <= Cn.Prime_Count_Upper (X),
                  "approximation is no greater than upper count");
       end loop;
-      --  The 10**103 regression result comes from the owner supplied MPU 0.75 probe.
       --  is_polygonal: small, signed and degenerate arguments.
       Assert (not Cn.Is_Polygonal (V ("-5"), V ("3")), "negative is false");
       Assert (Cn.Is_Polygonal (V ("0"), V ("3")), "0 is polygonal");
