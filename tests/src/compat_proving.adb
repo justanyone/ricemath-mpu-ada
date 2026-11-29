@@ -612,8 +612,18 @@ package body Compat_Proving is
              Not_Proven, "nondividing factor");
       Check (Bls ("101", "101", "Q[2] 5" & LF & "----"),
              Malformed, "missing index");
+      --  Q[1] 2 repeats the implicit Q[0] 2; PrimalityProving.pm accepts it.
       Check (Bls ("101", "101", "Q[1] 2" & LF & "----"),
-             Not_Proven, "duplicate factor");
+             (if Primality.Is_Prime (101) = 2 then Proven else Not_Proven),
+             "repeated implicit factor");
+      --  A repeated Q does not change F or R (PrimalityProving.pm
+      --  _verify_bls5). The independent verdict is Is_Prime of N.
+      Check (Bls ("13", "13", "Q[1] 3" & LF & "Q[2] 3" & LF & "----" & LF),
+             (if Primality.Is_Prime (13) = 2 then Proven else Not_Proven),
+             "repeated factor prime");
+      Check (Bls ("15", "15", "Q[1] 3" & LF & "Q[2] 3" & LF & "----" & LF),
+             (if Primality.Is_Prime (15) = 2 then Proven else Not_Proven),
+             "repeated factor composite");
       Check (Bls ("101", "101", "A[0] 1" & LF & "----"),
              Not_Proven, "witness range");
       Check (Bls ("101", "101", "A[0] 4" & LF & "----"),
