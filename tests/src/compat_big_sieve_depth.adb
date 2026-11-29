@@ -13,6 +13,7 @@ package body Compat_Big_Sieve_Depth is
    use Math_Prime_Util.Big;
    use type BI.Big_Integer;
    use type Math_Prime_Util.Vec.Int_Vectors.Vector;
+   use type AUnit.Message_String;
    package Fm renames Math_Prime_Util.Big.Families;
    package Sv renames Math_Prime_Util.Sieve;
    subtype U64 is Math_Prime_Util.U64;
@@ -83,6 +84,7 @@ package body Compat_Big_Sieve_Depth is
       Seconds : Duration;
    begin
       Prove (Two_To_100, 100, 2 ** 25, "depth 2**25");
+      Assert (T.Name /= null, "named depth 2**25");
       Timed (Seconds, Start);
       Ada.Text_IO.Put_Line
         ("sieve_range depth 2**25 seconds=" & Duration'Image (Seconds));
@@ -93,6 +95,7 @@ package body Compat_Big_Sieve_Depth is
       Seconds : Duration;
    begin
       Prove (Two_To_100, 10, 16_000_000, "depth 16000000");
+      Assert (T.Name /= null, "named depth 16000000");
       Timed (Seconds, Start);
       Ada.Text_IO.Put_Line
         ("sieve_range depth 16000000 seconds=" & Duration'Image (Seconds));
@@ -105,6 +108,7 @@ package body Compat_Big_Sieve_Depth is
       Result : constant Int_Vector :=
         Fm.Sieve_Range (Big (100), Big (10), To_Big (U64'Last));
    begin
+      Assert (T.Name /= null, "named largest depth");
       for K in 0 .. 9 loop
          Assert (Contains (Result, K)
                    = not Has_Proper_Factor (Big (100 + K), Primes),
