@@ -327,7 +327,7 @@ package body Math_Prime_Util.Big.Counts is
          Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
          Lw : constant Fx.Number := Fx.Make
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
-            Digs, Scale);
+            Scale => Scale);
          R : constant Fx.Number := Fx.Num (1) / Lw;
       begin
          return Truncated
@@ -364,7 +364,7 @@ package body Math_Prime_Util.Big.Counts is
          Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
          Lw : constant Fx.Number := Fx.Make
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
-            Digs, Scale);
+            Scale => Scale);
          R : constant Fx.Number := Fx.Num (1) / Lw;
       begin
          return Truncated
