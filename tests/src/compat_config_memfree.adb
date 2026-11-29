@@ -72,7 +72,7 @@ package body Compat_Config_Memfree is
          "long verbose value preserved and level saturated");
       Before := Prime_Get_Config;
       AUnit.Assertions.Assert
-        (Refused ("verbose", "not-a-number")
+        (Refused ("verbose", "invalid")
          and then Prime_Get_Config = Before,
          "invalid verbose value refused without changing settings");
       Ada.Text_IO.Put_Line ("replay compat_config_memfree verbose_digits ok");
