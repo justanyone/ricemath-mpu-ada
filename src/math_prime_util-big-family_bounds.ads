@@ -154,4 +154,118 @@ package Math_Prime_Util.Big.Family_Bounds with SPARK_Mode => Off is
       return Optional_Big
      with Pre => N >= 0,
           Post => Nth_Prime_Power_Upper'Result.Defined = (N /= 0);
+   --  The inverse of li, the lucky numbers, the Ramanujan primes, the
+   --  semiprimes and the twin primes, after PP.pm with lucky_numbers.c,
+   --  ramanujan_primes.c, semi_primes.c, twin_primes.c and real.c in the
+   --  native packages. An argument that fits U64 (an nth index up to the
+   --  native maximum index of constants.h: MPU_MAX_LUCKY_IDX,
+   --  MPU_MAX_RMJN_PRIME_IDX, MPU_MAX_SEMI_PRIME_IDX,
+   --  MPU_MAX_TWIN_PRIME_IDX; for inverse_li up to 10**12) goes to the
+   --  native package, as XS.xs dispatches it to the C code; the PP.pm
+   --  formulas take the rest. Where PP.pm returns a Perl double of 2**64 or
+   --  more, the result is the integer of its 15-digit text; where it hands
+   --  such a double to an integer function (the lucky count searches), it
+   --  dies and Constraint_Error is raised.
+   --  PP.pm: inverse_li. The least integer T with li (T) >= N (0, 2, 3, 5,
+   --  6, 8 for N up to five); above 10**12 by Newton steps and a bracket
+   --  search on the convergent li series in fixed point (Math::BigFloat
+   --  with the digits of N plus 20 in PP.pm).
+   function Inverse_Li (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Inverse_Li'Result >= 0;
+   --  PP.pm: lucky_count_approx. Above U64 a binary search between the
+   --  simple count bounds on nth_lucky_approx. Constraint_Error where a
+   --  search value is a double of 2**64 or more.
+   function Lucky_Count_Approx (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Lucky_Count_Approx'Result >= 0;
+   --  PP.pm: lucky_count_lower. The same search on nth_lucky_upper.
+   function Lucky_Count_Lower (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Lucky_Count_Lower'Result >= 0;
+   --  PP.pm: lucky_count_upper. One more than the same search on
+   --  nth_lucky_lower.
+   function Lucky_Count_Upper (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Lucky_Count_Upper'Result >= 0;
+   --  PP.pm: nth_lucky_approx. Estimate of the N-th lucky number (one
+   --  based): int (N * (ln N + 0.456 * (ln ln N)**2) + 0.5) in doubles;
+   --  undefined for N of zero.
+   function Nth_Lucky_Approx (N : BI.Big_Integer) return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Lucky_Approx'Result.Defined = (N /= 0);
+   --  PP.pm: nth_lucky_lower. int (0.996 * the estimate); undefined for N
+   --  of zero.
+   function Nth_Lucky_Lower (N : BI.Big_Integer) return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Lucky_Lower'Result.Defined = (N /= 0);
+   --  PP.pm: nth_lucky_upper. 1 + int (1.0033 * the estimate + 0.5);
+   --  undefined for N of zero.
+   function Nth_Lucky_Upper (N : BI.Big_Integer) return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Lucky_Upper'Result.Defined = (N /= 0);
+   --  PP.pm: ramanujan_prime_count_approx. Above U64 a binary search
+   --  between the count bounds on nth_ramanujan_prime_approx, which stops
+   --  early where the bounds are native and within 10**-15 of each other.
+   function Ramanujan_Prime_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Ramanujan_Prime_Count_Approx'Result >= 0;
+   --  PP.pm: ramanujan_prime_count_lower. A binary search between
+   --  prime_count_lower (N) / 3 and prime_count_upper (N) / 2 on
+   --  nth_ramanujan_prime_upper.
+   function Ramanujan_Prime_Count_Lower (N : BI.Big_Integer)
+      return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Ramanujan_Prime_Count_Lower'Result >= 0;
+   --  PP.pm: ramanujan_prime_count_upper. One more than the same search on
+   --  nth_ramanujan_prime_lower.
+   function Ramanujan_Prime_Count_Upper (N : BI.Big_Integer)
+      return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Ramanujan_Prime_Count_Upper'Result >= 0;
+   --  PP.pm: nth_ramanujan_prime_approx. The middle of the nth bounds;
+   --  undefined for N of zero.
+   function Nth_Ramanujan_Prime_Approx (N : BI.Big_Integer)
+      return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Ramanujan_Prime_Approx'Result.Defined = (N /= 0);
+   --  PP.pm: nth_ramanujan_prime_lower. Above the native index
+   --  nth_prime_lower (2 * N); undefined for N of zero.
+   function Nth_Ramanujan_Prime_Lower (N : BI.Big_Integer)
+      return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Ramanujan_Prime_Lower'Result.Defined = (N /= 0);
+   --  PP.pm: nth_ramanujan_prime_upper. Above the native index
+   --  (346 * nth_prime_upper (3 * N)) / 512; undefined for N of zero.
+   function Nth_Ramanujan_Prime_Upper (N : BI.Big_Integer)
+      return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Ramanujan_Prime_Upper'Result.Defined = (N /= 0);
+   --  PP.pm: semiprime_count_approx. Estimate of the count of the
+   --  semiprimes up to N: the double formula of PP.pm above U64.
+   function Semiprime_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Semiprime_Count_Approx'Result >= 0;
+   --  PP.pm: nth_semiprime_approx. Estimate of the N-th semiprime:
+   --  0.966 * N * ln N / ln ln N in doubles above the native index;
+   --  undefined for N of zero.
+   function Nth_Semiprime_Approx (N : BI.Big_Integer) return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Semiprime_Approx'Result.Defined = (N /= 0);
+   --  PP.pm: twin_prime_count_approx. Estimate of the count of the twin
+   --  primes up to N: 1.3203... * (Ei (ln N) + 2.885... - N / ln N) in
+   --  doubles above U64 (Ei of real.c, as MPU calls it).
+   function Twin_Prime_Count_Approx (N : BI.Big_Integer)
+      return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Twin_Prime_Count_Approx'Result >= 0;
+   --  PP.pm: nth_twin_prime_approx. Estimate of the N-th twin prime: a
+   --  binary search on twin_prime_count_approx between 0.7 and 1.1 times
+   --  N * (ln N)**2 (ln N of Math::BigFloat, 40 digits), which stops where
+   --  the bounds are within 10**-15 of each other; undefined for N of zero.
+   function Nth_Twin_Prime_Approx (N : BI.Big_Integer) return Optional_Big
+     with Pre => N >= 0,
+          Post => Nth_Twin_Prime_Approx'Result.Defined = (N /= 0);
 end Math_Prime_Util.Big.Family_Bounds;
