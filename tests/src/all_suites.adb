@@ -15,6 +15,7 @@ with Compat_Big_Counts;
 with Compat_Big_Family_Counts;
 with Compat_Big_Rational;
 with Compat_Big_Families;
+with Compat_Big_Sieve_Depth;
 with Compat_Big_Combinat;
 with Compat_Big_Sequences;
 with Compat_Big_Modular;
@@ -81,6 +82,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Family_Counts.Suite);
       Result.Add_Test (Compat_Big_Rational.Suite);
       Result.Add_Test (Compat_Big_Families.Suite);
+      Result.Add_Test (Compat_Big_Sieve_Depth.Suite);
       Result.Add_Test (Compat_Big_Combinat.Suite);
       Result.Add_Test (Compat_Big_Sequences.Suite);
       Result.Add_Test (Compat_Big_Modular.Suite);
