@@ -329,9 +329,7 @@ package body Math_Prime_Util.Big.Counts is
            (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
             Scale => Scale);
          R : constant Fx.Number := Fx.Make
-           (Fx.Round_Sig
-              (Fx.From_Int (BI.To_Big_Integer (10) ** Scale) / Lw.Val,
-               Digs), Digs, Scale);
+           (Fx.Round_Sig (Fx.Div (Fx.Unit, Fl1.Val), Digs), Digs, Scale);
       begin
          return Truncated
            (Axler_Count
