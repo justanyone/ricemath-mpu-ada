@@ -8,6 +8,7 @@ with Ada.Strings.Unbounded;
 with Ada.Strings.Fixed;
 with Fixture_Support;
 with Math_Prime_Util.Config;
+with Math_Prime_Util.Errors;
 with Math_Prime_Util.Int;
 
 package body Compat_Int is
@@ -413,7 +414,7 @@ package body Compat_Int is
             begin
                Prime_Set_Config (Key, To_String (Row.Args (1)));
             exception
-               when Constraint_Error | Ada.Assertions.Assertion_Error =>
+               when Math_Prime_Util.Errors.Configuration_Error =>
                   Raised := True;
             end;
             if not Row.Error then

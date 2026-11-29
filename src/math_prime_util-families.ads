@@ -208,9 +208,13 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
    function Ramanujan_Primes (High : U64) return Sieve.Prime_Vectors.Vector
      with Pre => High <= Exact_Limit,
           Post => (for all P of Ramanujan_Primes'Result => P <= High);
-   --  Test membership; Storage_Error may occur in window generation.
+   --  ramanujan_primes.c: is_ramanujan_prime. Test membership for any U64:
+   --  N must be prime, N/2+1 must not be prime, no prime may lie in the
+   --  gap from N/2+2 to half the distance to the next prime, then a window
+   --  of Ramanujan primes around N decides. The pretests answer the
+   --  largest U64 values at once. Storage_Error may occur in the window.
    function Is_Ramanujan_Prime (N : U64) return Boolean
-     with Pre => N <= Exact_Limit,
+     with Pre => True,
           Post => (if N < 2 then not Is_Ramanujan_Prime'Result);
    --  Count Ramanujan primes through N; Storage_Error may occur.
    function Ramanujan_Prime_Count (N : U64) return U64
@@ -220,12 +224,15 @@ package Math_Prime_Util.Families with SPARK_Mode => On is
    function Ramanujan_Prime_Count (Low, High : U64) return U64
      with Pre => High <= Exact_Limit,
           Post => (if Low > High then Ramanujan_Prime_Count'Result = 0);
-   --  nth_ramanujan_prime: C UV bound U64'Last, no explicit check.
-   --  Ada bound Index_Limit; numeric scan reason above. Zero is undefined.
-   --  Storage_Error may occur.
+   --  nth_ramanujan_prime. Zero is undefined. An index whose result does
+   --  not fit U64 is also undefined (MPU needs a bigint there and the
+   --  fixture row is an ERROR): the index is above 425_656_284_035_217_743
+   --  or its upper bound has no native prime index. The sieve scan for
+   --  an index above Index_Limit takes very long; Storage_Error may occur.
    function Nth_Ramanujan_Prime (N : U64) return Int.Optional_U64
-     with Pre => N <= Index_Limit,
-          Post => Nth_Ramanujan_Prime'Result.Defined = (N /= 0);
+     with Pre => True,
+          Post => (if N = 0 or else N > 425_656_284_035_217_743 then
+                     not Nth_Ramanujan_Prime'Result.Defined);
    --  nth_ramanujan_prime_lower: C UV bound U64'Last, no explicit check.
    --  Ada bound 425_656_284_035_217_743: at U64'Last Axler's 2*N
    --  exceeds 36_893_488_147_419_103_230, overflowing its U64 conversion.
