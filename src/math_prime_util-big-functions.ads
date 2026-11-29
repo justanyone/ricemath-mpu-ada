@@ -76,6 +76,12 @@ package Math_Prime_Util.Big.Functions with SPARK_Mode => Off is
      with Pre => N >= 0,
           Post => (if N = 1 then Prime_Signature'Result.Is_Empty
                    else not Prime_Signature'Result.Is_Empty);
+   --  Util.pm: scalar prime_signature. Smallest integer with N's prime
+   --  signature; zero for one, two for zero. N must be nonnegative.
+   function Prime_Signature_Value (N : BI.Big_Integer) return BI.Big_Integer
+     with Pre => N >= 0,
+          Post => Prime_Signature_Value'Result >= 0
+            and then (if N = 1 then Prime_Signature_Value'Result = 0);
    --  PP.pm: ramanujan_sum. The Ramanujan sum c_K (N); zero when K or N is
    --  zero.
    function Ramanujan_Sum (K, N : BI.Big_Integer) return BI.Big_Integer

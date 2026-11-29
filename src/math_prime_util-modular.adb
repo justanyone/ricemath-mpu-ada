@@ -1,4 +1,5 @@
 with Math_Prime_Util.Errors;
+with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int.Wide;
 with Math_Prime_Util.Primality;
 
@@ -43,25 +44,48 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       return R;
    end Sorted;
 
-   --  Private trial factorization until the Factor dependency is available.
-   --  A prime remainder is recognized before trial division (large prime N).
-   function First_Factor (N : U64) return U64 with Pre => N >= 2;
-   function First_Factor (N : U64) return U64 is
-      P : U64 := 3;
+   --  rootmod.c: _rootmod_composite1 and allrootmod factor the modulus once
+   --  with factorint. Each call here factors its modulus (and exponent) once
+   --  with Factor.Factor and passes the prime powers to its helpers.
+   type Prime_Power is record
+      Prime, Power : U64 := 1;
+      Exponent : Positive := 1;
+   end record;
+   type Prime_Power_List is array (Positive range <>) of Prime_Power;
+
+   --  Ascending distinct primes of N with exponents; empty for N = 1.
+   function Prime_Powers (N : U64) return Prime_Power_List
+     with Pre => N >= 1, SPARK_Mode => Off;
+   function Prime_Powers (N : U64) return Prime_Power_List
+     with SPARK_Mode => Off
+   is
+      F : constant Factor.Factor_List := Factor.Factor (N);
+      Result : Prime_Power_List (1 .. F.Count);
+      Count : Natural := 0;
    begin
-      if N mod 2 = 0 then
-         return 2;
-      elsif Primality.Is_Prime (N) /= 0 then
-         return N;
-      end if;
-      while P <= N / P loop
-         if N mod P = 0 then
-            return P;
+      for I in 1 .. F.Count loop
+         if Count > 0 and then Result (Count).Prime = F.Value (I) then
+            Result (Count).Power := Result (Count).Power * F.Value (I);
+            Result (Count).Exponent := Result (Count).Exponent + 1;
+         else
+            Count := Count + 1;
+            Result (Count) := (F.Value (I), F.Value (I), 1);
          end if;
-         P := P + 2;
       end loop;
-      return N;
-   end First_Factor;
+      return Result (1 .. Count);
+   end Prime_Powers;
+
+   --  The product of the prime powers First .. List'Last.
+   function Cofactor (List : Prime_Power_List; First : Positive) return U64;
+   function Cofactor (List : Prime_Power_List; First : Positive) return U64
+   is
+      R : U64 := 1;
+   begin
+      for I in First .. List'Last loop
+         R := R * List (I).Power;
+      end loop;
+      return R;
+   end Cofactor;
 
    --  rootmod.c: _sqrtmod_prime, including Atkin and then Tonelli-Shanks.
    function Sqrt_Prime (A, P : U64) return U64
@@ -284,52 +308,55 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       end;
    end Combine;
 
-   function Kprime_Roots (A, K, N : U64) return Root_List
-     with Pre => N >= 2 and then K >= 2;
-   function Kprime_Roots (A, K, N : U64) return Root_List is
-      P : constant U64 := First_Factor (N);
-      M : U64 := P;
-      Rest : U64 := N / P;
-      E : Positive := 1;
+   --  Roots modulo the prime powers Index .. Factors'Last of the modulus.
+   function Kprime_Roots
+     (A, K : U64; Factors : Prime_Power_List; Index : Positive)
+      return Root_List
+     with Pre => Index in Factors'Range and then K >= 2
+       and then Factors (Index).Prime >= 2;
+   function Kprime_Roots
+     (A, K : U64; Factors : Prime_Power_List; Index : Positive)
+      return Root_List
+   is
+      Roots : constant Root_List := Power_Roots
+        (A, K, Factors (Index).Prime, Factors (Index).Exponent);
    begin
-      while Rest mod P = 0 loop
-         Rest := Rest / P;
-         M := M * P;
-         E := E + 1;
-      end loop;
-      declare
-         Roots : constant Root_List := Power_Roots (A, K, P, E);
-      begin
-         if Rest = 1 or else Roots'Length = 0 then
-            return Roots;
-         end if;
-         return Combine (Roots, Kprime_Roots (A, K, Rest), M, Rest);
-      end;
+      if Index = Factors'Last or else Roots'Length = 0 then
+         return Roots;
+      end if;
+      return Combine (Roots, Kprime_Roots (A, K, Factors, Index + 1),
+                      Factors (Index).Power, Cofactor (Factors, Index + 1));
    end Kprime_Roots;
 
    function Allrootmod (A, K : I128; N : U64) return Root_List is
       V, Exponent : U64;
-      function Split (Values : Root_List; Remaining : U64)
-                      return Root_List;
-      function Split (Values : Root_List; Remaining : U64)
-                      return Root_List is
+      --  Take the K-th root one prime of K at a time, smallest first.
+      function Split
+        (Values : Root_List; Primes : Prime_Power_List; Index : Positive;
+         Used : Natural; Moduli : Prime_Power_List) return Root_List
+        with Pre => Moduli'Length > 0;
+      function Split
+        (Values : Root_List; Primes : Prime_Power_List; Index : Positive;
+         Used : Natural; Moduli : Prime_Power_List) return Root_List is
          F : U64;
       begin
-         if Remaining = 1 or else Values'Length = 0 then
+         if Index > Primes'Last or else Values'Length = 0 then
             return Values;
+         elsif Used = Primes (Index).Exponent then
+            return Split (Values, Primes, Index + 1, 0, Moduli);
          end if;
-         F := First_Factor (Remaining);
+         F := Primes (Index).Prime;
          declare
-            function Expand (Index : Positive) return Root_List;
-            function Expand (Index : Positive) return Root_List is
+            function Expand (Item : Positive) return Root_List;
+            function Expand (Item : Positive) return Root_List is
             begin
-               if Index > Values'Last then
+               if Item > Values'Last then
                   return Empty;
                end if;
                declare
                   R : constant Root_List :=
-                    Kprime_Roots (Values (Index), F, N);
-                  Tail : constant Root_List := Expand (Index + 1);
+                    Kprime_Roots (Values (Item), F, Moduli, Moduli'First);
+                  Tail : constant Root_List := Expand (Item + 1);
                begin
                   if R'Length > Max_Roots - Tail'Length then
                      raise Errors.Maximum_Roots_Exceeded;
@@ -338,7 +365,8 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
                end;
             end Expand;
          begin
-            return Split (Expand (Values'First), Remaining / F);
+            return Split (Expand (Values'First), Primes, Index, Used + 1,
+                          Moduli);
          end;
       end Split;
    begin
@@ -375,7 +403,8 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
             return R;
          end;
       end if;
-      return Sorted (Split ([1 => V], Exponent));
+      return Sorted (Split ([1 => V], Prime_Powers (Exponent), 1, 0,
+                            Prime_Powers (N)));
    end Allrootmod;
 
    function Allsqrtmod (A : I128; N : U64) return Root_List is
@@ -431,29 +460,27 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
 
    function Sqrtmod (A : I128; N : U64) return Optional_U64 is
       V : U64;
-      function One (Value, Modulus : U64) return Optional_U64;
-      function One (Value, Modulus : U64) return Optional_U64 is
-         P : constant U64 := First_Factor (Modulus);
-         M : U64 := P;
-         Rest : U64 := Modulus / P;
-         E : Positive := 1;
-         X, Y : U64;
+      --  A root modulo the prime powers Index .. Factors'Last, by CRT.
+      function One (Value : U64; Factors : Prime_Power_List;
+                    Index : Positive) return Optional_U64
+        with Pre => Index in Factors'Range;
+      function One (Value : U64; Factors : Prime_Power_List;
+                    Index : Positive) return Optional_U64 is
+         P : constant U64 := Factors (Index).Prime;
+         M : constant U64 := Factors (Index).Power;
+         X, Y, Rest : U64;
          Other : Optional_U64;
       begin
-         while Rest mod P = 0 loop
-            Rest := Rest / P;
-            M := M * P;
-            E := E + 1;
-         end loop;
-         Other := Sqrt_Power (Value, P, E);
+         Other := Sqrt_Power (Value, P, Factors (Index).Exponent);
          if not Other.Defined then
             return Other;
          end if;
          X := Other.Value;
-         if Rest = 1 then
+         if Index = Factors'Last then
             return (True, X);
          end if;
-         Other := One (Value, Rest);
+         Rest := Cofactor (Factors, Index + 1);
+         Other := One (Value, Factors, Index + 1);
          if not Other.Defined then
             return Other;
          end if;
@@ -470,7 +497,7 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       if V <= 1 or else Is_Square (V) then
          return (True, Sqrtint (V));
       end if;
-      R := One (V, N);
+      R := One (V, Prime_Powers (N), 1);
       if R.Defined then
          R.Value := U64'Min (R.Value, N - R.Value);
       end if;
@@ -482,6 +509,7 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
    function Prime_One (A, K, P : U64) return U64;
    function Prime_One (A, K, P : U64) return U64 is
       G : constant U64 := Gcd (K, P - 1);
+      G_Factors : constant Prime_Power_List := Prime_Powers (G);
       Remaining : U64 := G;
       V : U64 := A mod P;
       F, E, R, Ke, Y, M, C, T, X, B, L, Z, Log, Power : U64;
@@ -491,8 +519,8 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       elsif K = 2 then
          return Sqrt_Prime (V, P);
       end if;
-      while Remaining > 1 loop
-         F := First_Factor (Remaining);
+      for Index in G_Factors'Range loop
+         F := G_Factors (Index).Prime;
          R := P - 1;
          E := 0;
          while R mod F = 0 loop
@@ -560,10 +588,17 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
    function Rootmod (A, K : I128; N : U64) return Optional_U64 is
       V, Exponent, X : U64;
       Inv : Optional_U64;
-      function Composite_One (Value, Modulus : U64) return Optional_U64;
-      function Composite_One (Value, Modulus : U64) return Optional_U64 is
-         P : constant U64 := First_Factor (Modulus);
-         Rest : U64 := Modulus / P;
+      --  A root modulo the prime powers Index .. Factors'Last, by CRT.
+      function Composite_One
+        (Value : U64; Factors : Prime_Power_List; Index : Positive)
+         return Optional_U64
+        with Pre => Index in Factors'Range;
+      function Composite_One
+        (Value : U64; Factors : Prime_Power_List; Index : Positive)
+         return Optional_U64
+      is
+         P : constant U64 := Factors (Index).Prime;
+         Rest : U64 := Factors (Index).Power / P;
          M : U64 := P;
          R : U64 := Prime_One (Value, Exponent, P);
          Other : Optional_U64;
@@ -586,7 +621,7 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
          if Pow (R, Exponent, P) /= Value mod P then
             return (Defined => False);
          end if;
-         while Rest mod P = 0 loop
+         while Rest > 1 loop
             Rest := Rest / P;
             M := M * P;
             Other := Lift (R, M);
@@ -619,10 +654,11 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
                R := Other.Value;
             end if;
          end loop;
-         if Rest = 1 then
+         if Index = Factors'Last then
             return (True, R);
          end if;
-         Other := Composite_One (Value, Rest);
+         Rest := Cofactor (Factors, Index + 1);
+         Other := Composite_One (Value, Factors, Index + 1);
          if not Other.Defined then
             return Other;
          end if;
@@ -651,7 +687,7 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       elsif Primality.Is_Prime (N) /= 0 then
          X := Prime_One (V, Exponent, N);
       else
-         Inv := Composite_One (V, N);
+         Inv := Composite_One (V, Prime_Powers (N), 1);
          if not Inv.Defined then
             return Inv;
          end if;
@@ -881,29 +917,92 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       return R;
    end Valuation;
 
-   function Unit_Factorial (N : U128; P, M : U64) return U64
-     with Pre => P >= 2 and then M >= P;
+   --  factmod.c: _factorialmod_without_prime for N below M: the product of
+   --  the integers 2 .. N that P does not divide, modulo M.
+   function Without_Prime (N, P, M : U64) return U64
+     with Pre => P >= 2 and then M >= P and then N < M;
 
-   function Unit_Factorial (N : U128; P, M : U64) return U64
+   function Without_Prime (N, P, M : U64) return U64
    is
-      T : U128 := N;
       R : U64 := 1;
-      Tail : U64;
    begin
-      while T > 1 loop
-         if (T / U128 (M)) mod 2 = 1 and then (P > 2 or else M = 4) then
-            R := M - R;
+      for I in U64 range 2 .. N loop
+         if I mod P /= 0 then
+            R := Mul (R, I, M);
          end if;
-         Tail := U64 (T mod U128 (M));
-         for I in U64 range 2 .. Tail loop
-            if I mod P /= 0 then
-               R := Mul (R, I, M);
-            end if;
-         end loop;
-         T := T / U128 (P);
       end loop;
       return R;
-   end Unit_Factorial;
+   end Without_Prime;
+
+   --  factmod.c: _binomial_lucas_mod_prime_power, Granville's form of the
+   --  Lucas theorem modulo M = P**E: the carries of K + (N - K) in base P
+   --  give the power of P and the sign; the digits of N, K and N - K, each
+   --  shifted by one base-P place and reduced modulo P**(E - carries), give
+   --  the unit factorials.
+   function Lucas_Prime_Power
+     (N, K : U128; P, M : U64; E : Positive) return U64
+     with Pre => K <= N and then N > 0 and then P >= 2 and then M >= P;
+
+   function Lucas_Prime_Power
+     (N, K : U128; P, M : U64; E : Positive) return U64
+   is
+      --  N has at most 66 bits, so at most 66 base-P digits.
+      subtype Place is Natural range 0 .. 127;
+      type Digit_Array is array (Place) of U64;
+      type Carry_Array is array (Place) of Natural;
+      ND, KD, RD : Digit_Array := [others => 0];
+      C : Carry_Array := [others => 0];
+      N1 : U128 := N;
+      K1 : U128 := K;
+      R1 : U128 := N - K;
+      D : Natural := 0;
+      Q : Natural;
+      M1 : U128;
+      Res : U64;
+   begin
+      while N1 > 0 loop
+         ND (D) := U64 (N1 mod U128 (P));
+         KD (D) := U64 (K1 mod U128 (P));
+         RD (D) := U64 (R1 mod U128 (P));
+         N1 := N1 / U128 (P);
+         K1 := K1 / U128 (P);
+         R1 := R1 / U128 (P);
+         D := D + 1;
+      end loop;
+      for I in 0 .. D - 1 loop
+         C (I) := (if U128 (ND (I)) < U128 (KD (I)) +
+                     U128 (if I > 0 then C (I - 1) else 0) then 1 else 0);
+      end loop;
+      for I in reverse 1 .. D - 1 loop
+         C (I - 1) := C (I - 1) + C (I);
+      end loop;
+      if C (0) >= E then
+         return 0;
+      end if;
+      Q := E - C (0);
+      M1 := U128 (Powint (P, U64 (Q)).Value);
+      N1 := N;
+      K1 := K;
+      R1 := N - K;
+      for I in 0 .. D - 1 loop
+         ND (I) := U64 (N1 mod M1);
+         KD (I) := U64 (K1 mod M1);
+         RD (I) := U64 (R1 mod M1);
+         N1 := N1 / U128 (P);
+         K1 := K1 / U128 (P);
+         R1 := R1 / U128 (P);
+      end loop;
+      Res := (if (P > 2 or else Q < 3) and then Q < D
+                and then C (Q - 1) mod 2 = 1 then M - 1 else 1);
+      Res := Mul (Res, Power (P, U64 (C (0)), M), M);
+      for I in 0 .. D - 1 loop
+         Res := Mul (Res, Mul (Without_Prime (ND (I), P, M),
+                               Invmod (Mul (Without_Prime (KD (I), P, M),
+                                            Without_Prime (RD (I), P, M),
+                                            M), M).Value, M), M);
+      end loop;
+      return Res;
+   end Lucas_Prime_Power;
 
    function Binomial_Prime_Power
      (N, K : U128; P, M : U64; E : Positive) return U64
@@ -937,13 +1036,41 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
             Den := Mul (Den, U64 (S mod U128 (M)), M);
          end loop;
       else
-         Num := Unit_Factorial (N, P, M);
-         Den := Mul (Unit_Factorial (K, P, M),
-                     Unit_Factorial (N - K, P, M), M);
+         --  factmod.c: binomialmod uses the Granville form for large K.
+         return Lucas_Prime_Power (N, K, P, M, E);
       end if;
       return Mul (Mul (Num, Invmod (Den, M).Value, M),
                   Power (P, U64 (B), M), M);
    end Binomial_Prime_Power;
+
+   --  factmod.c: _binomial_lucas_mod_prime. Lucas's theorem: the product
+   --  of the binomials of the base-P digits of N and K, modulo the prime P.
+   function Lucas_Prime (N, K : U128; P : U64) return U64
+     with Pre => K <= N and then P >= 2;
+
+   function Lucas_Prime (N, K : U128; P : U64) return U64
+   is
+      N1 : U128 := N;
+      K1 : U128 := K;
+      Ni, Ki : U64;
+      Res : U64 := 1;
+   begin
+      if P = 2 then
+         return (if ((not N) and K) = 0 then 1 else 0);
+      end if;
+      while N1 > 0 loop
+         Ni := U64 (N1 mod U128 (P));
+         Ki := U64 (K1 mod U128 (P));
+         if Ki > Ni then
+            return 0;
+         end if;
+         Res := Mul (Res, Binomial_Prime_Power
+                       (U128 (Ni), U128 (Ki), P, P, 1), P);
+         N1 := N1 / U128 (P);
+         K1 := K1 / U128 (P);
+      end loop;
+      return Res;
+   end Lucas_Prime;
 
    function Binomialmod (N, K : I128; M : U64) return Optional_U64 is
       NN : I128 := N;
@@ -988,7 +1115,8 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
             E := E + 1;
             I := I + 1;
          end loop;
-         R := Binomial_Prime_Power (U128 (NN), U128 (KK), P, Q, E);
+         R := (if E = 1 then Lucas_Prime (U128 (NN), U128 (KK), P)
+               else Binomial_Prime_Power (U128 (NN), U128 (KK), P, Q, E));
          --  Incremental CRT, with exact 128-bit intermediates.
          Difference := Submod (R, Result mod Q, Q).Value;
          X := Mul (Difference, Invmod (Product mod Q, Q).Value, Q);
@@ -1056,6 +1184,98 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       return (Defined => False);
    end Baby_Giant;
 
+   --  znlog.c: dlp_prho, Pollard rho with Brent's cycle search, for G of
+   --  prime order Q. Each point is G**W * A**V. Walk R (0 .. 4) starts at
+   --  G**R with V = 0 and W = R, so every walk is fixed: no random state.
+   --  A walk fails on a zero exponent difference or a wrong solution;
+   --  undefined when all five walks fail.
+   function Rho_Log (A, G, M, Q : U64) return Optional_U64
+     with Pre => M > 1 and then Q > 1;
+
+   function Rho_Log (A, G, M, Q : U64) return Optional_U64
+   is
+      Max_Walks : constant := 5;
+      Max_Rounds : constant U64 := U64'Min (Q, 2_000_000_000);
+      U, V, W, U2, V2, W2, Span, Lambda, Round, K : U64;
+      Inverse : Optional_U64;
+      procedure Step (X, Y, Z : in out U64);
+      procedure Step (X, Y, Z : in out U64) is
+      begin
+         case X mod 3 is
+            when 0 =>
+               X := Mul (X, X, M);
+               Y := Add (Y, Y, Q);
+               Z := Add (Z, Z, Q);
+            when 1 =>
+               X := Mul (X, A, M);
+               Y := Add (Y, 1, Q);
+            when others =>
+               X := Mul (X, G, M);
+               Z := Add (Z, 1, Q);
+         end case;
+      end Step;
+   begin
+      for Walk in 0 .. Max_Walks - 1 loop
+         U := Power (G, U64 (Walk), M);
+         V := 0;
+         W := U64 (Walk) mod Q;
+         U2 := U;
+         V2 := V;
+         W2 := W;
+         Span := 1;
+         Lambda := 1;
+         Step (U2, V2, W2);
+         Round := 1;
+         while U /= U2 and then Round < Max_Rounds loop
+            if Span = Lambda then
+               U := U2;
+               V := V2;
+               W := W2;
+               Span := Span * 2;
+               Lambda := 0;
+            end if;
+            Step (U2, V2, W2);
+            Lambda := Lambda + 1;
+            Round := Round + 1;
+         end loop;
+         if U = U2 and then V /= V2 then
+            --  G**W * A**V = G**W2 * A**V2, so A**(V - V2) = G**(W2 - W).
+            Inverse := Invmod (Submod (V, V2, Q).Value, Q);
+            if Inverse.Defined then
+               K := Mul (Submod (W2, W, Q).Value, Inverse.Value, Q);
+               if Power (G, K, M) = A then
+                  return (True, K);
+               end if;
+            end if;
+         end if;
+      end loop;
+      return (Defined => False);
+   end Rho_Log;
+
+   --  znlog.c: znlog_solve. The log of A to the base G of prime order Q:
+   --  rho when the BSGS table would pass 10**6 entries, else (and when rho
+   --  fails) the baby-step giant-step search.
+   function Digit_Log (A, G, M, Q : U64) return Optional_U64
+     with Pre => M > 1 and then Q > 1;
+
+   function Digit_Log (A, G, M, Q : U64) return Optional_U64
+   is
+      R : Optional_U64;
+   begin
+      if A mod M = 1 then
+         return (True, 0);
+      elsif Power (A, Q, M) /= 1 then
+         --  A is not in the subgroup of order Q.
+         return (Defined => False);
+      elsif (Sqrtint (Q) + 1) / 2 > 1_000_000 then
+         R := Rho_Log (A, G, M, Q);
+         if R.Defined then
+            return R;
+         end if;
+      end if;
+      return Baby_Giant (A, G, M, Q);
+   end Digit_Log;
+
    function Group_Order (G, M : U64) return U64
      with Pre => M > 1 and then Gcd (G, M) = 1;
 
@@ -1118,7 +1338,7 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
             QE := QE * Q;
             H := Power (Mul (A, Power (Inverse_G, X, M), M),
                         Order / QE, M);
-            Digit := Baby_Giant (H, Base, M, Q);
+            Digit := Digit_Log (H, Base, M, Q);
             if not Digit.Defined then
                return (Defined => False);
             end if;
@@ -1462,6 +1682,15 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       end loop;
       return True;
    end Is_Primitive_Root;
+
+   function Is_Primitive_Root_Checked (A : I128; N : U64)
+     return Optional_Boolean is
+   begin
+      if N = 0 then
+         return (Defined => False);
+      end if;
+      return (Defined => True, Value => Is_Primitive_Root (A, N));
+   end Is_Primitive_Root_Checked;
 
    function Znprimroot (N : U64) return Optional_U64 is
       M : U64 := N;

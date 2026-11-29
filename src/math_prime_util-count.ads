@@ -11,7 +11,9 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
    --  prime_counts.c: MPU_MAX_PRIME_IDX. Largest N with an Nth_Prime.
    Nth_Prime_Limit : constant U64 := 425_656_284_035_217_743;
 
-   --  Largest index that Legendre_Phi accepts.
+   --  Former bound on the index A of Legendre_Phi (the plain recursion).
+   --  Legendre_Phi now accepts every Natural A; no library unit reads
+   --  this constant.
    Legendre_Index_Limit : constant Natural := 40;
 
    --  prime_sums.c: _sum_primes128 and sum_primes128. Sum primes <= High.
@@ -51,10 +53,13 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
                      Prime_Count'Result = 0
                    else Prime_Count'Result <= High - U64'Max (Low, 2) + 1);
 
-   --  legendre_phi.c: _legendre_phi. Counts n in 1 .. X with no prime
-   --  factor among the first A primes. Recursion on A, so A is bounded.
+   --  legendre_phi.c: legendre_phi. Counts n in 1 .. X with no prime
+   --  factor among the first A primes, for every A. A small table for
+   --  A <= 6, the prime count when p_(A + 1) is above the square root of
+   --  X, else a recursion on A with a store of repeated values (local to
+   --  the call). Storage_Error may propagate from the sieve and store.
    function Legendre_Phi (X : U64; A : Natural) return U64
-     with Pre => X <= Prime_Count_Limit and then A <= Legendre_Index_Limit,
+     with Pre => X <= Prime_Count_Limit,
           Post => (if X = 0 or else A = 0 then Legendre_Phi'Result = X)
                   and then Legendre_Phi'Result <= X;
 
@@ -65,19 +70,27 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
      with Pre => N >= 1 and then N <= Nth_Prime_Limit,
           Post => Nth_Prime'Result >= 2;
    --  prime_counts.c: prime_count_lower. Native integer estimate or bound.
-   --  Nth-prime indices must fit the native prime range.
+   --  Nth-prime indices must fit the native prime range. The steps and
+   --  types are those of the C code: long double as Long_Long_Float and
+   --  the NV (double) Li of real.c as Long_Float. The result equals MPU
+   --  (XS build) exactly where Long_Long_Float is the 80-bit x87 type
+   --  (GNAT on x86-64), the type of the C long double.
    function Prime_Count_Lower (High : U64) return U64
      with Pre => True,
           Post => Prime_Count_Lower'Result <= U64'Last;
 
    --  prime_counts.c: prime_count_upper. Native integer estimate or bound.
-   --  Nth-prime indices must fit the native prime range.
+   --  Nth-prime indices must fit the native prime range. Same steps and
+   --  types as the C code; exact match with MPU for the 80-bit
+   --  Long_Long_Float (see Prime_Count_Lower).
    function Prime_Count_Upper (High : U64) return U64
      with Pre => True,
           Post => Prime_Count_Upper'Result <= U64'Last;
 
    --  prime_counts.c: prime_count_approx. Native integer estimate or bound.
-   --  Nth-prime indices must fit the native prime range.
+   --  Nth-prime indices must fit the native prime range. real.c
+   --  RiemannR step by step in Long_Long_Float; exact match with MPU for
+   --  the 80-bit Long_Long_Float (see Prime_Count_Lower).
    function Prime_Count_Approx (High : U64) return U64
      with Pre => True,
           Post => Prime_Count_Approx'Result <= U64'Last;
@@ -89,13 +102,17 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
           Post => Nth_Prime_Lower'Result <= U64'Last;
 
    --  prime_counts.c: nth_prime_upper. Native integer estimate or bound.
-   --  Nth-prime indices must fit the native prime range.
+   --  Nth-prime indices must fit the native prime range. MPU_MAX_PRIME
+   --  once the estimate reaches UV_MAX, as in the C code.
    function Nth_Prime_Upper (N : U64) return U64
      with Pre => N >= 1 and then N <= 425_656_284_035_217_743,
           Post => Nth_Prime_Upper'Result <= U64'Last;
 
    --  prime_counts.c: nth_prime_approx. Native integer estimate or bound.
-   --  Nth-prime indices must fit the native prime range.
+   --  Nth-prime indices must fit the native prime range. real.c
+   --  inverse_R and ld_inverse_R step by step in Long_Long_Float; the
+   --  result is U64'Last (UV_MAX) once ceil (t) reaches it. Exact match
+   --  with MPU for the 80-bit Long_Long_Float (see Prime_Count_Lower).
    function Nth_Prime_Approx (N : U64) return U64
      with Pre => N >= 1 and then N <= 425_656_284_035_217_743,
           Post => Nth_Prime_Approx'Result <= U64'Last;
@@ -126,12 +143,16 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
                     (N >= 1 and then N <= Nth_Prime_Limit);
 
    --  real.c: chebyshev_theta. Sum of natural logs, in real units.
+   --  Starts from the largest point of the real.c _cheby_theta table
+   --  (122 points up to 10**14) at or below N and sieves only from that
+   --  point to N, eight primes per log, in a Neumaier sum.
    --  Storage_Error may propagate from the segmented sieve.
    function Chebyshev_Theta (N : U64) return Long_Float
      with Pre => N <= Prime_Count_Limit,
           Post => Chebyshev_Theta'Result >= 0.0;
 
-   --  real.c: chebyshev_psi. Sum of natural logs, in real units.
+   --  real.c: chebyshev_psi. Sum of natural logs, in real units: the
+   --  Neumaier sum of Chebyshev_Theta (Rootint (N, K)) for each K.
    --  Storage_Error may propagate from the segmented sieve.
    function Chebyshev_Psi (N : U64) return Long_Float
      with Pre => N <= Prime_Count_Limit,
