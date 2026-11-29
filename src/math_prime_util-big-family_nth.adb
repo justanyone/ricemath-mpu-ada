@@ -608,13 +608,16 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    --  decomposition as Powerful_Walk, retaining no generated values.
    function Powerful_Walk_Count
      (Lo, Hi : Big; K : Natural) return Big
+     with Pre => Lo >= 0 and then Hi >= Lo and then K >= 2
    is
       Lo_F : constant Real := To_Real (Lo);
       Hi_F : constant Real := To_Real (Hi);
       Table_Size : constant Natural := Nat (Ar.Rootint (Hi, Small (K + 1)));
       Free : Mark_Array (1 .. Table_Size) := [others => True];
       Total : Big := 0;
+      function Slack (E : Real) return Real;
       function Slack (E : Real) return Real is (1.0E-3 + E * 1.0E-12);
+      function Root_Of (M : Big; Mf : Real; R : Natural) return Big;
       function Root_Of (M : Big; Mf : Real; R : Natural) return Big is
          Est : constant Real := (Hi_F / Mf) ** (1.0 / Real (R));
       begin
@@ -623,6 +626,7 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
          end if;
          return Small (Natural (Real'Floor (Est)));
       end Root_Of;
+      function Possible (Mf : Real; R : Natural) return Boolean;
       function Possible (Mf : Real; R : Natural) return Boolean is
          A_Hi : constant Real := (Hi_F / Mf) ** (1.0 / Real (R));
          A_Lo : constant Real :=
