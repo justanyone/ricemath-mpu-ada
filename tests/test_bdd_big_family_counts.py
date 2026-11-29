@@ -2,11 +2,19 @@
 Build tests/ first. Run with PYTHONDONTWRITEBYTECODE=1 and
 pytest -p no:cacheprovider to keep Python artifacts out of the source tree.
 """
+from pathlib import Path
+import pytest
 import re
 import subprocess
 import time
 import test_bdd_big_foundation as foundation
 from pytest_bdd import given, scenarios, then, when
+
+
+pytestmark = pytest.mark.skipif(
+    not (Path(__file__).resolve().parent / "bin" / "test_runner").is_file(),
+    reason="Build the tests crate with Alire first",
+)
 scenarios("features/big_family_counts.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_family_counts.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-family_counts.ads"
