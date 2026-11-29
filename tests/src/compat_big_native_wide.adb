@@ -25,6 +25,7 @@ with Math_Prime_Util.Big.Sequences;
 with Math_Prime_Util.Big.Iter;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
+with Math_Prime_Util.Vec;
 package body Compat_Big_Native_Wide is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -778,24 +779,28 @@ package body Compat_Big_Native_Wide is
       elsif F = "prime_signature" then
          declare
             Text : Unbounded_String;
+            Exponents : constant Math_Prime_Util.Vec.Int_Vector :=
+              Fn.Prime_Signature (A);
          begin
-            for Exponent of Fn.Prime_Signature (A) loop
+            for I in Exponents.First_Index .. Exponents.Last_Index loop
                if Length (Text) > 0 then
                   Append (Text, " ");
                end if;
-               Append (Text, Image (Exponent));
+               Append (Text, Image (Exponents.Element (I)));
             end loop;
             return To_String (Text);
          end;
       elsif F = "factor_exp" then
          declare
             Text : Unbounded_String;
+            Factors : constant Prime_Power_Vector := Fa.Factor_Exp (A);
          begin
-            for Item of Fa.Factor_Exp (A) loop
+            for I in Factors.First_Index .. Factors.Last_Index loop
                if Length (Text) > 0 then
                   Append (Text, " ");
                end if;
-               Append (Text, Image (Item.Prime) & "^" & Img (Item.Exponent));
+               Append (Text, Image (Factors.Element (I).Prime) & "^"
+                       & Img (Factors.Element (I).Exponent));
             end loop;
             return To_String (Text);
          end;
