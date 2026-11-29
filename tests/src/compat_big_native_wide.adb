@@ -825,6 +825,7 @@ package body Compat_Big_Native_Wide is
    procedure Replay_Third (T : in out Test_Case'Class) is
       package R renames Math_Prime_Util.Random;
       package Br renames Math_Prime_Util.Big.Random;
+      use type Math_Prime_Util.U8;
       Replayed, Typed_Arguments, Failed : Natural := 0;
       --  MPU075_RANDOM_PART_PRODUCT: RandomPrimes.pm:276 rounds a native
       --  product. Only these named random.tsv rows skip bit-exact equality.
