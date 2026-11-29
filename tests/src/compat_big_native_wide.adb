@@ -825,7 +825,7 @@ package body Compat_Big_Native_Wide is
    procedure Replay_Third (T : in out Test_Case'Class) is
       package R renames Math_Prime_Util.Random;
       package Br renames Math_Prime_Util.Big.Random;
-      use type Math_Prime_Util.U8;
+      use type R.Byte;
       Replayed, Typed_Arguments, Failed : Natural := 0;
       --  MPU075_RANDOM_PART_PRODUCT: RandomPrimes.pm:276 rounds a native
       --  product. Only these named random.tsv rows skip bit-exact equality.
@@ -873,6 +873,15 @@ package body Compat_Big_Native_Wide is
          end loop;
          return False;
       end Check_Rounding;
+      --  Preserve the existing replay call while filtering only named rows.
+      procedure Check_Row
+        (File : String; C : Fixture_Support.Case_Record; Actual : String)
+      is
+      begin
+         if not Check_Rounding (C, Actual) then
+            Big_Fixture_Support.Check_Row (File, C, Actual);
+         end if;
+      end Check_Row;
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       function Decode (S : String) return R.Byte_Array is
         ([for I in 1 .. S'Length / 2 => R.Byte'Value
@@ -973,9 +982,7 @@ package body Compat_Big_Native_Wide is
                   declare
                      Actual : constant String := Compute_Random (C);
                   begin
-                     if not Check_Rounding (C, Actual) then
                      Check_Row ("random.tsv", C, Actual);
-                     end if;
                   exception
                      when E : Ada.Assertions.Assertion_Error =>
                         Failed := Failed + 1;
