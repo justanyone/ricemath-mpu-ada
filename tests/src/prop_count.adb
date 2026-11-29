@@ -1,6 +1,11 @@
 with AUnit.Assertions;
 with AUnit.Test_Cases;
+with Ada.Calendar;
+with Ada.Strings.Unbounded;
+with Ada.Text_IO;
+with Fixture_Support;
 with Math_Prime_Util.Count;
+with Math_Prime_Util.Int;
 with Math_Prime_Util.Sieve;
 
 package body Prop_Count is
@@ -107,6 +112,90 @@ package body Prop_Count is
          "concurrent sums use independent scratch storage");
    end Concurrent_Calls;
 
+   procedure Wide_Range_High_Low (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      --  The range is 60_000_001 wide, so the sum comes from two prefix
+      --  sums; each part is below 50_000_000 wide and uses the sieve.
+      Base : constant U64 := 10 ** 12;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Whole : constant Int.Optional_U64 :=
+        Count.Sum_Primes (Base, Base + 60_000_000);
+      Low_Part : constant Int.Optional_U64 :=
+        Count.Sum_Primes (Base, Base + 29_999_999);
+      High_Part : constant Int.Optional_U64 :=
+        Count.Sum_Primes (Base + 30_000_000, Base + 60_000_000);
+   begin
+      Ada.Text_IO.Put_Line
+        ("wide range at 10**12 seconds="
+         & Duration'Image (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
+      AUnit.Assertions.Assert
+        (Whole.Defined and then Low_Part.Defined and then High_Part.Defined,
+         "wide range sums are defined");
+      AUnit.Assertions.Assert
+        (Whole.Value = Low_Part.Value + High_Part.Value,
+         "wide range sum equals the sum of two sieve parts");
+   end Wide_Range_High_Low;
+   procedure Prefix_In_Small_Task (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cases : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.For_Function
+          (Fixture_Support.Load ("count"), "sum_primes");
+      Last_Row : constant Natural := Natural (Cases.Length);
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Replayed : Natural := 0;
+      Failed_Row : Natural := 0;
+      Overflowed : Boolean := False;
+      Saw_Last_Defined : Boolean := False;
+      task type Worker with Storage_Size => 1_000_000;
+      task body Worker is
+         Low, High, Expected : U64;
+         Actual : Int.Optional_U64;
+      begin
+         for I in 1 .. Last_Row loop
+            declare
+               C : constant Fixture_Support.Case_Record := Cases.Element (I);
+            begin
+               if C.Args.Last_Index = 2 and then not C.Undef
+                 and then Fixture_Support.Parse_U64
+                   (Ada.Strings.Unbounded.To_String (C.Args (1)), Low)
+                 and then Low = 0
+                 and then Fixture_Support.Parse_U64
+                   (Ada.Strings.Unbounded.To_String (C.Args (2)), High)
+                 and then High >= 1_000_000_000
+                 and then Fixture_Support.Parse_U64
+                   (Ada.Strings.Unbounded.To_String (C.Result), Expected)
+               then
+                  Actual := Count.Sum_Primes (High);
+                  Replayed := Replayed + 1;
+                  if not Actual.Defined or else Actual.Value /= Expected then
+                     Failed_Row := C.Line_Number;
+                  end if;
+                  if High = 29_505_444_490 then
+                     Saw_Last_Defined := True;
+                  end if;
+               end if;
+            end;
+         end loop;
+      exception
+         when Storage_Error =>
+            Overflowed := True;
+      end Worker;
+   begin
+      declare
+         Run : Worker;
+      begin
+         null;
+      end;
+      Ada.Text_IO.Put_Line
+        ("prefix sums in a 1 MB task rows=" & Natural'Image (Replayed)
+         & " seconds="
+         & Duration'Image (Ada.Calendar."-" (Ada.Calendar.Clock, Start)));
+      AUnit.Assertions.Assert
+        (not Overflowed, "no stack overflow in a task of 1 MB");
+      AUnit.Assertions.Assert (Failed_Row = 0, "fixture row failed");
+      AUnit.Assertions.Assert
+        (Saw_Last_Defined, "the last defined prefix row was replayed");
+   end Prefix_In_Small_Task;
    overriding procedure Register_Tests (T : in out Count_Case) is
    begin
       Registration.Register_Routine
@@ -114,6 +203,10 @@ package body Prop_Count is
       Registration.Register_Routine
         (T, Concurrent_Calls'Access, "concurrent sums");
       Registration.Register_Routine (T, Laws'Access, "sum laws");
+      Registration.Register_Routine
+        (T, Wide_Range_High_Low'Access, "sum wide range at a high low");
+      Registration.Register_Routine
+        (T, Prefix_In_Small_Task'Access, "sum prefix in a small task");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
