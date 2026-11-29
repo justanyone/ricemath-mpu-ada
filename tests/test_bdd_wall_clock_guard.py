@@ -6,7 +6,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 from aunit_support import powers_runner, run_selected, selected_test_passes
 
@@ -69,8 +68,8 @@ given("the compiled powers test runner", target_fixture="powers_runner")(powers_
 @when("the range boundary spans run", target_fixture="span_results")
 def run_spans(powers_runner):
     return [run_selected(powers_runner, name) for name in (
-        "Compat_Ranges : raised boundaries",
-        "Compat_Ranges_Combinat : wide boundaries",
+        "Compat_Ranges : family boundaries",
+        "Compat_Ranges_Combinat : combinatorial boundaries",
         "Compat_Ranges_Rational : farey boundaries",
     )]
 

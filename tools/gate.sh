@@ -16,6 +16,29 @@ step() { echo "== gate: $*"; }
 . ./tools/gate_verdict.sh
 step bdd-check-tests; nice -n 10 python3 -I tools/test_check_bdd.py
 step bdd-check;       nice -n 10 python3 -I tools/check_bdd.py
+step wall-clock-check
+nice -n 10 python3 -I - <<'PYTHON'
+from decimal import Decimal
+from pathlib import Path
+import re
+import sys
+
+literal = re.compile(
+    r"<\s*([0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)"
+)
+failed = False
+for path in sorted(Path("tests/src").rglob("*")):
+    if not path.is_file():
+        continue
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if "To_Duration" not in line:
+            continue
+        if any(Decimal(match.group(1).replace("_", "")) < 60
+               for match in literal.finditer(line)):
+            print(f"{path}:{number}: {line.strip()}")
+            failed = True
+sys.exit(1 if failed else 0)
+PYTHON
 step build-development; nice -n 10 alr -n build --development
 step build-release;     nice -n 10 alr -n build --release
 step tests-build;       (cd tests && nice -n 10 alr -n build)

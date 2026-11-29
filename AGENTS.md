@@ -69,7 +69,8 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
    `docs/mutation-testing.md`, reasoning each as equivalent or killing it with a test.
 7. A bug fix starts with a failing test that reproduces it.
 8. Tests are deterministic and offline, finish in the gate's time budget, and write only under the build
-   directory (`obj/`), never under `/tmp` or the source tree.
+   directory (`obj/`), never under `/tmp` or the source tree. A test asserts no wall-clock limit below
+   60 seconds; a time budget of the design is a comment and a printed measure.
 
 ## Process
 
