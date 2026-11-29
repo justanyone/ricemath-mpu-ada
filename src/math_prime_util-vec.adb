@@ -472,6 +472,46 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
    function Setinvert (Set, Values : Int_Vector) return Int_Vector is
      (Setdelta (Set, Values));
 
+   procedure Setinsert
+     (Set : in out Int_Vector; Values : Int_Vector; Inserted : out Natural)
+   is
+      Old : constant Natural := Natural (Toset (Set).Length);
+   begin
+      Set := Setunion (Set, Values);
+      Inserted := Natural (Set.Length) - Old;
+   end Setinsert;
+   procedure Setremove
+     (Set : in out Int_Vector; Values : Int_Vector; Removed : out Natural)
+   is
+      Old : constant Natural := Natural (Toset (Set).Length);
+   begin
+      Set := Setminus (Set, Values);
+      Removed := Old - Natural (Set.Length);
+   end Setremove;
+   procedure Setinvert
+     (Set : in out Int_Vector; Values : Int_Vector; Change : out Integer)
+   is
+      Old : constant Integer := Integer (Toset (Set).Length);
+   begin
+      Set := Setdelta (Set, Values);
+      Change := Integer (Set.Length) - Old;
+   end Setinvert;
+   function Setbinop_Big
+     (Left : Int_Vector; Right : access constant Int_Vector := null)
+      return Int_Vector
+   is
+      A : constant Int_Vector := Toset (Left);
+      B : constant Int_Vector :=
+        (if Right = null then A else Toset (Right.all));
+      Acc : Int_Vector;
+   begin
+      for I in A.First_Index .. A.Last_Index loop
+         for J in B.First_Index .. B.Last_Index loop
+            Acc.Append (Block (A.Element (I), B.Element (J)));
+         end loop;
+      end loop;
+      return Toset (Acc);
+   end Setbinop_Big;
    function Set_Is_Disjoint (Left, Right : Int_Vector) return Boolean is
    begin
       for V of Left loop

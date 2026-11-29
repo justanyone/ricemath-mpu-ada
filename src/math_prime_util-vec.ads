@@ -205,6 +205,31 @@ package Math_Prime_Util.Vec with SPARK_Mode => Off is
    function Setinvert (Set, Values : Int_Vector) return Int_Vector
      with Pre => True, Post => True;
 
+   --  XS.xs setinsert, in place. Set becomes the sorted unique union of
+   --  Set and Values; Inserted counts the elements that were new.
+   procedure Setinsert
+     (Set : in out Int_Vector; Values : Int_Vector; Inserted : out Natural)
+     with Pre => True, Post => Inserted <= Natural (Values.Length);
+   --  XS.xs setremove, in place. Set loses the Values; Removed counts the
+   --  elements that were taken out.
+   procedure Setremove
+     (Set : in out Int_Vector; Values : Int_Vector; Removed : out Natural)
+     with Pre => True, Post => Removed <= Natural (Set'Old.Length);
+   --  XS.xs setinvert, in place. Set becomes the sorted unique symmetric
+   --  difference; Change is the new size minus the old size.
+   procedure Setinvert
+     (Set : in out Int_Vector; Values : Int_Vector; Change : out Integer)
+     with Pre => True, Post => True;
+   --  PP.pm setbinop (the U64 form is in Vec.Folds). Block is applied to
+   --  every pair of the canonical Left and Right; the result is the sorted
+   --  unique set of the values. A null Right means Left with itself; pass
+   --  an access to an empty vector for an explicit empty second set.
+   --  Exceptions of Block propagate to the caller.
+   generic
+      with function Block (A, B : BI.Big_Integer) return BI.Big_Integer;
+   function Setbinop_Big
+     (Left : Int_Vector; Right : access constant Int_Vector := null)
+      return Int_Vector;
    --  XS.xs setcontains. Every value is in the set. Empty values is true.
    function Setcontains (Set, Values : Int_Vector) return Boolean
      with Pre => True, Post => True;

@@ -7,13 +7,10 @@ import pytest
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 
-# Reuse the runner and AUnit verdict steps from the existing power feature.
-from aunit_support import run_selected
-
 # Public entry points are discovered dynamically by pytest and pytest-bdd.
 __all__ = ["power_inventory", "pytest_plugins", "replay_power_families"]
 
-pytest_plugins = ("aunit_support",)
+pytest_plugins = ("bdd_steps",)
 
 bdd.scenarios("features/compat_power_families.feature")
 
@@ -21,6 +18,9 @@ bdd.scenarios("features/compat_power_families.feature")
 # Justification: select the new accounted replay in the existing checked runner.
 @bdd.when("I replay all requested power families", target_fixture="result")
 def replay_power_families(powers_runner):
+    # Import after pytest registers the shared step module as a plugin.
+    from aunit_support import run_selected
+
     return run_selected(powers_runner, "Compat_Powers : families replay")
 
 
