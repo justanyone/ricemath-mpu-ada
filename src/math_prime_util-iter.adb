@@ -1,4 +1,5 @@
 with Ada.Containers.Generic_Array_Sort;
+with Math_Prime_Util.Count;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
 
@@ -66,6 +67,62 @@ package body Math_Prime_Util.Iter is
       Result := Cursor.Current;
       Next (Cursor);
    end Iterate;
+
+   function Tell_I (Cursor : Prime_Object) return Int.Optional_U64 is
+     (if Cursor.Current.Defined then
+         (Defined => True, Value => Count.Prime_Count (Cursor.Current.Value))
+      else (Defined => False));
+
+   function Pred (N : U64) return Boolean is
+     (Primality.Is_Prime (N) /= 0);
+
+   function Ith (N : U64) return Int.Optional_U64 is
+     (Count.Nth_Prime_Checked (N));
+
+   procedure Seek_To_I (Cursor : in out Prime_Object; N : U64) is
+      P : constant Int.Optional_U64 := Ith (N);
+   begin
+      if N = 0 then
+         Rewind (Cursor, 2);
+      elsif P.Defined then
+         Rewind (Cursor, P.Value);
+      else
+         Cursor.Current := (Defined => False);
+      end if;
+   end Seek_To_I;
+
+   procedure Seek_To_Value (Cursor : in out Prime_Object; N : U64) is
+   begin
+      Rewind (Cursor, N);
+   end Seek_To_Value;
+
+   function Value_To_I (N : U64) return Int.Optional_U64 is
+     (if Pred (N) then
+         (Defined => True, Value => Count.Prime_Count (N))
+      else (Defined => False));
+
+   function Value_To_I_Ceil (N : U64) return Int.Optional_U64 is
+      P : constant Int.Optional_U64 :=
+        (if N <= 2 then (Defined => True, Value => 2)
+         else Sieve.Next_Prime (N - 1));
+   begin
+      if P.Defined then
+         return (Defined => True, Value => Count.Prime_Count (P.Value));
+      else
+         return (Defined => False);
+      end if;
+   end Value_To_I_Ceil;
+
+   function Value_To_I_Floor (N : U64) return U64 is
+     (Count.Prime_Count (N));
+
+   function Value_To_I_Estimate (N : U64) return U64 is
+     (Count.Prime_Count_Approx (N));
+
+   function I_Start return U64 is (1);
+   function Values_Min return U64 is (2);
+   function Values_Max return Int.Optional_U64 is (Defined => False);
+   function Oeis_Anum return String is ("A000040");
 
    procedure Print_Primes
      (Low, High : U64;

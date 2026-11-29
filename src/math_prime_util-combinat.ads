@@ -126,6 +126,14 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    function Is_Polygonal (N, K : U64) return Boolean
      with Pre => K >= 3,
           Post => (if N <= 1 then Is_Polygonal'Result);
+   --  Util.pm: is_polygonal (n, k, \root); util.c: polygonal_root. As
+   --  above, and Root is the index of N when True (N itself for N <= 1),
+   --  and 0 when False.
+   function Is_Polygonal (N, K : U64; Root : out U64) return Boolean
+     with SPARK_Mode => Off,
+          Pre => K >= 3,
+          Post => (if N <= 1 then Is_Polygonal'Result and then Root = N)
+                  and then (if not Is_Polygonal'Result then Root = 0);
 
    --  util.c: pillai_v. Smallest V with V! = -1 mod N and N mod V /= 1,
    --  else 0.

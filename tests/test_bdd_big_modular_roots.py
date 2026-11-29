@@ -118,8 +118,13 @@ def accounting(completed):
     total = (623 + 18 + wide["arith"] + wide["owner"]
              + c["modular"] - NAMED_SKIPS + c["helpers"] + c["wide"])
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
-    assert lines == [f"replay compat_big_modular replayed={total} "
-                     f"skipped={NAMED_SKIPS}"], lines
+    # Later rows extend the unit; test_bdd_big_modular_groups.py asserts the
+    # final total of the one summary line.
+    match = re.fullmatch(
+        r"replay compat_big_modular replayed=(\d+) skipped=(\d+)", lines[0])
+    assert len(lines) == 1 and match, lines
+    assert int(match.group(1)) >= total, lines
+    assert int(match.group(2)) == NAMED_SKIPS, lines
 # Justification: criterion 3 bounds the unit run to one minute.
 @then("the unit passes within one minute")
 def within_minute(runner):

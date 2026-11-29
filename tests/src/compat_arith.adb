@@ -481,9 +481,38 @@ package body Compat_Arith is
       return AUnit.Format ("Compat_Arith");
    end Name;
 
+   --  Generic_Divisor_Sum with F (D) = D**K equals Divisor_Sum (N, K).
+   procedure Check_Generic_Divisor_Sum (T : in out Test_Case'Class) is
+      K : U64 := 0;
+      function Power (D : U64) return U64 is
+         R : U64 := 1;
+      begin
+         for I in 1 .. K loop
+            R := R * D;
+         end loop;
+         return R;
+      end Power;
+      function Generic_Sum is new Generic_Divisor_Sum (Power);
+      G, W : Optional_U64;
+   begin
+      Assert (T.Name /= null, "named test case");
+      for Exponent in 0 .. 3 loop
+         K := U64 (Exponent);
+         for N in 0 .. 10_000 loop
+            G := Generic_Sum (U64 (N));
+            W := Divisor_Sum (U64 (N), K);
+            Assert (G.Defined = W.Defined
+                    and then (not G.Defined or else G.Value = W.Value),
+                    "generic divisor sum" & N'Image & " k" & K'Image);
+         end loop;
+      end loop;
+   end Check_Generic_Divisor_Sum;
+
    overriding procedure Register_Tests (T : in out Arith_Case) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine
+        (T, Check_Generic_Divisor_Sum'Access, "generic divisor_sum");
       Register_Routine (T, Test_Euler_Phi'Access, "euler_phi");
       Register_Routine (T, Test_Jordan_Totient'Access, "jordan_totient");
       Register_Routine (T, Test_Moebius'Access, "moebius");

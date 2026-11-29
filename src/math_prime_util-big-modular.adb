@@ -1,3 +1,4 @@
+with Ada.Containers.Ordered_Maps;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Errors;
 with Math_Prime_Util.Vec;
@@ -1165,4 +1166,505 @@ package body Math_Prime_Util.Big.Modular is
          return (Defined => False);
       end;
    end Cornacchia;
+   --  Unit-group functions: znlog, znorder, znprimroot, is_primitive_root,
+   --  Carmichael tests and pisano_period, after PP.pm (znlog, znorder,
+   --  _znorder_prime_power, znprimroot, is_primitive_root, is_carmichael,
+   --  is_quasi_carmichael, pisano_period) and reference/mpu/znlog.c.
+   --  Largest baby-step table and giant-step count of a discrete logarithm.
+   Baby_Limit : constant := 2_000_000;
+   Giant_Limit : constant := 20_000_000;
+   --  Baby steps of the search: group element to exponent.
+   package Baby_Maps is new Ada.Containers.Ordered_Maps
+     (Key_Type => Big, Element_Type => Natural, "<" => BI."<");
+   --  Largest exponent that znlog tries before it factors anything.
+   Trial_Limit : constant := 200;
+   --  Cofactor length above which is_carmichael stops factoring.
+   Carmichael_Digits : constant := 50;
+   --  Valuation of two in a positive N.
+   function Two_Valuation (N : Big) return Natural;
+   function Two_Valuation (N : Big) return Natural is
+      M : Big := N;
+      E : Natural := 0;
+   begin
+      while M mod 2 = 0 loop
+         M := M / 2;
+         E := E + 1;
+      end loop;
+      return E;
+   end Two_Valuation;
+   --  PP.pm: _znorder_prime_power. Order of the unit A modulo P ** E for a
+   --  prime P, with PE = P ** E.
+   function Order_Prime_Power (A, P : Big; E : Positive) return Big;
+   function Order_Prime_Power (A, P : Big; E : Positive) return Big is
+      PE : constant Big := P ** E;
+      AM : constant Big := A mod PE;
+      Ord : Big;
+      S : Natural;
+      PPow : Big;
+      Q : Big;
+      Level : Positive := 1;
+   begin
+      if AM <= 1 then
+         return 1;
+      elsif P = 2 then
+         if E = 1 then
+            return 1;
+         elsif E = 2 then
+            return (if AM mod 4 = 1 then 1 else 2);
+         elsif AM mod 4 = 1 then
+            S := Two_Valuation (AM - 1);
+            return 2 ** (if E > S then E - S else 0);
+         end if;
+         S := Two_Valuation (AM + 1);
+         return 2 ** (if E > S then E - S else 1);
+      end if;
+      Ord := P - 1;
+      for F of Fa.Factor_Exp (P - 1) loop
+         Q := F.Prime;
+         while Ord mod Q = 0 and then Powm (AM, Ord / Q, P) = 1 loop
+            Ord := Ord / Q;
+         end loop;
+      end loop;
+      if E > 1 then
+         PPow := P * P;
+         while Level < E and then Powm (A, Ord, PPow) = 1 loop
+            Level := Level + 1;
+            PPow := PPow * P;
+         end loop;
+         if E > Level then
+            Ord := Ord * P ** (E - Level);
+         end if;
+      end if;
+      return Ord;
+   end Order_Prime_Power;
+   function Znorder (A, N : BI.Big_Integer) return Optional_Big is
+      Md : constant Big := abs N;
+      X : Big;
+      Order : Big := 1;
+   begin
+      if Md = 0 then
+         return Undefined;
+      elsif Md = 1 then
+         return (True, 1);
+      end if;
+      X := A mod Md;
+      if X = 0 then
+         return Undefined;
+      elsif X = 1 then
+         return (True, 1);
+      elsif Ar.Gcd (X, Md) /= 1 then
+         return Undefined;
+      end if;
+      for F of Factors_Of (Md) loop
+         Order := Ar.Lcm (Order,
+                          Order_Prime_Power (X, F.Prime, F.Exponent));
+      end loop;
+      return (True, Order);
+   end Znorder;
+   --  znlog.c: baby-step giant-step. The X in 0 .. Order - 1 with
+   --  G ** X = A modulo M for a G of prime order Order; undefined when A
+   --  is not a power of G. A search beyond the table and giant-step limits
+   --  raises Constraint_Error.
+   function Baby_Giant (A, G, M, Order : Big) return Optional_Big;
+   function Baby_Giant (A, G, M, Order : Big) return Optional_Big is
+      Root : constant Big := Ar.Sqrtint (Order) + 1;
+      Width : constant Natural :=
+        (if Root > BI.To_Big_Integer (Baby_Limit) then Baby_Limit
+         else Natural (BI.To_Integer (Root)));
+      Giants : constant Big := (Order - 1) / BI.To_Big_Integer (Width);
+      Table : Baby_Maps.Map;
+      V : Big := 1;
+      Step, W : Big;
+      Where : Baby_Maps.Cursor;
+   begin
+      if Giants > BI.To_Big_Integer (Giant_Limit) then
+         raise Constraint_Error with "znlog: subgroup out of reach";
+      end if;
+      for J in 0 .. Width - 1 loop
+         if not Table.Contains (V) then
+            Table.Insert (V, J);
+         end if;
+         V := Mulm (V, G, M);
+      end loop;
+      Step := Invm (V, M);
+      W := A mod M;
+      for I in 0 .. Natural (BI.To_Integer (Giants)) loop
+         Where := Table.Find (W);
+         if Baby_Maps.Has_Element (Where) then
+            declare
+               X : constant Big := BI.To_Big_Integer (I)
+                 * BI.To_Big_Integer (Width)
+                 + BI.To_Big_Integer (Baby_Maps.Element (Where));
+            begin
+               if X < Order then
+                  return (True, X);
+               end if;
+            end;
+         end if;
+         W := Mulm (W, Step, M);
+      end loop;
+      return Undefined;
+   end Baby_Giant;
+   --  znlog.c: znlog_ph. The X with G ** X = A modulo M for a unit G of
+   --  the given Order, by Pohlig-Hellman over the prime powers of Order and
+   --  the Chinese remainder; undefined when A is not a power of G.
+   function Pohlig_Hellman (A, G, M, Order : Big) return Optional_Big;
+   function Pohlig_Hellman (A, G, M, Order : Big) return Optional_Big is
+      Inverse_G : constant Big := Invm (G, M);
+      R : Big := 0;
+      Product : Big := 1;
+   begin
+      for F of Fa.Factor_Exp (Order) loop
+         declare
+            Q : constant Big := F.Prime;
+            Base : constant Big := Powm (G, Order / Q, M);
+            QE : Big := 1;
+            X : Big := 0;
+            Digit_Power, H, T : Big;
+            Digit : Optional_Big;
+            Count : Natural := F.Exponent;
+         begin
+            while Count > 0 loop
+               Count := Count - 1;
+               Digit_Power := QE;
+               QE := QE * Q;
+               H := Powm (Mulm (A, Powm (Inverse_G, X, M), M),
+                          Order / QE, M);
+               Digit := Baby_Giant (H, Base, M, Q);
+               if not Digit.Defined then
+                  return Undefined;
+               end if;
+               X := X + Digit.Value * Digit_Power;
+            end loop;
+            T := Mulm ((X - R) mod QE, Invm (Product mod QE, QE), QE);
+            R := R + Product * T;
+            Product := Product * QE;
+         end;
+      end loop;
+      if Powm (G, R, M) /= A then
+         return Undefined;
+      end if;
+      return (True, R);
+   end Pohlig_Hellman;
+   function Znlog (A, G, N : BI.Big_Integer) return Optional_Big is
+      Md : constant Big := abs N;
+      Target, Base, Modulus, D, Accumulator, V : Big;
+      Offset : Natural := 0;
+      Order : Optional_Big;
+      R : Optional_Big;
+   begin
+      if Md = 0 then
+         return Undefined;
+      elsif Md = 1 then
+         return (True, 0);
+      end if;
+      Target := A mod Md;
+      Base := G mod Md;
+      --  Short exponents also avoid expensive order computations.
+      V := 1;
+      for I in 0 .. Trial_Limit loop
+         if V = Target then
+            return (True, BI.To_Big_Integer (I));
+         end if;
+         exit when BI.To_Big_Integer (I) >= Md;
+         V := Mulm (V, Base, Md);
+      end loop;
+      if Md <= Trial_Limit then
+         return Undefined;
+      end if;
+      Modulus := Md;
+      Accumulator := 1;
+      D := Ar.Gcd (Base, Modulus);
+      --  znlog.c: znlog_non_coprime strips common factors first.
+      while D > 1 loop
+         if Target = Accumulator then
+            return (True, BI.To_Big_Integer (Offset));
+         elsif Target mod D /= 0 then
+            return Undefined;
+         end if;
+         Target := Target / D;
+         Modulus := Modulus / D;
+         Offset := Offset + 1;
+         if Modulus = 1 then
+            return (True, BI.To_Big_Integer (Offset));
+         end if;
+         Accumulator := Mulm (Accumulator, Base / D, Modulus);
+         D := Ar.Gcd (Base, Modulus);
+      end loop;
+      Target := Mulm (Target, Invm (Accumulator, Modulus), Modulus);
+      Base := Base mod Modulus;
+      Order := Znorder (Base, Modulus);
+      R := Pohlig_Hellman (Target, Base, Modulus, Order.Value);
+      if R.Defined then
+         return (True, R.Value + BI.To_Big_Integer (Offset));
+      end if;
+      return R;
+   end Znlog;
+   --  The prime power factorization of M when it has exactly one prime.
+   function Prime_Power_Of (M : Big; P : out Big; K : out Positive)
+      return Boolean;
+   function Prime_Power_Of (M : Big; P : out Big; K : out Positive)
+      return Boolean
+   is
+      F : constant Fa.Prime_Power_Vector := Factors_Of (M);
+   begin
+      P := 0;
+      K := 1;
+      if Natural (F.Length) /= 1 then
+         return False;
+      end if;
+      P := F.First_Element.Prime;
+      K := F.First_Element.Exponent;
+      return True;
+   end Prime_Power_Of;
+   --  PP.pm: is_primitive_root, the part after the generic tests. X is a
+   --  unit below P ** K that is not a square; Fphi factors P - 1.
+   function Generates (X, P : Big; K : Positive;
+                       Fphi : Fa.Prime_Power_Vector) return Boolean;
+   function Generates (X, P : Big; K : Positive;
+                       Fphi : Fa.Prime_Power_Vector) return Boolean is
+      Phi : constant Big := P - 1;
+   begin
+      if K > 1 and then Powm (X, Phi, P * P) = 1 then
+         return False;
+      elsif Ar.Kronecker (X, P) /= -1 then
+         return False;
+      end if;
+      for F of Fphi loop
+         if Powm (X, Phi / F.Prime, P) = 1 then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Generates;
+   function Is_Primitive_Root (A, N : BI.Big_Integer) return Boolean is
+      Md : constant Big := abs N;
+      X, M, P : Big;
+      K : Positive;
+   begin
+      if Md <= 1 then
+         return Md = 1;
+      end if;
+      X := A mod Md;
+      if Md <= 4 then
+         return X = Md - 1;
+      elsif X <= 1 or else Md mod 4 = 0 then
+         return False;
+      end if;
+      M := Md;
+      if M mod 2 = 0 then
+         if X mod 2 = 0 then
+            return False;
+         end if;
+         M := M / 2;
+      end if;
+      if Ar.Gcd (X, M) /= 1 or else Ar.Is_Square (X)
+        or else not Prime_Power_Of (M, P, K)
+      then
+         return False;
+      end if;
+      return Generates (X, P, K, Fa.Factor_Exp (P - 1));
+   end Is_Primitive_Root;
+   function Znprimroot (N : BI.Big_Integer) return Optional_Big is
+      Md : constant Big := abs N;
+      Even : constant Boolean := Md mod 2 = 0;
+      M : Big;
+      P, A : Big;
+      K : Positive;
+   begin
+      if Md = 0 then
+         return Undefined;
+      elsif Md <= 4 then
+         return (True, Md - 1);
+      elsif Md mod 4 = 0 then
+         return Undefined;
+      end if;
+      M := (if Even then Md / 2 else Md);
+      if not Prime_Power_Of (M, P, K) then
+         return Undefined;
+      elsif P = 3 and then Even then
+         return (True, 5);
+      end if;
+      declare
+         Fphi : constant Fa.Prime_Power_Vector := Fa.Factor_Exp (P - 1);
+      begin
+         A := 1;
+         loop
+            A := A + 1;
+            if Even then
+               A := A + 1;
+            end if;
+            exit when A >= P;
+            if A /= 4 and then A /= 8 and then A /= 9
+              and then Generates (A, P, K, Fphi)
+            then
+               return (True, A);
+            end if;
+         end loop;
+      end;
+      return Undefined;
+   end Znprimroot;
+   function Is_Carmichael (N : BI.Big_Integer) return Boolean is
+      Small : constant array (Positive range <>) of Natural :=
+        [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43];
+      Squares : constant array (Positive range <>) of Natural :=
+        [9, 25, 49, 121];
+      Fn : Big := N;
+      Pb, A, G : Big;
+      Tests : Natural := 138;
+   begin
+      if N < 561 or else N mod 2 = 0 then
+         return False;
+      end if;
+      for S of Squares loop
+         if N mod BI.To_Big_Integer (S) = 0 then
+            return False;
+         end if;
+      end loop;
+      --  Korselt's criterion for the small divisors.
+      for S of Small loop
+         Pb := BI.To_Big_Integer (S);
+         if Fn mod Pb = 0 then
+            if (N - 1) mod (Pb - 1) /= 0 then
+               return False;
+            end if;
+            Fn := Fn / Pb;
+            if Fn mod Pb = 0 then
+               return False;
+            end if;
+         end if;
+      end loop;
+      if Powm (2, N - 1, N) /= 1 then
+         return False;
+      end if;
+      --  Too large to factor: PP.pm tests the primes 41 to 877 as bases.
+      if Image (Fn)'Length > Carmichael_Digits then
+         if Pr.Is_Prime (N) /= 0 then
+            return False;
+         end if;
+         A := 37;
+         while Tests > 0 loop
+            Tests := Tests - 1;
+            A := Pr.Next_Prime (A);
+            G := Ar.Gcd (A, Fn);
+            if G = 1 then
+               if Powm (A, N - 1, N) /= 1 then
+                  return False;
+               end if;
+            elsif G /= A or else (N - 1) mod (A - 1) /= 0 then
+               return False;
+            else
+               Fn := Fn / A;
+            end if;
+         end loop;
+         return True;
+      end if;
+      declare
+         F : constant Fa.Prime_Power_Vector := Fa.Factor_Exp (N);
+      begin
+         if Natural (F.Length) < 3 then
+            return False;
+         end if;
+         for X of F loop
+            if X.Exponent > 1 or else (N - 1) mod (X.Prime - 1) /= 0 then
+               return False;
+            end if;
+         end loop;
+      end;
+      return True;
+   end Is_Carmichael;
+   function Is_Quasi_Carmichael (N : BI.Big_Integer) return Natural is
+      F : Fa.Prime_Power_Vector;
+      First, Last, K : Big;
+      Bases : Natural := 0;
+      --  Every prime factor P has P - B dividing N - B (and not zero).
+      function Is_Base (B : Big) return Boolean;
+      function Is_Base (B : Big) return Boolean is
+         J : Big;
+      begin
+         for X of F loop
+            J := X.Prime - B;
+            if J = 0 or else (N - B) mod J /= 0 then
+               return False;
+            end if;
+         end loop;
+         return True;
+      end Is_Base;
+   begin
+      if N < 35 or else N mod 4 = 0 or else N mod 9 = 0
+        or else N mod 25 = 0 or else N mod 49 = 0 or else N mod 121 = 0
+      then
+         return 0;
+      end if;
+      F := Fa.Factor_Exp (N);
+      if Natural (F.Length) < 2 then
+         return 0;
+      end if;
+      for X of F loop
+         if X.Exponent > 1 then
+            return 0;
+         end if;
+      end loop;
+      First := F.First_Element.Prime;
+      Last := F.Last_Element.Prime;
+      if Natural (F.Length) = 2 then
+         for D of Fa.Divisors (N / First - 1, First - 1) loop
+            if Is_Base (First - D) then
+               Bases := Bases + 1;
+            end if;
+         end loop;
+         return Bases;
+      end if;
+      for D of Fa.Divisors (Last * (N / Last - 1)) loop
+         K := Last - D;
+         if K /= 0 and then K < First and then Is_Base (K) then
+            Bases := Bases + 1;
+         end if;
+      end loop;
+      return Bases;
+   end Is_Quasi_Carmichael;
+   --  PP.pm: _pisano_pp. The Pisano period of the prime power P ** E.
+   function Pisano_Prime_Power (P : Big; E : Positive) return Big;
+   function Pisano_Prime_Power (P : Big; E : Positive) return Big is
+      K : Big;
+      RK : Big;
+      Count : Natural;
+   begin
+      if P = 2 then
+         return 3 * 2 ** (E - 1);
+      end if;
+      K := P - BI.To_Big_Integer (Ar.Kronecker (5, P));
+      for F of Fa.Factor_Exp (K) loop
+         Count := F.Exponent;
+         while Count > 0 loop
+            Count := Count - 1;
+            RK := K / F.Prime;
+            exit when Lucasumod (1, -1, RK, P).Value /= 0;
+            K := RK;
+         end loop;
+      end loop;
+      return K * P ** (E - 1);
+   end Pisano_Prime_Power;
+   function Pisano_Period (N : BI.Big_Integer) return Optional_Big is
+      Table : constant array (0 .. 10) of Natural :=
+        [0, 1, 3, 8, 6, 20, 24, 16, 12, 24, 60];
+      K : Big := 1;
+      Limit, Ret : Big;
+   begin
+      if N <= 10 then
+         return (True, BI.To_Big_Integer (Table (BI.To_Integer (N))));
+      end if;
+      for F of Fa.Factor_Exp (N) loop
+         K := Ar.Lcm (K, Pisano_Prime_Power (F.Prime, F.Exponent));
+      end loop;
+      Limit := 6 * N;
+      Ret := K;
+      while Ret <= Limit loop
+         if Lucasumod (1, -1, Ret - 1, N).Value = 1 then
+            return (True, Ret);
+         end if;
+         Ret := Ret + K;
+      end loop;
+      return Undefined;
+   end Pisano_Period;
 end Math_Prime_Util.Big.Modular;
