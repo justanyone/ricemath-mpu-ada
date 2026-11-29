@@ -239,6 +239,38 @@ Replay counters from the gate will be inserted here.
 
 Counter interpretation: `big-foundation*` exercises synthetic accounting rather than fixture coverage; `big-arith` and its subgroup counters overlap `big-arith-all`. Duplicate `Compat_Arith` and `Compat_Modular` registrations repeat their counts. Other counters cover selected function families or combine several files. A skipped native row can be replayed by a bigint unit. Consequently the raw lines alone cannot establish unique replayed/skipped totals for every fixture. Missing per-file counters remain an audit limitation, not zero skips.
 
+
+Skip classes identified in the existing replay code (native-tier exclusions can overlap rows replayed by Big units):
+
+| Class | Files / units | Reason or replacement check |
+| --- | --- | --- |
+| Native range / signed input / wide result | native fixture families, `Compat_Wide`, Big replay units | U64/U128 or subtype boundary; bigint replays cover selected exclusions, native optional overflow is checked as undefined. |
+| Trial-factor budget | `factor.tsv`, `Compat_Factor` | Least factor above 1,000,000 with no earlier limit stop; composite wheel walk exceeds the replay budget. |
+| Exact power-count budget | `families.tsv`, `Compat_Powers` | Exact prime-power count above 10^8 or nth index above 10^6. |
+| Native power domain / successor exhaustion / saturation | `families.tsv`, `Compat_Powers` | Outside Power_Domain; successor beyond U64; approximation index beyond Max_Perfect_Power_Index. |
+| Floating-point bound differences | `families.tsv`, `Compat_Powers` / `Compat_Families` | Two prime-power bounds at U64'Last; Li endpoints and approximation spellings use tolerance or alternate checks. |
+| Abundance XS signed wrap | `arith.tsv:8419`, `Compat_Arith` | Upstream finding 2; exact signed result asserted. |
+| Tau_Above_U64 | `arith.tsv`, `Compat_Arith` | Native Ramanujan tau result width. |
+| Frobenius wrapper / delicate-prime fallback | `primality.tsv`, `Compat_Primality` | Successful Perl bigint wrapper rows exceed the native API; delicate-prime sentinel -1 is undefined natively. |
+| Iterator bigint successor | `iter.tsv`, `Compat_Iter` | Unrepresentable ERROR inputs, streams crossing U64, constructor rows and bigint successors; Big.Iter checks unbounded cases. |
+| Combinatorial subtype / contract limits | `combinat.tsv`, `Compat_Combinat` | Signed inputs, invalid Stirling kind, permutation length/index bounds, integer-complexity and Frobenius limits; Big units cover selected signed/wide rows. |
+| Rational native domain | `rational.tsv`, `Compat_Rational` | Native result overflow, bigint Stern–Brocot traversal, and next_farey denominator outside F_N. |
+| Perl scalar spelling | `vec.tsv`, `Compat_Vec` | Leading-zero spelling retained by XS but canonicalized by Big_Integer; finding 5. Reference-array examples in Perl are not integer fixtures. |
+| PP false as empty string | `bigint_primality.tsv`, `Compat_Big_Primality` | Empty false result differs from numeric 0; correct value asserted. |
+| PP binomialmod ERROR | `bigint_modular.tsv`, `Compat_Big_Modular` | 34 rows, upstream finding 8; exact modular binomial checked independently. |
+| PP root overflow | `bigint_modular.tsv:294,295,438,439`, `Compat_Big_Modular` | 4 rows, finding 19; correct roots checked for validity and completeness. |
+| XS perfect-power formula | `bigint_family_bounds.tsv`, `Compat_Big_Family_Bounds` | 3 rows, xs-calls-perfect_powers.c-up-to-the-native-index; native result checked. |
+| XS prime counting of U64 roots | same | 42 rows, xs-prime_count-of-u64-roots-is-c-not-pure-perl; native value / 12-digit agreement checked. |
+| XS Ei implementation | same | 10 rows, xs-ei-of-real.c-not-pure-perl; 12-digit agreement checked. |
+| XS lucky search | same | 4 rows, xs-nth_lucky-of-lucky_numbers.c-below-2**64; search definition checked. |
+| Powerful algorithm bound | `bigint_family_nth.tsv`, `Compat_Big_Family_Nth` | Range roots above Powerful_Root_Limit or the package's reported bound; each skipped row prints its reason. |
+| Digit length contract | `bigint_digits.tsv`, `Compat_Big_Digits` | Length above Digit_Operations.Bigints contract limit. |
+| Decimal exponent contract | same | toint exponent >= 39 rejected by the existing Bigints implementation. |
+| Bignum_Limit | `bigint_proving.tsv`, `Compat_Big_Proving` | Standard big-integer storage limit (6432 bits), printed by row. |
+| Approx_Differs | `real.tsv:488,490`, `Compat_Big_Native_Wide` | Last digits differ; relative agreement within 10^-9 checked. |
+
+These classes describe the inspected replay exclusions; they are not a claim that every row omitted by every historical test has a runtime skip counter. The runtime skip lines below provide the available row-specific evidence.
+
 ## 3. Export inventory
 
 ```sh
