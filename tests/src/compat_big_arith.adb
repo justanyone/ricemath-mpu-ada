@@ -329,7 +329,7 @@ package body Compat_Big_Arith is
    begin
       Assert (T.Name /= null, "named Euclidean edges");
       declare
-         A : constant BI.Big_Integer := Big (2) ** 3_299 + 1;
+         A : constant BI.Big_Integer := Big (2) ** 3_299 + Big (1);
       begin
          Assert (Ar.Lcm (A, A) = A,
                  "large equal LCM avoids oversized postcondition product");
