@@ -4,3 +4,4 @@ I will change only the milestone note and this required worker record, leaving s
 Missing evidence will be identified explicitly rather than claimed as verified.
 The gate reached the development build but Alire could not write its runtime temporary file; retrying with XDG_RUNTIME_DIR and TMPDIR under obj/. Found 45 fixture files (24 bigint), rather than the packet's 42; the note will preserve the observed count.
 - 2026-11-29T11:40:30Z launcher: no commit for 67 s; 132 s elapsed. Files changed so far: docs/worker-notes/demand-3a886b7abdb046f9a72c6a73fa88c6a4.md.
+Recorded matching base integrations for all 25 dependency groups and verified all six supplied heads as ancestors. Generated inventory in memory: 427 completed, one not applicable, zero open; tracked STATUS.md has 56 stale ticks. Gate is compiling with local temporary directories.
