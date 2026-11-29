@@ -230,6 +230,13 @@ CI matrix (GitHub Actions, `alire-project/setup-alire@v5`, works): `{oldest supp
 `{linux x86_64, macOS, windows}`; linux job adds gnatprove, gnatcov and sanitizers; nightly adds mutation and the
 full benchmark. Push CI runs on `main` and `dev-*` and on pull requests, as in the Rust repo.
 
+**CI facts** (row MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE-3, read from the repository on 2026-11-29; no workflow run was started and nothing was downloaded; these facts replace the open CI VERIFY notes):
+- `.github/workflows/ci.yml` triggers on push to `main` and `dev-*` and on pull requests; no trigger was added. Jobs: `gate` (ubuntu-latest, newest `gnat_native` of the index, an `actions/cache` Alire cache step, `sh tools/gate.sh` and no other validation command), `oldest-gnat` (ubuntu-latest, `gnat_native=16.1.0`, the oldest tested GNAT, whose only build command is `alr -n build --release`), `build-macos` and `build-windows` (`alr -n build --release`; each has the job condition `github.event_name == 'push'`, so a pull request does not run them).
+- Unverified offline (no network on the build boxes): the versions `actions/cache@v4` and `actions/upload-artifact@v4`, the Alire cache paths and key, and the `gnat_native=16.1.0` form of `alr toolchain --select`. Each has a comment in the workflow. `alire-project/setup-alire@v5` and `actions/checkout@v4` are the versions that the existing `ci.yml` already used (`gh run list` showed those runs as success on 2026-11-28).
+- Jobs left out: `prove`, `cover` and `docs`. The repository records that GNATprove, GNATcoverage and GNATdoc did not run on the build boxes (the findings of 2026-11-28 above and `docs/verification.md`): `tools/prove.sh`, `tools/cover.sh` and `tools/docs.sh` exist, but each exits 2 with `tool missing: <tool>`, and the gate does not call them. A done row is not a record that the tool ran, so no job calls them. Add each job (it installs its crate first, with a comment that the install step is unverified offline, then calls its script) after the standalone run of its script with the real tool is green.
+- `.github/workflows/nightly.yml` has a `schedule` trigger (cron `17 3 * * *`, no other trigger), runs `python3 -I tools/mutate.py Math_Prime_Util.Intmont` (the one package named in `docs/mutation-testing.md`) and uploads the survivor listing as the artifact `mutation-survivors`.
+- Neither workflow nor the gate calls `tools/release_check.sh` or the publish dry run. Every command of the `gate` job (`alr -n toolchain --select`, `sh tools/gate.sh`) is known to `tools/gate.sh`, which runs the build steps.
+
 ## 8. Performance strategy
 
 Port the C algorithms as they are (LMO, SQUFOF/rho/ECM/SIQS, Montgomery mulmod, wheel sieve), faithful first,
