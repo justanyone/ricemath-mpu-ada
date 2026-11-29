@@ -22,7 +22,11 @@ that both tiers replay it. Named skips in those units remain exclusions,
 including upstream-error and unsupported-range rows. See
 [upstream findings](upstream-findings.md) for mathematically corrected cases.
 The random native exclusions are replayed by `Compat_Big_Native_Wide.Replay_Third`:
-464 checked rows and 42 `Typed_Arguments` skips. Seed text is decoded as bytes;
+464 selected checks and 42 `Typed_Arguments` skips. The branch currently
+fails the bit-exact comparison (first failure: random.tsv:73, urandomb 65,
+actual 12167250717629140245 versus expected 32489370119990489433).
+Big.Random is outside this task's edit scope; this record does not claim
+that those selected checks pass. Seed text is decoded as bytes;
 long seeds are not wide integer arguments. In `random_prime`, the 28 invalid
 second bounds are checked as ERROR; the 42 invalid first bounds are skipped.
 No fixture is modified. The external big-number library is not required.
