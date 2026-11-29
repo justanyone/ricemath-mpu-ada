@@ -154,7 +154,7 @@ package body Math_Prime_Util.Digit_Operations.Bigints is
       Alphabet : constant String := "0123456789abcdefghijklmnopqrstuvwxyz";
       D : constant Digit_Array := Todigits (N, Base, Length);
    begin
-      if Base < 2 or Base > 36 then
+      if Base < 2 or else Base > 36 then
          raise Constraint_Error with "invalid string base";
       end if;
       return Result : String (D'Range) do

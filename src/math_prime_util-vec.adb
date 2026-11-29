@@ -10,6 +10,9 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
      renames BI.To_Big_Integer;
 
    function Contains (Items : Int_Vector; Value : BI.Big_Integer)
+     return Boolean;
+
+   function Contains (Items : Int_Vector; Value : BI.Big_Integer)
      return Boolean
    is
    begin
@@ -20,6 +23,9 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       end loop;
       return False;
    end Contains;
+
+   function Count_Of (Items : Int_Vector; Value : BI.Big_Integer)
+     return Natural;
 
    function Count_Of (Items : Int_Vector; Value : BI.Big_Integer)
      return Natural
@@ -34,6 +40,8 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
       return N;
    end Count_Of;
 
+   procedure Reverse_Items (Items : in out Int_Vector);
+
    procedure Reverse_Items (Items : in out Int_Vector) is
       Lo : Positive := Items.First_Index;
       Hi : Integer := Integer (Items.Last_Index);
@@ -47,6 +55,10 @@ package body Math_Prime_Util.Vec with SPARK_Mode => Off is
          Hi := Hi - 1;
       end loop;
    end Reverse_Items;
+
+   function Take
+     (Items : String_Vectors.Vector; Index : BI.Big_Integer)
+      return Extract_Element;
 
    function Take
      (Items : String_Vectors.Vector; Index : BI.Big_Integer)

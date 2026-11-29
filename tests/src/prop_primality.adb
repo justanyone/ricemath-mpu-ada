@@ -57,18 +57,18 @@ package body Prop_Primality is
       for P in U64 range 2 .. 1_000 loop
          if Is_Prime (P) = 2 then
             AUnit.Assertions.Assert
-              (Is_Lucas_Pseudoprime (P) and
-               Is_Strong_Lucas_Pseudoprime (P) and
+              (Is_Lucas_Pseudoprime (P) and then
+               Is_Strong_Lucas_Pseudoprime (P) and then
                Is_Extra_Strong_Lucas_Pseudoprime (P), "prime Lucas law");
             AUnit.Assertions.Assert
               (Is_Perrin_Pseudoprime (P)
-               and Is_Perrin_Pseudoprime (P, 1)
-               and Is_Perrin_Pseudoprime (P, 2)
-               and Is_Perrin_Pseudoprime (P, 3), "prime Perrin law");
+               and then Is_Perrin_Pseudoprime (P, 1)
+               and then Is_Perrin_Pseudoprime (P, 2)
+               and then Is_Perrin_Pseudoprime (P, 3), "prime Perrin law");
             AUnit.Assertions.Assert
               (Is_Frobenius_Pseudoprime (P)
-               and Is_Frobenius_Khashin_Pseudoprime (P)
-               and Is_Frobenius_Underwood_Pseudoprime (P),
+               and then Is_Frobenius_Khashin_Pseudoprime (P)
+               and then Is_Frobenius_Underwood_Pseudoprime (P),
                "prime Frobenius laws");
             AUnit.Assertions.Assert
               (Is_Catalan_Pseudoprime (P), "prime Catalan law");
@@ -118,8 +118,8 @@ package body Prop_Primality is
          Good : Boolean := True;
       begin
          for I in 1 .. 100 loop
-            Good := Good and Is_Prime (18_446_744_073_709_551_557) = 2
-              and not Is_Bpsw_Prime (U64'Last);
+            Good := Good and then Is_Prime (18_446_744_073_709_551_557) = 2
+              and then not Is_Bpsw_Prime (U64'Last);
          end loop;
          accept Result (Passed : out Boolean) do
             Passed := Good;

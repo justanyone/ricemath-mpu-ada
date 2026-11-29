@@ -19,6 +19,10 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
 ## Toolchain (use Alire; no system-wide installs)
 
 - `alr build`, `alr test`, `alr exec -- <command>`; pinned dependencies live in `alire.lock`.
+- Warnings are errors in every profile: `alire.toml` and `tests/alire.toml` set `"*".compile_checks = "Errors"`.
+  Verified with `alr -n build --<profile> -- -v` (development, release, validation) and the tests crate: every
+  Ada compile command carries `-gnatwa -gnatw.X -gnatVa -gnatwe` (all warnings, warnings and style messages are
+  errors). Fix a warning in the source; never add `pragma Warnings`, `pragma Unreferenced` or a suppression switch.
 - Gate: `tools/gate.sh` must be green before a head is ready. It runs, in order:
   `build-development` (`alr -n build --development`), `build-release` (`alr -n build --release`),
   `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tests/bin/test_runner`, with verdict checks),

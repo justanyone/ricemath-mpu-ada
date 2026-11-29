@@ -7,6 +7,8 @@ package body Math_Prime_Util.Config is
 
    --  Lower case, with spaces and underscores removed.
    --  Used to match the key names of prime_set_config.
+   function Squash (S : String) return String;
+
    function Squash (S : String) return String is
       Buf  : String (1 .. S'Length);
       Last : Natural := 0;
@@ -22,6 +24,8 @@ package body Math_Prime_Util.Config is
 
    --  Port of the key tests in prime_set_config (Util.pm):
    --  /^(assume[_ ]?)?[ge]?rh$/ or /riemann\s*h/.
+   function Kind_Of (Key : String) return Key_Kind;
+
    function Kind_Of (Key : String) return Key_Kind is
       N : constant String := Squash (Key);
    begin

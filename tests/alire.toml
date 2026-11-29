@@ -18,7 +18,7 @@ math_prime_util = { path = ".." }
 
 [build-switches]
 "*".contracts = "Yes"
-"*".compile_checks = "Warnings"
+"*".compile_checks = "Errors"
 "*".style_checks = "Yes"
 "*".ada_version = "Ada2022"
 

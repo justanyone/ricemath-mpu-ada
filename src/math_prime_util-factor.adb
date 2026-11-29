@@ -13,6 +13,8 @@ package body Math_Prime_Util.Factor is
    type U32 is mod 2 ** 32;
    subtype Lf is Long_Float;
 
+   function One (V : U64) return Factor_List;
+
    function One (V : U64) return Factor_List is
       R : Factor_List;
    begin
@@ -20,6 +22,8 @@ package body Math_Prime_Util.Factor is
       R.Value (1) := V;
       return R;
    end One;
+
+   function Two (A, B : U64) return Factor_List;
 
    function Two (A, B : U64) return Factor_List is
       R : Factor_List;
@@ -30,11 +34,15 @@ package body Math_Prime_Util.Factor is
       return R;
    end Two;
 
+   procedure Push (L : in out Factor_List; V : U64);
+
    procedure Push (L : in out Factor_List; V : U64) is
    begin
       L.Count := L.Count + 1;
       L.Value (L.Count) := V;
    end Push;
+
+   procedure Append (L : in out Factor_List; M : Factor_List);
 
    procedure Append (L : in out Factor_List; M : Factor_List) is
    begin
@@ -42,6 +50,8 @@ package body Math_Prime_Util.Factor is
          Push (L, M.Value (I));
       end loop;
    end Append;
+
+   procedure Sort (L : in out Factor_List);
 
    procedure Sort (L : in out Factor_List) is
       Key : U64;
@@ -57,6 +67,8 @@ package body Math_Prime_Util.Factor is
          L.Value (J) := Key;
       end loop;
    end Sort;
+
+   function Found (N, F : U64) return Factor_List;
 
    function Found (N, F : U64) return Factor_List is
       G : U64;
@@ -75,6 +87,8 @@ package body Math_Prime_Util.Factor is
    function Mul_Mod (A, B, N : U64) return U64 is
      (U64 ((U128 (A) * U128 (B)) mod U128 (N)));
 
+   function Add_Mod (A, B, N : U64) return U64;
+
    function Add_Mod (A, B, N : U64) return U64 is
       S : constant U128 := U128 (A) + U128 (B);
    begin
@@ -92,6 +106,8 @@ package body Math_Prime_Util.Factor is
 
    function Mul_Sub (A, B, C, N : U64) return U64 is
      (Sub_Mod (Mul_Mod (A, B, N), C, N));
+
+   function Pow_Mod (A, K, N : U64) return U64;
 
    function Pow_Mod (A, K, N : U64) return U64 is
       R : U64 := 1;
@@ -120,6 +136,8 @@ package body Math_Prime_Util.Factor is
    function Trunc_U64 (X : Lf) return U64 is
      (U64 (Lf'Truncation (X)));
 
+   function Mont_Inverse (N : U64) return U64;
+
    function Mont_Inverse (N : U64) return U64 is
       Inv : U64 := (3 * N) xor 2;
    begin
@@ -136,6 +154,8 @@ package body Math_Prime_Util.Factor is
      (Mul_Mod (A, Mont_One (N), N));
 
    --  factor.c montmath.h: _mulredc, including the high carry.
+   function Mont_Mul (A, B, N, Npi : U64) return U64;
+
    function Mont_Mul (A, B, N, Npi : U64) return U64 is
       Product : constant U128 := U128 (A) * U128 (B);
       Mask : constant U128 := U128 (U64'Last);
@@ -156,6 +176,8 @@ package body Math_Prime_Util.Factor is
    --  constants.h: primes through 2011. primes_small[1] = 2.
    Prime_Count : constant := 305;
    type Prime_Array is array (1 .. Prime_Count) of U64;
+
+   function Build_Primes return Prime_Array;
 
    function Build_Primes return Prime_Array is
       Mark : array (0 .. 2011) of Boolean := [others => True];
@@ -195,6 +217,8 @@ package body Math_Prime_Util.Factor is
      [1, 7, 7, 7, 7, 7, 7, 11, 11, 11, 11, 13, 13, 17, 17,
       17, 17, 19, 19, 23, 23, 23, 23, 29, 29, 29, 29, 29, 29, 1];
 
+   procedure Strip_235 (N : in out U64; L : in out Factor_List);
+
    procedure Strip_235 (N : in out U64; L : in out Factor_List) is
    begin
       while N mod 2 = 0 loop
@@ -213,6 +237,9 @@ package body Math_Prime_Util.Factor is
 
    --  factor.c: trial_factor. Appends factors and leaves N as 1
    --  when the cofactor was stored.
+   procedure C_Trial
+     (N : in out U64; First, Last : U64; L : in out Factor_List);
+
    procedure C_Trial
      (N : in out U64; First, Last : U64; L : in out Factor_List)
    is
@@ -301,6 +328,9 @@ package body Math_Prime_Util.Factor is
    end C_Trial;
 
    function Prepare
+     (N : U64; Rest : out U64) return Factor_List;
+
+   function Prepare
      (N : U64; Rest : out U64) return Factor_List
    is
       L : Factor_List;
@@ -322,6 +352,8 @@ package body Math_Prime_Util.Factor is
       end if;
       return L;
    end Prepare;
+
+   function Raw_Fermat (N, Rounds : U64) return Factor_List;
 
    function Raw_Fermat (N, Rounds : U64) return Factor_List is
       Root : constant U64 := Int.Sqrtint (N);
@@ -346,6 +378,8 @@ package body Math_Prime_Util.Factor is
       Factor := U64 ((X - Y) / 2);
       return Found (N, Factor);
    end Raw_Fermat;
+
+   function Raw_Holf (N, Rounds : U64) return Factor_List;
 
    function Raw_Holf (N, Rounds : U64) return Factor_List is
       Budget : U64 := Rounds;
@@ -408,6 +442,8 @@ package body Math_Prime_Util.Factor is
       return One (N);
    end Raw_Holf;
 
+   function Raw_Rho (N, Rounds : U64) return Factor_List;
+
    function Raw_Rho (N, Rounds : U64) return Factor_List is
       Inner : constant U64 := 64;
       U : U64 := 7;
@@ -458,6 +494,8 @@ package body Math_Prime_Util.Factor is
    end Raw_Rho;
 
    --  factor.c: pbrent_factor under USE_MONTMATH.
+   function Raw_Brent (N, Rounds, A0 : U64) return Factor_List;
+
    function Raw_Brent (N, Rounds, A0 : U64) return Factor_List is
       Npi : constant U64 := Mont_Inverse (N);
       Mont1 : constant U64 := Mont_One (N);
@@ -562,6 +600,8 @@ package body Math_Prime_Util.Factor is
    function Stage_Limit (B1, B2 : U64) return U64 is
      (if B2 > B1 then B2 else B1);
 
+   function Raw_Pminus1 (N, B1, B2 : U64) return Factor_List;
+
    function Raw_Pminus1 (N, B1, B2 : U64) return Factor_List is
       Hi : constant U64 := Stage_Limit (B1, B2);
       Ps : constant Sieve.Prime_Vectors.Vector := Sieve.Primes (Hi);
@@ -665,6 +705,8 @@ package body Math_Prime_Util.Factor is
       return Found (N, F);
    end Raw_Pminus1;
 
+   procedure Pp1_Pow (X : in out U64; Exp, N : U64);
+
    procedure Pp1_Pow (X : in out U64; Exp, N : U64) is
       X0 : constant U64 := X;
       Y : U64 := Mul_Sub (X, X, 2, N);
@@ -687,6 +729,8 @@ package body Math_Prime_Util.Factor is
          Bit := Bit / 2;
       end loop;
    end Pp1_Pow;
+
+   function Raw_Pplus1 (N, B1 : U64) return Factor_List;
 
    function Raw_Pplus1 (N, B1 : U64) return Factor_List is
       Ps : constant Sieve.Prime_Vectors.Vector := Sieve.Primes (B1);
@@ -742,6 +786,9 @@ package body Math_Prime_Util.Factor is
       3 * 7 * 17, 3, 3 * 11 * 13, 5 * 11, 3 * 7 * 19, 3 * 13,
       5, 5 * 11 * 13, 5 * 7 * 19, 5 * 13, 7 * 11, 7, 3 * 17,
       7 * 13, 11, 1];
+
+   function Squfof_Unit
+     (Nn : U64; St : in out Mult_State) return U64;
 
    function Squfof_Unit
      (Nn : U64; St : in out Mult_State) return U64
@@ -836,6 +883,8 @@ package body Math_Prime_Util.Factor is
       end loop;
    end Squfof_Unit;
 
+   function Raw_Squfof (N, Rounds : U64) return Factor_List;
+
    function Raw_Squfof (N, Rounds : U64) return Factor_List is
       State : array (Multipliers'Range) of Mult_State;
       Racing : Natural := Multipliers'Length;
@@ -903,6 +952,9 @@ package body Math_Prime_Util.Factor is
       end loop;
       return One (N);
    end Raw_Squfof;
+
+   function Raw_Lehman
+     (N : U64; Do_Trial : Boolean) return Factor_List;
 
    function Raw_Lehman
      (N : U64; Do_Trial : Boolean) return Factor_List
@@ -995,6 +1047,9 @@ package body Math_Prime_Util.Factor is
    end Raw_Lehman;
 
    function Wrap
+     (N : U64; Piece : Factor_List) return Factor_List;
+
+   function Wrap
      (N : U64; Piece : Factor_List) return Factor_List
    is
       Rest : U64;
@@ -1006,6 +1061,8 @@ package body Math_Prime_Util.Factor is
       Append (L, Piece);
       return L;
    end Wrap;
+
+   procedure Fill (N : U64; L : in out Factor_List);
 
    procedure Fill (N : U64; L : in out Factor_List) is
       M : U64 := N;

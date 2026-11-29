@@ -5,8 +5,7 @@ from pathlib import Path
 
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from test_bdd_arith import built_runner
-from test_bdd_powers import run_selected
+from aunit_support import powers_runner, run_selected
 
 scenarios("features/compat_ranges_combinat.feature")
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,10 +34,11 @@ def check_results(completed, outcome):
         assert "Total Tests Run:   0" not in output, output
         if outcome == "every applicable combinatorial fixture row is accounted for":
             # Ada independently totals the applicable rows and checks equality.
-            assert (
-                "replay compat_ranges_combinat replayed=1068 skipped=2 total=1070"
-                in output
-            )
+            for line in (
+                "fixture tests/fixtures/combinat.tsv replayed=994 skipped=2 total=996",
+                "fixture tests/fixtures/arith.tsv replayed=74 skipped=0 total=74",
+            ):
+                assert line in output
             assert "skip tests/fixtures/combinat.tsv:3510 integer_complexity" in output
             assert "skip tests/fixtures/combinat.tsv:4319 is_congruent_number" in output
         elif outcome == "every class number fixture row passes without a skip":
@@ -111,7 +111,7 @@ def check_guardrails(sources):
 given("the audited combinatorial sources", target_fixture="sources")(sources)
 # Justification: reuse the existing checked AUnit runner locator.
 given("the checked combinatorial range runner", target_fixture="runner")(
-    lambda: built_runner("powers_runner")
+    lambda: powers_runner()
 )
 # Justification: one memory-limited executor covers replay and importer suites.
 when(

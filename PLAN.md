@@ -178,7 +178,7 @@ A phase is done when its MPU `t/` families all pass through the Ada compat tests
 ## 7. Test strategy ("exceptionally good coverage")
 
 Seven layers, all in `tools/gate.sh` and CI:
-The pytest-bdd wrappers were removed because the gate cannot run them offline and their scenarios only invoke suites now registered in All_Suites.
+The pytest-bdd files are optional bridges to AUnit suites; tools/check_bdd.py checks in the gate that they can load, and pytest runs them only where pytest-bdd is installed.
 
 1. **Compat fixtures.** One AUnit test per MPU test family replays the Rust repo's `.tsv` oracle rows and
    compares exactly. Edge inputs: 0, 1, 2, 2^32±1, 2^63±1, 2^64-1, 128-bit edges, Carmichael numbers, strong
@@ -202,7 +202,8 @@ The pytest-bdd wrappers were removed because the gate cannot run them offline an
    record them in `tools/cover.sh`.
    Finding 2026-11-28: `gnatcov` is not installed and could not be installed offline, so the command lines in `tools/cover.sh` are unverified (tested with a stand-in only); the script exits 2 with `tool missing: gnatcov`, the gate does not call it, and the real run is open until the tool is installed.
 6. **Static checks and sanitizers.** Compile with `-gnatwa -gnatwe -gnaty` (all warnings, warnings are errors,
-   style checks), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
+   style checks; done: `compile_checks = "Errors"` in both manifests emits `-gnatwa -gnatw.X -gnatVa -gnatwe` in the
+   development, release, validation and tests builds, verified with verbose builds), `-fstack-check`, and run the suite once under `-fsanitize=address,undefined` where the GNAT
    runtime supports it. `gnatcheck` with a committed rules file; `gnatformat` (or `gnatpp`) must leave the tree
    unchanged (`--check`). Offline verification on 2026-11-28: `command -v gnatformat gnatpp gnatcheck`
    produced no output (exit 1), so none of these tools has a gate step today.

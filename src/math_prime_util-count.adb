@@ -7,6 +7,8 @@ package body Math_Prime_Util.Count is
 
    Max_Prime : constant U64 := 18_446_744_073_709_551_557;
 
+   function Prefix_Sum (High : U64) return U128;
+
    function Prefix_Sum (High : U64) return U128 is
       N : constant U64 := U64'Min (High, Max_Prime);
    begin
@@ -57,7 +59,7 @@ package body Math_Prime_Util.Count is
       Last : constant U64 := U64'Min (High, Max_Prime);
       Sum : U128 := 0;
    begin
-      if Low > Last or Last < 2 then
+      if Low > Last or else Last < 2 then
          return (Defined => True, Value => 0);
       elsif Low <= 2 and then Last >= 29_505_444_491 then
          return (Defined => False);
@@ -118,10 +120,12 @@ package body Math_Prime_Util.Count is
 
       --  legendre_phi.c: _legendre_phi, phi (x, a) = phi (x, a - 1)
       --  - phi (x / p_a, a - 1), with phi (x, 0) = x.
+      function Phi (Value : U64; K : Natural; Pr : Prime_List) return U64;
+
       function Phi (Value : U64; K : Natural; Pr : Prime_List) return U64
       is
       begin
-         if K = 0 or Value = 0 then
+         if K = 0 or else Value = 0 then
             return Value;
          end if;
          if Value < Pr (K) then
@@ -207,6 +211,8 @@ package body Math_Prime_Util.Count is
    subtype Wide is Long_Long_Float;
    package Ef is new Ada.Numerics.Generic_Elementary_Functions (Wide);
    use Ef;
+
+   function Li (X : Wide) return Wide;
 
    function Li (X : Wide) return Wide is
       L : constant Wide := Log (X);
@@ -357,6 +363,8 @@ package body Math_Prime_Util.Count is
       0.0000000000000000277555756213612417258163,
       0.0000000000000000138777878097252327628391];
 
+   function Riemann_R (X : Wide; Epsilon : Wide) return Wide;
+
    function Riemann_R (X : Wide; Epsilon : Wide) return Wide is
       L : constant Wide := Log (X);
       Part : Wide := 1.0;
@@ -386,6 +394,8 @@ package body Math_Prime_Util.Count is
       return U64 (Wide'Floor
         (Riemann_R (Wide (High), 1.0E-6) + 0.5));
    end Prime_Count_Approx;
+
+   procedure Simple_Nth_Limits (N : U64; Lo, Hi : out U64);
 
    procedure Simple_Nth_Limits (N : U64; Lo, Hi : out U64) is
       X : constant Wide := Wide (N);
@@ -622,4 +632,20 @@ package body Math_Prime_Util.Count is
       end loop;
       return Long_Float (Sum);
    end Chebyshev_Psi;
+   function Nth_Prime_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime (N))
+      else (Defined => False));
+   function Nth_Prime_Lower_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime_Lower (N))
+      else (Defined => False));
+   function Nth_Prime_Upper_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime_Upper (N))
+      else (Defined => False));
+   function Nth_Prime_Approx_Checked (N : U64) return Int.Optional_U64 is
+     (if N >= 1 and then N <= Nth_Prime_Limit
+      then (Defined => True, Value => Nth_Prime_Approx (N))
+      else (Defined => False));
 end Math_Prime_Util.Count;

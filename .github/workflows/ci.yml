@@ -27,6 +27,7 @@ jobs:
           key: alire-${{ runner.os }}-${{ hashFiles('alire.toml') }}
           restore-keys: alire-${{ runner.os }}-
       - run: alr -n toolchain --select gnat_native gprbuild
+      # gate.sh includes bdd-check-tests and bdd-check before the Ada builds.
       - run: sh tools/gate.sh
   oldest-gnat:
     name: build (ubuntu-latest, oldest tested GNAT 16.1.0)
