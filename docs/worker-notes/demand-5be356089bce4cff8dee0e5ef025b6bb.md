@@ -17,3 +17,5 @@ Focused regression passed: Compat_Count 15/15 and Prop_Count 3/3, zero assertion
 Focused compatibility and property regressions remain green; full gate test runner is still executing with output buffered by the gate. Waiting for its verdict before finalizing.
 Full gate suite continues without a returned verdict (gate buffers test output until completion). No further edits; counting regressions and development/release/test builds already passed.
 Waiting for the full gate runner to return; focused count tests passed and the one-line fix has passed every compile profile. No source or generated-file changes during this wait.
+Full regression suite still executing; no returned failure or gate verdict. Continue waiting for completion within the session budget.
+COMPLETE: tools/gate.sh exited 0 with gate: green; development/release/test builds, full test suite, BDD/wall-clock checks, status checks, prove-script tests and cover-script tests passed. Focused Compat_Count 15/15 and Prop_Count 3/3 also passed. Final source correction removes the duplicate Ada.Containers clause in src/math_prime_util-count.adb; generated STATUS.md was not edited.
