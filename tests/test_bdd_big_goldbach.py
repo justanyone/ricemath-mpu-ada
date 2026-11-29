@@ -17,7 +17,7 @@ UNIT = ROOT / "tests/src/compat_big_goldbach.adb"
 SPEC = ROOT / "src/math_prime_util-big-goldbach.ads"
 FIXTURES = ROOT / "tests/fixtures"
 OPERATIONS = ("Goldbach_Pair_Count", "Goldbach_Pairs")
-# Justification: register the existing foundation Given step without duplicating it.
+# Justification: reuse the shared checked runner locator for this family.
 given("the checked Big foundation runner", target_fixture="runner")(
     lambda: built_runner("test_runner")
 )
@@ -136,9 +136,7 @@ def no_forbidden():
         assert not pattern.search(text), name
 
 
-when("the Big goldbach suite runs", target_fixture="completed")(run_goldbach)(
-    assert_passed
-)
+when("the Big goldbach suite runs", target_fixture="completed")(run_goldbach)
 when("the goldbach change scope is inspected", target_fixture="scope")(inspect_scope)
 then(
     "the specification declares the pair count and the pairs operations with native Ada names"
