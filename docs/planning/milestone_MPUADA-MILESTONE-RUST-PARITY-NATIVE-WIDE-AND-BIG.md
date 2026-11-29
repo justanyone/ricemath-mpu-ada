@@ -114,7 +114,31 @@ $ git merge-base --is-ancestor e1ddb43d7f0c5791287aa03d4364fd663f3a1c16 bb6e35b0
 exit 0
 ```
 
-Gate execution evidence will be inserted after the in-progress run completes.
+The first invocation, `nice -n 10 sh tools/gate.sh`, stopped at the development build because Alire could not create a runtime temporary file under `/run/user/1000`. The successful offline invocation used writable build directories:
+
+```sh
+XDG_RUNTIME_DIR="$PWD/obj" TMPDIR="$PWD/obj" nice -n 10 sh tools/gate.sh
+```
+
+Output (step markers; exit 0):
+
+```text
+== gate: bdd-check-tests
+== gate: bdd-check
+== gate: wall-clock-check
+== gate: build-development
+== gate: build-release
+== gate: tests-build
+== gate: tests-run
+== gate: status-tests
+== gate: status-generate
+== gate: status-check
+== gate: prove-tests
+== gate: cover-tests
+== gate: green
+```
+
+Both library builds and the tests build passed (136.23, 179.39 and 241.20 seconds respectively). The gate's status tests passed 8 tests, proof-script tests 4, and coverage-script tests 8; BDD checker tests passed 8 and its source check inspected 70 files. The full runner passed the gate verdict checks. Its captured output was shortened by the command transport, so the independent replay run in part 2 preserves its complete counters instead. These script tests do not constitute GNATprove or GNATcoverage measurements.
 
 ## 2. Fixture replay accounting
 
