@@ -1683,6 +1683,15 @@ package body Math_Prime_Util.Modular with SPARK_Mode => On is
       return True;
    end Is_Primitive_Root;
 
+   function Is_Primitive_Root_Checked (A : I128; N : U64)
+     return Optional_Boolean is
+   begin
+      if N = 0 then
+         return (Defined => False);
+      end if;
+      return (Defined => True, Value => Is_Primitive_Root (A, N));
+   end Is_Primitive_Root_Checked;
+
    function Znprimroot (N : U64) return Optional_U64 is
       M : U64 := N;
       P, A : U64;
