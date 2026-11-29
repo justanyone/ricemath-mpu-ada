@@ -7,6 +7,7 @@ import subprocess
 import time
 import test_bdd_big_foundation as foundation
 from pytest_bdd import given, scenarios, then, when
+from bdd_steps import run_selected
 scenarios("features/big_goldbach.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_goldbach.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-goldbach.ads"
@@ -15,11 +16,7 @@ OPERATIONS = ("Goldbach_Pair_Count", "Goldbach_Pairs")
 # Justification: register the existing foundation Given step without duplicating it.
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
 def run_case(runner):
-    return subprocess.run(
-        ["nice", "-n", "10", str(runner), "Big goldbach"],
-        cwd=foundation.ROOT / "tests", capture_output=True, text=True,
-        timeout=119, check=False,
-    )
+    return run_selected(runner, "Big goldbach")
 # Justification: run only the Big goldbach test case of the shared runner.
 @when("the Big goldbach suite runs", target_fixture="completed")
 def run_goldbach(runner):
