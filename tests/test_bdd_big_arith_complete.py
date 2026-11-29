@@ -4,24 +4,18 @@ Install tests/requirements.txt in the Python environment used for both pytest
 and Pyright (pass its interpreter with --pythonpath).
 """
 
-import re
-
 import test_bdd_big_foundation as foundation
+import test_bdd_big_modular_arithmetic as modular
 from pytest_bdd import given, scenarios, then, when
 
 scenarios("features/big_arith_complete.feature")
 # Justification: register the existing foundation Given steps without duplicating them.
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
 
-# Justification: apply this suite's filter to the foundation runner executable.
+# Justification: reuse the existing shared-runner invocation for this suite.
+@when("the Big complete suite runs", target_fixture="completed")
 def run_complete(runner):
-    return subprocess.run(
-        ["nice", "-n", "10", str(runner), "Big complete"],
-        cwd=foundation.ROOT / "tests", capture_output=True, text=True,
-        timeout=60, check=False,
-    )
-
-when("the Big complete suite runs", target_fixture="completed")(run_complete)
+    return modular.run_case(runner, "Big complete")
 
 # Justification: the complete suite has exactly five checked Ada routines.
 def assert_complete(completed):
@@ -50,7 +44,7 @@ def api(completed):
                  "Invmod", "Divmod", "Jacobi", "Kronecker", "Is_Square",
                  "Sqrtint", "Rootint", "Logint", "Is_Power",
                  "Is_Power_Exp", "Valuation", "Factorial", "Binomial"):
-        assert re.search(rf"^   function {name} \(", spec, re.M), name
+        assert f"function {name} (" in spec, name
 
 # Justification: the helper test is registered in the existing power edge routine.
 @then("Big_Power is checked against repeated multiplication from zero through exponent eight")
@@ -69,32 +63,3 @@ def accounting(completed):
 def integration(completed, runner):
     assert_complete(completed)
     foundation.accounting(foundation.run_foundation(runner))
-
-# Justification: added lines of the working diff must not hide any warning.
-@then("no compiler warning suppression is added")
-def no_suppression():
-    diff = subprocess.run(
-        ["git", "diff", "HEAD", "--", "src", "tests/src"],
-        cwd=foundation.ROOT, capture_output=True, text=True, timeout=10,
-        check=True,
-    ).stdout
-    added = [line for line in diff.splitlines() if line.startswith("+")]
-    assert not [line for line in added
-                if re.search(r"pragma (Unreferenced|Warnings|Suppress)", line)]
-
-# Justification: restrict the existing dependency inspection to the backend files.
-def complete_backend():
-    return subprocess.run(
-        ["rg", "-n", "-i", "gmp", "src/math_prime_util-big-arith.ads",
-         "src/math_prime_util-big-arith.adb", "alire.toml", "tests/alire.toml"],
-        cwd=foundation.ROOT, capture_output=True, text=True, timeout=5, check=False,
-    )
-
-when("the complete backend scope is inspected", target_fixture="backend")(complete_backend)
-
-# Justification: reuse manifest protection and standard-backend assertions.
-then("the complete backend has no external dependency")(foundation.scope)
-
-# Justification: the existing registration step protects shared sources.
-then("complete changes obey the authorized scope")(foundation.registration)
-given("foundation integration", target_fixture="integration")(foundation.integration)

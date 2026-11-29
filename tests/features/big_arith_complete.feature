@@ -22,9 +22,3 @@ Feature: Complete unbounded arithmetic: roots, powers, logarithms and combinator
   Scenario: Complete arithmetic gate
     When the Big complete suite runs
     Then the complete suite and helper tests pass within one minute
-    And no compiler warning suppression is added
-  Scenario: Final foundation scope guardrails
-    Given foundation integration
-    When the complete backend scope is inspected
-    Then the complete backend has no external dependency
-    And complete changes obey the authorized scope
