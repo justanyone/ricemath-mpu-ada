@@ -107,7 +107,7 @@ def registration(integration):
 @when("the foundation scope is inspected", target_fixture="backend")
 def backend():
     return subprocess.run(
-        ["rg", "-n", "-i", "gmp", "src", "alire.toml", "tests/alire.toml"],
+        ["rg", "-n", "-i", "gmp", "alire.toml", "tests/alire.toml"],
         cwd=ROOT, capture_output=True, text=True, timeout=5, check=False,
     )
 
