@@ -47,29 +47,35 @@ package Math_Prime_Util.Primality with SPARK_Mode => On is
 
    --  primality.c: is_pseudoprime; default base from XS.xs.
    --  Tests the supplied integer; no mutable shared state.
-   --  A defaults to 2 and must be at least 2; invalid bases fail
-   --  the precondition.
+   --  A defaults to 2. As in XS.xs, N < 3 returns N >= 2 before the
+   --  base is read, so any A is accepted then. For every other N the
+   --  base must be at least 2; a smaller base fails the precondition
+   --  (MPU croaks "invalid base").
    function Is_Pseudoprime
      (N : U64; A : U64 := 2) return Boolean
-     with Pre => A >= 2,
+     with Pre => N < 3 or else A >= 2,
           Post => (if N < 2 then not Is_Pseudoprime'Result);
 
    --  primality.c: is_euler_pseudoprime; default base from XS.xs.
    --  Tests the supplied integer; no mutable shared state.
-   --  A defaults to 2 and must be at least 2; invalid bases fail
-   --  the precondition.
+   --  A defaults to 2. As in XS.xs, N < 3 returns N >= 2 and an even N
+   --  returns False before the base is read, so any A is accepted then.
+   --  For every other N the base must be at least 2; a smaller base
+   --  fails the precondition (MPU croaks "invalid base").
    function Is_Euler_Pseudoprime
      (N : U64; A : U64 := 2) return Boolean
-     with Pre => A >= 2,
+     with Pre => N < 3 or else N mod 2 = 0 or else A >= 2,
           Post => (if N < 2 then not Is_Euler_Pseudoprime'Result);
 
    --  primality.c: is_strong_pseudoprime; default base from XS.xs.
    --  Tests the supplied integer; no mutable shared state.
-   --  A defaults to 2 and must be at least 2; invalid bases fail
-   --  the precondition.
+   --  A defaults to 2. As in XS.xs, N < 3 returns N >= 2 and an even N
+   --  returns False before the base is read, so any A is accepted then.
+   --  For every other N the base must be at least 2; a smaller base
+   --  fails the precondition (MPU croaks "invalid base").
    function Is_Strong_Pseudoprime
      (N : U64; A : U64 := 2) return Boolean
-     with Pre => A >= 2,
+     with Pre => N < 3 or else N mod 2 = 0 or else A >= 2,
           Post => (if N < 2 then not Is_Strong_Pseudoprime'Result);
 
    --  primality.c: is_euler_plumb_pseudoprime.
