@@ -392,6 +392,7 @@ procedure Compat_Random (T : in out AUnit.Test_Cases.Test_Case'Class) is
                   end if;
                elsif F = "random_ndigit_prime" then
                   --  Bigint_Digits: Compat_Big_Native_Wide.Replay_Third.
+                  --  Named rounding cases there check prime properties.
                   Fits := Fits and then A <= 19;
                else
                   --  Bigint_Bits: primes and semiprimes are replayed by
