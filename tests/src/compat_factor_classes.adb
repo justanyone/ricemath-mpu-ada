@@ -181,39 +181,39 @@ package body Compat_Factor_Classes is
          if Func = "is_smooth" and then C.Line_Number = 24_083 then
             --  Upstream finding 1: MPU 0.75 records a false result.
             Skipped := Skipped + 1;
-            continue;
-         end if;
-         Native := Parse_U64 (To_String (C.Args (1)), N);
-         K := 0;
-         if Natural (C.Args.Length) = 2 then
-            Native := Parse_U64 (To_String (C.Args (2)), K) and then Native;
-         end if;
-         if Native and then Parse_U64 (To_String (C.Result), Expected) then
-            if Func = "is_carmichael" then
-               Got := Boolean'Pos (Is_Carmichael (N));
-            elsif Func = "is_quasi_carmichael" then
-               Got := Is_Quasi_Carmichael (N);
-            elsif Func = "is_cyclic" then
-               Got := Boolean'Pos (Is_Cyclic (N));
-            elsif Func = "is_perfect_number" then
-               Got := Boolean'Pos (Is_Perfect_Number (N));
-            elsif Func = "is_practical" then
-               Got := Boolean'Pos (Is_Practical (N));
-            elsif Func = "is_smooth" then
-               Got := Boolean'Pos (Is_Smooth (N, K));
-            elsif Func = "is_rough" then
-               Got := Boolean'Pos (Is_Rough (N, K));
-            elsif Func = "smooth_count" then
-               Got := Smooth_Count (N, K);
-            elsif Func = "rough_count" then
-               Got := Rough_Count (N, K);
-            else
-               raise Program_Error;
+         else
+            Native := Parse_U64 (To_String (C.Args (1)), N);
+            K := 0;
+            if Natural (C.Args.Length) = 2 then
+               Native := Parse_U64 (To_String (C.Args (2)), K) and then Native;
             end if;
-            AUnit.Assertions.Assert
-              (Got = Expected, Func & " row" & C.Line_Number'Image
-               & " expected" & Expected'Image & " got" & Got'Image);
-            Checked := Checked + 1;
+            if Native and then Parse_U64 (To_String (C.Result), Expected) then
+               if Func = "is_carmichael" then
+                  Got := Boolean'Pos (Is_Carmichael (N));
+               elsif Func = "is_quasi_carmichael" then
+                  Got := Is_Quasi_Carmichael (N);
+               elsif Func = "is_cyclic" then
+                  Got := Boolean'Pos (Is_Cyclic (N));
+               elsif Func = "is_perfect_number" then
+                  Got := Boolean'Pos (Is_Perfect_Number (N));
+               elsif Func = "is_practical" then
+                  Got := Boolean'Pos (Is_Practical (N));
+               elsif Func = "is_smooth" then
+                  Got := Boolean'Pos (Is_Smooth (N, K));
+               elsif Func = "is_rough" then
+                  Got := Boolean'Pos (Is_Rough (N, K));
+               elsif Func = "smooth_count" then
+                  Got := Smooth_Count (N, K);
+               elsif Func = "rough_count" then
+                  Got := Rough_Count (N, K);
+               else
+                  raise Program_Error;
+               end if;
+               AUnit.Assertions.Assert
+                 (Got = Expected, Func & " row" & C.Line_Number'Image
+                  & " expected" & Expected'Image & " got" & Got'Image);
+               Checked := Checked + 1;
+            end if;
          end if;
       end loop;
       AUnit.Assertions.Assert
