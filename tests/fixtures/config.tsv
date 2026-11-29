@@ -3,6 +3,10 @@ verbose	0	0
 verbose	1	1
 verbose	2	2
 verbose	5	5
+verbose	999999999	999999999
+verbose	1000000000	1000000000
+verbose	10000000000	10000000000
+verbose	1.23456789012346e+29	ERROR
 VERBOSE	3	3
 assume_rh	0	0
 assume_rh	1	1
