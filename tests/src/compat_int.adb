@@ -286,6 +286,9 @@ package body Compat_Int is
       Replay ("crootint");
    end Test_Crootint;
 
+   --  is_power replays int.tsv line 960, is_power (1, 15) = 1: the XS
+   --  value, which the PP rootmask table gets wrong
+   --  (docs/upstream-findings.md finding 3).
    procedure Test_Is_Power (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin

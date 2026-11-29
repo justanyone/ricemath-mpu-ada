@@ -1,4 +1,7 @@
+with Ada.Calendar;
+with Ada.Numerics.Big_Numbers.Big_Integers;
 with Math_Prime_Util;
+with Math_Prime_Util.Big;
 
 --  Deterministic inputs and reproducible AUnit failure messages.
 package Prop_Support is
@@ -29,4 +32,24 @@ package Prop_Support is
    procedure Check
      (Condition : Boolean; Suite : String; Seed : U64;
       Case_Index : Positive; Law : String) with Pre => True;
+   package Big_Ints renames Ada.Numerics.Big_Numbers.Big_Integers;
+   use type Big_Ints.Big_Integer;
+   --  Draw Words random 64-bit digits after a leading one, a value in
+   --  2**(64*Words) .. 2**(64*Words+64)-1: always above 2**64.
+   function Big_Above
+     (Seed : in out U64; Words : Positive := 1) return Big_Ints.Big_Integer
+     with Post => Big_Above'Result > Math_Prime_Util.Big.To_Big (U64'Last);
+   --  Draw in 0 .. Bound-1 for a positive Bound, with 64 spare bits.
+   function Big_Below
+     (Seed : in out U64; Bound : Big_Ints.Big_Integer)
+      return Big_Ints.Big_Integer
+     with Pre => Bound > 0,
+          Post => Big_Below'Result >= 0 and then Big_Below'Result < Bound;
+   --  Wall-clock limit of one property law: the 60 seconds of the test
+   --  practices. The measured time is printed for each law.
+   Time_Limit : constant Duration := 60.0;
+   --  Print the seconds since Start for Suite and Law and assert that they
+   --  stay below Time_Limit.
+   procedure Report_Time
+     (Suite, Law : String; Start : Ada.Calendar.Time) with Pre => True;
 end Prop_Support;

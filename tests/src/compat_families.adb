@@ -131,6 +131,10 @@ package body Compat_Families is
          elsif Func = "is_ramanujan_prime" then
             Got := To_Unbounded_String
               ((if Is_Ramanujan_Prime (N) then "1" else "0"));
+         --  ramanujan_primes (families.tsv line 1242) and
+         --  ramanujan_prime_count (lines 2661 and 2662) replay the XS
+         --  values, which PP gets wrong for the bounds 2 and 3
+         --  (docs/upstream-findings.md finding 4).
          elsif Func = "ramanujan_prime_count" then
             Got := To_Unbounded_String
               (Image ((if Natural (C.Args.Length) = 1 then
