@@ -31,7 +31,12 @@ package body Math_Prime_Util.Big.Counts.Fixed is
          return (if Neg then -V else V);
       end;
    end From_Text;
-   function Div (A, B : Fixed) return Fixed is (A * Unit / B);
+   function Scale_Unit (Scale : Positive) return BI.Big_Integer is
+     (if Scale = Scale_Digits then Unit else Ten ** Scale);
+   function Mul (A, B : Fixed; Scale : Positive := Scale_Digits) return Fixed
+   is (A * B / Scale_Unit (Scale));
+   function Div (A, B : Fixed; Scale : Positive := Scale_Digits) return Fixed
+   is (A * Scale_Unit (Scale) / B);
    function Round_Sig (F : Fixed; Digits_Kept : Positive) return Fixed is
       M : constant BI.Big_Integer := abs F;
       N : Positive;
@@ -55,17 +60,18 @@ package body Math_Prime_Util.Big.Counts.Fixed is
          return (if F < 0 then -(Q * P) else Q * P);
       end;
    end Round_Sig;
-   function Atanh (Z : Fixed) return Fixed;
+   function Atanh (Z : Fixed; Scale : Positive) return Fixed;
    function Atan_Inv (Q : Positive) return Fixed;
-   --  atanh (Z) for a Fixed Z with |Z| < 1/2, by its odd power series.
-   function Atanh (Z : Fixed) return Fixed is
-      Z2 : constant Fixed := Mul (Z, Z);
+   --  atanh (Z) for a Z at Scale places with |Z| < 1/2, by its odd power
+   --  series.
+   function Atanh (Z : Fixed; Scale : Positive) return Fixed is
+      Z2 : constant Fixed := Mul (Z, Z, Scale);
       Term : Fixed := Z;
       Sum : Fixed := Z;
       K : BI.Big_Integer := 3;
    begin
       loop
-         Term := Mul (Term, Z2);
+         Term := Mul (Term, Z2, Scale);
          exit when Term = 0;
          Sum := Sum + Term / K;
          K := K + 2;
@@ -89,7 +95,7 @@ package body Math_Prime_Util.Big.Counts.Fixed is
       end loop;
       return Sum;
    end Atan_Inv;
-   Ln_Two : constant Fixed := 2 * Atanh (Unit / 3);
+   Ln_Two : constant Fixed := 2 * Atanh (Unit / 3, Scale_Digits);
    Pi_Value : constant Fixed := 4 * (4 * Atan_Inv (5) - Atan_Inv (239));
    --  Euler-Mascheroni constant, 100 decimals (a mathematical constant).
    Euler_Value : constant Fixed := From_Text
@@ -97,11 +103,14 @@ package body Math_Prime_Util.Big.Counts.Fixed is
       "35988057672348848677267776646709369470632917467495");
    function Pi return Fixed is (Pi_Value);
    function Euler return Fixed is (Euler_Value);
-   function Ln (F : Fixed) return Fixed is
+   function Ln (F : Fixed; Scale : Positive := Scale_Digits) return Fixed is
+      U : constant BI.Big_Integer := Scale_Unit (Scale);
       M : Fixed := F;
       K : Integer := 0;
-      High : constant Fixed := Unit * 3 / 2;
-      Low : constant Fixed := Unit * 3 / 4;
+      High : constant Fixed := U * 3 / 2;
+      Low : constant Fixed := U * 3 / 4;
+      Log_Two : constant Fixed :=
+        (if Scale = Scale_Digits then Ln_Two else 2 * Atanh (U / 3, Scale));
    begin
       while M >= High loop
          M := M / 2;
@@ -111,8 +120,8 @@ package body Math_Prime_Util.Big.Counts.Fixed is
          M := M * 2;
          K := K - 1;
       end loop;
-      return BI.To_Big_Integer (K) * Ln_Two
-        + 2 * Atanh (Div (M - Unit, M + Unit));
+      return BI.To_Big_Integer (K) * Log_Two
+        + 2 * Atanh (Div (M - U, M + U, Scale), Scale);
    end Ln;
    function Sqrt (F : Fixed) return Fixed is
      (Arith.Sqrtint (F * Unit));
@@ -175,32 +184,43 @@ package body Math_Prime_Util.Big.Counts.Fixed is
       Final : constant Natural := Base;
       Digs : constant Natural :=
         Base + Digit_Count (To_Int (Ln (X.Val))) + 1;
-      Tol : constant Fixed := Unit / (Ten ** Digs);
-      Log_X : Number;
-      Inv_X : Number;
-      Term : Number;
-      Last : Number;
-      Sum : Number;
+      --  Working scale: Scale_Digits while Digs and the guard digits fit in
+      --  it (the former 100-place code path), else Digs + Guard_Digits.
+      Scale : constant Positive :=
+        (if Digs + Guard_Digits <= Scale_Digits then Scale_Digits
+         else Digs + Guard_Digits);
+      U : constant BI.Big_Integer := Scale_Unit (Scale);
+      Shift : constant BI.Big_Integer := Ten ** (Scale - Scale_Digits);
+      Tol : constant Fixed := U / (Ten ** Digs);
+      --  Every Math::BigFloat operation of PP.pm rounds to Digs digits.
+      function R (F : Fixed) return Fixed is (Round_Sig (F, Digs));
+      Xw : Fixed;
+      Log_X : Fixed;
+      Inv_X : Fixed;
+      Term : Fixed;
+      Last : Fixed;
+      Sum : Fixed;
    begin
       X := Make (Round_Sig (X.Val, Digs), Digs);
-      Log_X := Ln (X, Digs);
-      Inv_X := Num (1) / Log_X;
+      Xw := X.Val * Shift;
+      Log_X := R (Ln (Xw, Scale));
+      Inv_X := R (Div (U, Log_X, Scale));
       Term := Inv_X;
-      Sum := Num (1) + Term;
+      Sum := R (U + Term);
       for N in 2 .. 1000 loop
          Last := Term;
-         Term := Term * (Num (N) * Inv_X);
-         exit when Term.Val < Tol;
-         if Term.Val < Last.Val then
-            Sum := Sum + Term;
+         Term := R (Mul (Term, R (Mul (BI.To_Big_Integer (N) * U, Inv_X,
+                                       Scale)), Scale));
+         exit when Term < Tol;
+         if Term < Last then
+            Sum := R (Sum + Term);
          else
-            Sum := Sum - Last / Num (3);
+            Sum := R (Sum - R (Div (Last, 3 * U, Scale)));
             exit;
          end if;
-         Term := Make (Round_Sig (Term.Val, Digs), Digs);
       end loop;
-      Inv_X := Inv_X * Sum;
-      Inv_X := Inv_X * X;
-      Result := Make (Round_Sig (Inv_X.Val, Final), Final);
+      Inv_X := R (Mul (Inv_X, Sum, Scale));
+      Inv_X := R (Mul (Inv_X, Xw, Scale));
+      Result := Make (Round_Sig (Inv_X, Final) / Shift, Final);
    end Li_Asymptotic;
 end Math_Prime_Util.Big.Counts.Fixed;

@@ -7,11 +7,11 @@ Feature: Big-integer counts with complete fixture replay
     And the Big counts suite checks undefined results and contract errors
   Scenario: Complete Counts fixture replay
     When the Big counts suite runs
-    Then one replay line shows replayed=218 skipped=0 and they sum to 218
+    Then one replay line shows replayed=227 skipped=0 and they sum to 227
     And the rows of bigint_counts.tsv equal the rows the unit expects
   Scenario: Exact approximation and bound results
     When the Big counts suite runs
-    Then the six approximation and bound functions have 120 fixture rows and none is skipped
+    Then the six approximation and bound functions have 129 fixture rows and none is skipped
     And the private fixed-point package states its decimal scale
   Scenario: Counts boundaries and large arguments
     When the Big counts suite runs
