@@ -3,6 +3,7 @@ Build tests/ first. Run with PYTHONDONTWRITEBYTECODE=1 and
 pytest -p no:cacheprovider to keep Python artifacts out of the source tree.
 """
 
+import importlib
 import re
 import subprocess
 import time
@@ -10,8 +11,8 @@ import time
 import pytest
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD checks require pytest-bdd")
-foundation = pytest.importorskip("test_bdd_big_foundation")
-steps = pytest.importorskip("bdd_steps")
+foundation = importlib.import_module("test_bdd_big_foundation")
+steps = importlib.import_module("bdd_steps")
 bdd.scenarios("features/big_family_counts.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_family_counts.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-family_counts.ads"
@@ -34,11 +35,9 @@ OWN_FILES = (
 )
 # Justification: register the existing foundation Given step without duplicating it.
 bdd.given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
-def run_case(runner, name):
-    return steps.run_selected(runner, name)
 # Justification: run only the Big family counts test case of the shared runner.
 def run_family_counts(runner):
-    return run_case(runner, "Big family counts")
+    return steps.run_selected(runner, "Big family counts")
 def assert_passed(completed, tests=3):
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
@@ -75,7 +74,7 @@ def declared():
     assert "Optional_Big" in spec
 # Justification: the edge test case of the unit holds the undefined and error checks.
 def contracts(runner):
-    output = assert_passed(run_case(runner, "Big family counts"))
+    output = assert_passed(steps.run_selected(runner, "Big family counts"))
     assert "OK Big family counts : edges and errors" in output, output
     source = UNIT.read_text()
     assert "nth_perfect_power 0 undefined" in source
@@ -107,7 +106,7 @@ def large_arguments(completed):
 # Justification: criterion 4 bounds the family counts compat unit to one minute.
 def within_minute(runner):
     start = time.monotonic()
-    output = assert_passed(run_case(runner, "Big family counts"))
+    output = assert_passed(steps.run_selected(runner, "Big family counts"))
     seconds = time.monotonic() - start
     print(f"compat unit Big family counts seconds={seconds:.1f}")
     assert "timing replay seconds=" in output, output
@@ -149,13 +148,19 @@ def no_service():
 # Register callable steps explicitly so static checks see their use.
 bdd.when("the Big family counts suite runs", target_fixture="completed")(run_family_counts)
 bdd.when("the family counts change scope is inspected", target_fixture="scope")(inspect_scope)
-bdd.then("the specification declares all 21 family count operations with native Ada names")(declared)
+bdd.then(
+    "the specification declares all 21 family count operations with native Ada names",
+)(declared)
 bdd.then("the Big family counts suite checks undefined results and contract errors")(contracts)
 bdd.then("one replay line shows replayed=139 skipped=0 and they sum to 139")(accounting)
 bdd.then("the rows of bigint_family_counts.tsv equal the rows the unit expects")(selected_counts)
 bdd.then("the boundary and large-argument checks pass")(boundaries)
 bdd.then("fixture arguments above 2**64 are replayed")(large_arguments)
 bdd.then("the family counts compat unit passes within one minute")(within_minute)
-bdd.then("no dependency, warning suppression or foreign big-number library text is added by the family counts files")(no_forbidden)
-bdd.then("the foundation and earlier family files and the family counts suite registration keep their authorized scope")(scope_files)
+bdd.then(
+    "no dependency, warning suppression or foreign big-number library text is added by the family counts files",
+)(no_forbidden)
+bdd.then(
+    "the foundation and earlier family files and the family counts suite registration keep their authorized scope",
+)(scope_files)
 bdd.then("the family counts files read no logfile and touch no service state")(no_service)
