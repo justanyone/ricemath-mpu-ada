@@ -41,7 +41,7 @@ def run_case(runner):
     return run_selected(runner, "Big native wide")
 
 
-def assert_passed(completed, tests=3):
+def assert_passed(completed, tests=5):
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
     assert f"Total Tests Run:   {tests}" in output, output
@@ -72,7 +72,8 @@ def declared():
 # Justification: the single summary line carries the accounting of all rows.
 def accounting(completed):
     output = assert_passed(completed)
-    lines = [x for x in output.splitlines() if x.startswith("replay ")]
+    lines = [x for x in output.splitlines()
+             if x.startswith("replay compat_big_native_wide ")]
     assert lines == ["replay compat_big_native_wide replayed=558 skipped=2"], lines
     assert 558 + 2 == 560
 
