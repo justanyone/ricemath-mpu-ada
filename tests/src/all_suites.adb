@@ -41,6 +41,7 @@ with Compat_Arith;
 with Compat_Real;
 with Prop_Real;
 with Compat_Vec;
+with Compat_None_Shapes;
 with Prop_Vec;
 
 package body All_Suites is
@@ -91,6 +92,7 @@ package body All_Suites is
       Result.Add_Test (Prop_Families.Suite);
       Result.Add_Test (Compat_Random_Select.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
+      Result.Add_Test (Compat_None_Shapes.Suite);
       return Result;
    end Suite;
 end All_Suites;

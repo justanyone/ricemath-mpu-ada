@@ -1298,4 +1298,20 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
                       (Hurwitz_Times_12 (U64 (N))));
    end Hclassno_Wide;
 
+   function Permtonum_Checked (P : Perm_Array) return Permtonum_Result is
+   begin
+      if P'Length > 20 then
+         return (Status => Too_Long, Value => 0);
+      end if;
+      declare
+         R : constant Optional_U64 := Permtonum (P);
+      begin
+         return (if R.Defined then (Status => Ok, Value => R.Value)
+                 else (Status => Invalid_Input, Value => 0));
+      end;
+   end Permtonum_Checked;
+   function Integer_Complexity_Checked (N : U64) return Optional_U64 is
+     (if N >= 1 and then N <= Integer_Complexity_Limit
+      then (Defined => True, Value => Integer_Complexity (N))
+      else (Defined => False));
 end Math_Prime_Util.Combinat;

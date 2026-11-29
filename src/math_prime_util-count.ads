@@ -98,6 +98,31 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
    function Nth_Prime_Approx (N : U64) return U64
      with Pre => N >= 1 and then N <= 425_656_284_035_217_743,
           Post => Nth_Prime_Approx'Result <= U64'Last;
+   --  prime_counts.c: nth_prime. MPU returns undef for N = 0 and for N
+   --  above Nth_Prime_Limit (MPU_MAX_PRIME_IDX); this form returns
+   --  undefined there instead of failing the Pre of Nth_Prime.
+   function Nth_Prime_Checked (N : U64) return Int.Optional_U64
+     with Pre => True,
+          Post => Nth_Prime_Checked'Result.Defined =
+                    (N >= 1 and then N <= Nth_Prime_Limit);
+   --  prime_counts.c: nth_prime_lower. MPU undef case: N = 0 or N above
+   --  Nth_Prime_Limit gives undefined.
+   function Nth_Prime_Lower_Checked (N : U64) return Int.Optional_U64
+     with Pre => True,
+          Post => Nth_Prime_Lower_Checked'Result.Defined =
+                    (N >= 1 and then N <= Nth_Prime_Limit);
+   --  prime_counts.c: nth_prime_upper. MPU undef case: N = 0 or N above
+   --  Nth_Prime_Limit gives undefined.
+   function Nth_Prime_Upper_Checked (N : U64) return Int.Optional_U64
+     with Pre => True,
+          Post => Nth_Prime_Upper_Checked'Result.Defined =
+                    (N >= 1 and then N <= Nth_Prime_Limit);
+   --  prime_counts.c: nth_prime_approx. MPU undef case: N = 0 or N above
+   --  Nth_Prime_Limit gives undefined.
+   function Nth_Prime_Approx_Checked (N : U64) return Int.Optional_U64
+     with Pre => True,
+          Post => Nth_Prime_Approx_Checked'Result.Defined =
+                    (N >= 1 and then N <= Nth_Prime_Limit);
 
    --  real.c: chebyshev_theta. Sum of natural logs, in real units.
    --  Storage_Error may propagate from the segmented sieve.
