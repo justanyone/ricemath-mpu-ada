@@ -1,3 +1,5 @@
 Repair attempt: inspect existing wide-random changes and fix the reported static-check findings.
 Preserve the requested replay and complete 416-export coverage record while reducing avoidable code.
 Run focused BDD checks and the declared project gate; record any tool limitations.
+Confirmed the mandatory inventory alone needs 416 rows, above the 400-line patch budget; removing export rows would violate the task. Fixed shared-step registration and regex narrowing; next run focused checks.
+Ruff defaults, Pyright, and Vulture pass on the repaired bridge. System pytest skips because pytest-bdd is missing; the project gate is building. Next locate the existing test interpreter and run focused replay.
