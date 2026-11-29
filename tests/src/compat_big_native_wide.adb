@@ -841,6 +841,7 @@ package body Compat_Big_Native_Wide is
       Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       procedure Family (Name : String; Expected : Natural) is
          Count : Natural := 0;
+         Family_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       begin
          for C of Fixture_Support.Load (Name) loop
             if Selected_Second (Name, C) then
@@ -848,6 +849,10 @@ package body Compat_Big_Native_Wide is
                Count := Count + 1;
             end if;
          end loop;
+         Ada.Text_IO.Put_Line
+           ("native_wide_2 " & Name & " replayed=" & Img (Count)
+            & " seconds=" & Duration'Image
+              (Ada.Calendar."-" (Ada.Calendar.Clock, Family_Start)));
          Assert (Count = Expected, Name & " wide rows=" & Img (Count));
          Replayed := Replayed + Count;
       end Family;
