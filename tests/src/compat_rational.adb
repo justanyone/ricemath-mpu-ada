@@ -78,6 +78,7 @@ package body Compat_Rational is
             end loop;
             --  Bigint-extension rows exceed rational.c's native UV API.
             --  They belong to the later bigint tier; never narrow nor wrap.
+            --  Replayed by compat_big_native_wide (Big.Rational).
             declare
                S : constant String := To_String (C.Result);
                Start : Positive := S'First;
@@ -244,6 +245,7 @@ package body Compat_Rational is
          begin
             --  Convergents_Bigint: rational.tsv:859,865 have native
             --  denominator/result overflow; replay belongs to bigint tier.
+            --  Replayed by compat_big_native_wide (Big.Rational).
             for I in Terms'Range loop
                Terms (I) := I128'Value (To_String (C.Args (I)));
                if abs Terms (I) > I128 (U64'Last) then
