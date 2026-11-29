@@ -2,7 +2,7 @@
 --  replay below shows that the error rows still raise Configuration_Error
 --  when the contract checks of this unit are off.
 pragma Assertion_Policy (Ignore);
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Characters.Handling;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -167,12 +167,10 @@ package body Compat_Config_Memfree is
    --  Natural'Last. The old value is put back at the end.
    procedure Test_Verbose_Any_Digits (T : in out Test_Case'Class) is
       use Math_Prime_Util.Config;
-      use Ada.Calendar;
-      Start : constant Time := Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Saved : constant Config_Record := Prime_Get_Config;
       Long : constant String := "123456789012345678901234567890";
       Zeros : constant String (1 .. 200) := [others => '0'];
-      Elapsed : Duration;
    begin
       AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
       Prime_Set_Config ("verbose", "1000000000");
@@ -220,11 +218,14 @@ package body Compat_Config_Memfree is
       end;
       Prime_Set_Config ("verbose", To_String (Saved.Verbose_Text));
       AUnit.Assertions.Assert (Prime_Get_Config = Saved, "restored");
-      Elapsed := Clock - Start;
       Ada.Text_IO.Put_Line
         ("replay compat_config_memfree verbose_any_digits seconds="
-         & Duration'Image (Elapsed));
-      AUnit.Assertions.Assert (Elapsed < 60.0, "under 60 seconds");
+         & Duration'Image (Test_Timing.Wall_Seconds (Start))
+         & " processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      AUnit.Assertions.Assert
+        (Test_Timing.Processor_Seconds (Start) < Test_Timing.Limit_Seconds,
+         "under the processor time limit");
    end Test_Verbose_Any_Digits;
    --  Secure is one way. Run it last: the setting stays for the process.
    procedure Test_Secure (T : in out Test_Case'Class) is

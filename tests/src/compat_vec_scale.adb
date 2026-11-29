@@ -1,4 +1,4 @@
-with Ada.Calendar;
+with Test_Timing;
 with Ada.Containers;
 with Ada.Text_IO;
 with AUnit.Assertions;
@@ -9,7 +9,6 @@ package body Compat_Vec_Scale is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
    use Math_Prime_Util.Vec;
-   use type Ada.Calendar.Time;
    use type Ada.Containers.Count_Type;
    use type BI.Big_Integer;
    use type Int_Vectors.Vector;
@@ -17,9 +16,9 @@ package body Compat_Vec_Scale is
 
    --  The design budget of the row is 10 s for each call on a million
    --  integers and 3 s for Is_Sumfree_Set of 2000 values. The gate boxes
-   --  are loaded, so the tests assert only this hang guard and print the
-   --  measured time of each call.
-   Time_Limit : constant Duration := 60.0;
+   --  are loaded, so the tests assert only a hang guard on the processor
+   --  time (Test_Timing.Limit_Seconds) and print the measured time of each
+   --  call.
 
    Million : constant := 1_000_000;
 
@@ -43,12 +42,15 @@ package body Compat_Vec_Scale is
    end Multiples;
 
    --  Print the time since Start and assert the hang guard.
-   procedure Report (Label : String; Start : Ada.Calendar.Time) is
-      Seconds : constant Duration := Ada.Calendar.Clock - Start;
+   procedure Report (Label : String; Start : Test_Timing.Stopwatch) is
+      Processor : constant Duration := Test_Timing.Processor_Seconds (Start);
    begin
       Ada.Text_IO.Put_Line
-        ("vec scale " & Label & " seconds=" & Duration'Image (Seconds));
-      Assert (Seconds < Time_Limit, Label & " ends under the hang guard");
+        ("vec scale " & Label & " seconds="
+         & Duration'Image (Test_Timing.Wall_Seconds (Start))
+         & " processor seconds=" & Duration'Image (Processor));
+      Assert (Processor < Test_Timing.Limit_Seconds,
+              Label & " ends under the hang guard");
    end Report;
 
    --  Items is First, First + Step, .., with Count elements.
@@ -79,17 +81,17 @@ package body Compat_Vec_Scale is
    --  the input itself, in input order.
    procedure Uniq_And_Singleton (T : in out Test_Case'Class) is
       Items : constant Int_Vector := Multiples (Million, 1);
-      Start : Ada.Calendar.Time;
+      Start : Test_Timing.Stopwatch;
    begin
       Assert (T.Name /= null, "named uniq and singleton");
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       declare
          Uniq : constant Int_Vector := Vecuniq (Items);
       begin
          Report ("vecuniq 1..10**6", Start);
          Check_Progression (Uniq, Million, 1, 1, "vecuniq");
       end;
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       declare
          Single : constant Int_Vector := Vecsingleton (Items);
       begin
@@ -105,24 +107,24 @@ package body Compat_Vec_Scale is
    procedure Set_Algebra (T : in out Test_Case'Class) is
       A : constant Int_Vector := Multiples (Million, 1);
       B : constant Int_Vector := Multiples (Million, 2);
-      Start : Ada.Calendar.Time;
+      Start : Test_Timing.Stopwatch;
    begin
       Assert (T.Name /= null, "named set algebra");
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       declare
          Inter : constant Int_Vector := Setintersect (A, B);
       begin
          Report ("setintersect", Start);
          Check_Progression (Inter, Million / 2, 2, 2, "setintersect");
       end;
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       declare
          Minus : constant Int_Vector := Setminus (A, B);
       begin
          Report ("setminus", Start);
          Check_Progression (Minus, Million / 2, 1, 2, "setminus");
       end;
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       declare
          Delta_AB : constant Int_Vector := Setdelta (A, B);
       begin
@@ -130,7 +132,7 @@ package body Compat_Vec_Scale is
          Assert (Natural (Delta_AB.Length) = Million, "setdelta length");
          Check_Ascending (Delta_AB, "setdelta");
       end;
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       declare
          Subset : constant Boolean := Set_Is_Subset (A, B);
       begin
@@ -143,14 +145,14 @@ package body Compat_Vec_Scale is
    --  odd integers form a sum-free set.
    procedure Sumfree_Odd (T : in out Test_Case'Class) is
       Items : Int_Vector;
-      Start : Ada.Calendar.Time;
+      Start : Test_Timing.Stopwatch;
       Free : Boolean;
    begin
       Assert (T.Name /= null, "named sumfree");
       for I in 1 .. 2000 loop
          Items.Append (Big (2 * I - 1));
       end loop;
-      Start := Ada.Calendar.Clock;
+      Start := Test_Timing.Start_Watch;
       Free := Is_Sumfree_Set (Items);
       Report ("is_sumfree_set first 2000 odd", Start);
       Assert (Free, "the first 2000 odd integers are sum-free");
