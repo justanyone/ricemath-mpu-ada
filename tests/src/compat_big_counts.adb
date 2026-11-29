@@ -22,10 +22,10 @@ package body Compat_Big_Counts is
    --  Data rows of bigint_counts.tsv, all replayed, none skipped: the
    --  Math::BigFloat 40-digit noise and the 15-digit double of PP.pm are
    --  reproduced by the private fixed-point and double code.
-   Expected_Rows : constant := 227;
+   Expected_Rows : constant := 235;
    --  The prime_count_approx rows with X of 100 digits and more (10**99 up
    --  to 10**300), where the working scale grows past 100 decimal places.
-   Expected_Wide_Rows : constant := 8;
+   Expected_Wide_Rows : constant := 16;
    --  The bound only guards against a hang and is no performance claim;
    --  the measured time is printed on every run.
    Time_Limit : constant := 60.0;
@@ -96,20 +96,22 @@ package body Compat_Big_Counts is
             Call_Seconds : Duration;
             Actual : Unbounded_String;
          begin
-            if To_String (C.Func) = "prime_count_approx"
-              and then Digit_Total >= 100
+            if Digit_Total >= 100
+              and then (To_String (C.Func) = "prime_count_approx"
+                        or else To_String (C.Func) = "prime_count_lower"
+                        or else To_String (C.Func) = "prime_count_upper")
             then
                Call_Start := Ada.Calendar.Clock;
                Actual := To_Unbounded_String (Compute (C));
                Call_Seconds :=
                  Ada.Calendar."-" (Ada.Calendar.Clock, Call_Start);
                Ada.Text_IO.Put_Line
-                 ("timing prime_count_approx digits="
+                  ("timing " & To_String (C.Func) & " digits="
                   & Natural'Image (Digit_Total)
                   & " seconds=" & Duration'Image (Call_Seconds));
                Check_Row ("bigint_counts.tsv", C, To_String (Actual));
                Assert (Call_Seconds < Time_Limit,
-                       "one wide approx call stays under a minute");
+                       "one wide count call stays under a minute");
                Wide := Wide + 1;
             else
                Check_Row ("bigint_counts.tsv", C, Compute (C));
@@ -123,7 +125,7 @@ package body Compat_Big_Counts is
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_counts.tsv are selected");
       Assert (Wide = Expected_Wide_Rows,
-              "all prime_count_approx rows from 10**99 up are timed");
+              "all wide count rows from 10**99 up are timed");
       Assert (Seconds < Time_Limit, "the replay stays under one minute");
       Report ("compat_big_counts", Replayed, Skipped, Expected_Rows);
    end Replay;
@@ -144,6 +146,7 @@ package body Compat_Big_Counts is
       Limit : constant BI.Big_Integer := V ("425656284035217743");
       Big_X : constant BI.Big_Integer :=
         V ("1000000000000000000000000000");
+      Count_Probe : constant BI.Big_Integer := BI.To_Big_Integer (10) ** 103;
       function Bad_K return Boolean is
         (Cn.Is_Polygonal (V ("10"), V ("2")));
       function Bad_Count return Boolean is
@@ -155,6 +158,13 @@ package body Compat_Big_Counts is
            (Limit + BI.To_Big_Integer (Cn.Nth_Prime_Chain_Limit + 1)).Defined);
    begin
       Assert (T.Name /= null, "named counts edges");
+      --  The 10**103 regression result comes from the owner supplied MPU 0.75 probe.
+      Assert (Cn.Prime_Count_Lower (Count_Probe) =
+                V ("42343815874431504474177537380048912447028881244046172023225302539297886410379187837718683160914635686"),
+              "wide lower count retains the reference low digits");
+      Assert (Cn.Prime_Count_Upper (Count_Probe) =
+                V ("423438158744315044741775373800489124470288812440461720232253025392978864103791878377186831609146356896"),
+              "wide upper count retains the reference low digits");
       --  is_polygonal: small, signed and degenerate arguments.
       Assert (not Cn.Is_Polygonal (V ("-5"), V ("3")), "negative is false");
       Assert (Cn.Is_Polygonal (V ("0"), V ("3")), "0 is polygonal");
