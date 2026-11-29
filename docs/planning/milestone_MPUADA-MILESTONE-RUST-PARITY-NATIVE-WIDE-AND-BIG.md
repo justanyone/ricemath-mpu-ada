@@ -2,6 +2,9 @@
 
 Audit date: 2026-11-29. Audited base: `bb6e35b093c996cb63ae9dc2aec1b631d51e16d0` (`origin/dev-mpuada-001` at session start). The local `dev-mpuada-001` ref is older; commands below use the explicit audited commit. The assigned branch is retained. Source and tests are unchanged by this documentation task.
 
+
+The gate is green and all supplied dependency groups have integration evidence. The packet does not supply a recursive child tree, and the existing replay output does not report unique per-file totals for every fixture. These are limits of this audit: declaration coverage and passing suites alone do not certify complete Rust-tier behavioral parity. The count of 45 fixtures is the observed checkout count; the packet's 42 is retained only as the requested historical comparison.
+
 ## 1. Dependency integration and gate
 
 The packet marks all 25 direct dependencies done. The following command output records matching first-parent integrations on the audited base, including numbered continuation rows where present. A merge subject is repository evidence of integration; the packet supplies no recursive child tree, so it cannot establish that an unavailable child list is exhaustive.
