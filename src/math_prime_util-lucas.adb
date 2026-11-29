@@ -1,3 +1,5 @@
+with Math_Prime_Util.Big;
+with Math_Prime_Util.Big.Sequences;
 package body Math_Prime_Util.Lucas is
    use type U128;
 
@@ -170,7 +172,10 @@ package body Math_Prime_Util.Lucas is
       return (Defined => False);
    end Final_V;
 
-   function Lucasuv (P, Q : I64; K : U64) return Integer_Pair is
+   --  The native ladder of lucas_seq.c lucasuv in checked 128-bit
+   --  intermediates; a term is undefined when an intermediate overflows.
+   function Ladder (P, Q : I64; K : U64) return Integer_Pair;
+   function Ladder (P, Q : I64; K : U64) return Integer_Pair is
       Uh : I128 := 1;
       Vl : I128 := 2;
       Vh : I128 := I128 (P);
@@ -222,6 +227,103 @@ package body Math_Prime_Util.Lucas is
    exception
       when Constraint_Error =>
          return (others => (Defined => False));
+   end Ladder;
+   --  XS.xs lucasuv falls back to PP.pm (bigint) when lucas_seq.c stops on
+   --  an OVERHALF intermediate. Exact terms with Big_Integer intermediates
+   --  (SPARK_Mode Off), undefined outside the native range:
+   --  - P**2 = J * Q with Q /= 0 and J in 0 .. 3: alpha / beta is a root of
+   --    unity of order M = 2, 3, 4, 6, so alpha**M = beta**M = C =
+   --    V (M) / 2 and T (K) = C ** (K / M) * T (K mod M) for any K.
+   --  - other sequences with K <= Big.Sequences.Max_Index: the Big tier
+   --    sequence, after a residue test that keeps the Big work off terms
+   --    that are proved outside the native range.
+   --  - other sequences with a larger K: undefined. Such terms grow past
+   --    the native range (MPU forms the bigint).
+   function Wide_Lucasuv (P, Q : I64; K : U64) return Integer_Pair
+     with SPARK_Mode => On;
+   function Wide_Lucasuv (P, Q : I64; K : U64) return Integer_Pair
+     with SPARK_Mode => Off
+   is
+      package BI renames Big.BI;
+      package Sq renames Big.Sequences;
+      use type BI.Big_Integer;
+      Pb : constant BI.Big_Integer := Big.To_Big (I128 (P));
+      Qb : constant BI.Big_Integer := Big.To_Big (I128 (Q));
+      Limit : constant BI.Big_Integer := Big.To_Big (U64'Last);
+      Order : U64 := 0;
+      function Term (T : BI.Big_Integer) return Optional_Integer is
+        (if abs T <= Limit then (True, Big.To_I128 (T))
+         else (Defined => False));
+      --  Base * C ** Times; |C| >= 2 unless |C| = 1, and Base is an
+      --  integer, so a nonzero Base with Times > 128 is beyond the range.
+      function Scaled
+        (Base, C : BI.Big_Integer; Times : U64) return Optional_Integer is
+        (if Base = 0 then (True, 0)
+         elsif abs C = 1 then Term (Base * C ** Natural (Times mod 2))
+         elsif Times > 128 then (Defined => False)
+         else Term (Base * C ** Natural (Times)));
+      --  Residues modulo the coprime N1 and N2 (their difference 24 has
+      --  the factors 2 and 3, which divide neither). A term in the native
+      --  range equals its residue modulo N1 * N2 > 2**128, centered.
+      N1 : constant U64 := U64'Last - 58;
+      N2 : constant U64 := U64'Last - 82;
+      function Fits (R1, R2 : U64) return Boolean;
+      function Fits (R1, R2 : U64) return Boolean is
+         M1 : constant BI.Big_Integer := Big.To_Big (N1);
+         M2 : constant BI.Big_Integer := Big.To_Big (N2);
+         Inverse : constant BI.Big_Integer :=
+           Big.To_Big (Int.Invmod (N1 mod N2, N2).Value);
+         R : constant BI.Big_Integer := Big.To_Big (R1) + M1 *
+           (((Big.To_Big (R2) - Big.To_Big (R1)) * Inverse) mod M2);
+      begin
+         return R <= Limit or else M1 * M2 - R <= Limit;
+      end Fits;
+   begin
+      if Q /= 0 then
+         for J in U64 range 0 .. 3 loop
+            if Pb * Pb = Big.To_Big (J) * Qb then
+               Order := (if J = 3 then 6 else J + 2);
+            end if;
+         end loop;
+      end if;
+      if Order > 0 then
+         declare
+            Rest : constant Sq.Uv_Pair :=
+              Sq.Lucasuv (Pb, Qb, Big.To_Big (K mod Order));
+            C : constant BI.Big_Integer :=
+              Sq.Lucasv (Pb, Qb, Big.To_Big (Order)) / 2;
+         begin
+            return (Scaled (Rest.U, C, K / Order),
+                    Scaled (Rest.V, C, K / Order));
+         end;
+      elsif K <= Sq.Max_Index then
+         declare
+            A : constant Residue_Pair := Lucasuvmod (P, Q, K, N1);
+            B : constant Residue_Pair := Lucasuvmod (P, Q, K, N2);
+         begin
+            if Fits (A.U, B.U) or else Fits (A.V, B.V) then
+               declare
+                  Exact : constant Sq.Uv_Pair :=
+                    Sq.Lucasuv (Pb, Qb, Big.To_Big (K));
+               begin
+                  return (Term (Exact.U), Term (Exact.V));
+               end;
+            end if;
+         end;
+      end if;
+      return (others => (Defined => False));
+   end Wide_Lucasuv;
+   function Lucasuv (P, Q : I64; K : U64) return Integer_Pair is
+      Native_Pair : constant Integer_Pair := Ladder (P, Q, K);
+      Exact : Integer_Pair;
+   begin
+      if Native_Pair.U.Defined and then Native_Pair.V.Defined then
+         return Native_Pair;
+      end if;
+      --  A native term is exact; the fallback fills the undefined one.
+      Exact := Wide_Lucasuv (P, Q, K);
+      return ((if Native_Pair.U.Defined then Native_Pair.U else Exact.U),
+              (if Native_Pair.V.Defined then Native_Pair.V else Exact.V));
    end Lucasuv;
 
    function Lucasu (P, Q : I64; K : U64) return Optional_Integer is
