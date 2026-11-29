@@ -302,8 +302,7 @@ package body Math_Prime_Util.Big.Counts is
    end Axler_Count;
    function Big_Count_Lower (X : BI.Big_Integer) return BI.Big_Integer;
    function Big_Count_Lower (X : BI.Big_Integer) return BI.Big_Integer is
-      Xn : Fx.Number := Fx.At_Scale
-        (X, Fx.Digit_Count (X) + Fx.Guard_Digits);
+      Xn : Fx.Number := Fx.At_Scale (X, Fx.Scale_Digits);
       Fl1 : constant Fx.Number := Fx.Ln (Xn);
       Lix : Fx.Number;
       Sqx : Fx.Number;
@@ -320,11 +319,20 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-         R : constant Fx.Number := Fx.Num (1) / Fl1;
+         Digs : constant Natural :=
+           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1)) + 1;
+         Scale : constant Positive :=
+           (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
+            then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
+         Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
+         Lw : constant Fx.Number := Fx.Make
+           (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
+            Digs, Scale);
+         R : constant Fx.Number := Fx.Num (1) / Lw;
       begin
          return Truncated
            (Axler_Count
-              (Xn, R,
+              (Xw, R,
                Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R,
                [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
                 Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1), Fx.Num (1)]));
@@ -332,8 +340,7 @@ package body Math_Prime_Util.Big.Counts is
    end Big_Count_Lower;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer is
-      Xn : Fx.Number := Fx.At_Scale
-        (X, Fx.Digit_Count (X) + Fx.Guard_Digits);
+      Xn : Fx.Number := Fx.At_Scale (X, Fx.Scale_Digits);
       Fl1 : constant Fx.Number := Fx.Ln (Xn);
       Lix : Fx.Number;
       Sqx : Fx.Number;
@@ -349,11 +356,20 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-         R : constant Fx.Number := Fx.Num (1) / Fl1;
+         Digs : constant Natural :=
+           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1)) + 1;
+         Scale : constant Positive :=
+           (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
+            then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
+         Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
+         Lw : constant Fx.Number := Fx.Make
+           (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
+            Digs, Scale);
+         R : constant Fx.Number := Fx.Num (1) / Lw;
       begin
          return Truncated
            (Axler_Count
-              (Xn, R,
+              (Xw, R,
                Fx.Num ("720.73002") + Fx.Num (6098) * R,
                [Fx.Num ("120.12167"), Fx.Num ("24.024334"),
                 Fx.Num ("6.024334"), Fx.Num (2), Fx.Num (1), Fx.Num (1)]));
