@@ -260,7 +260,7 @@ package body Compat_Combinat is
         For_Function (Load ("combinat"), Func);
       Arg : array (1 .. 3) of U64 := [0, 0, 0];
       Ok, Fits : Boolean;
-      Got, Expected : U64;
+      Got, Expected, Root : U64;
       Opt : Optional_U64;
       Signed_R : Optional_I128;
       Signed_Expected : I128;
@@ -292,6 +292,18 @@ package body Compat_Combinat is
                Ok := Parse_U64 (To_String (C.Result), Expected)
                  and then Is_Polygonal (Arg (1), Arg (2))
                    = (Expected = 1);
+               --  Root overload: same Boolean; the index gives N back.
+               if Ok then
+                  Ok := Is_Polygonal (Arg (1), Arg (2), Root)
+                    = (Expected = 1);
+                  if Ok and then Expected = 1 then
+                     Ok := (I128 (Arg (2)) - 2) * I128 (Root) * I128 (Root)
+                       - (I128 (Arg (2)) - 4) * I128 (Root)
+                       = 2 * I128 (Arg (1));
+                  elsif Ok then
+                     Ok := Root = 0;
+                  end if;
+               end if;
             elsif Func = "is_pillai" then
                Ok := Parse_U64 (To_String (C.Result), Expected)
                  and then Is_Pillai (Arg (1)) = Expected;

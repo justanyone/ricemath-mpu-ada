@@ -357,6 +357,16 @@ package body Math_Prime_Util.Arith is
       return Native (Sigma (N, K, U128 (U64'Last)));
    end Divisor_Sum;
 
+   function Generic_Divisor_Sum (N : U64) return Optional_U64 is
+      Divisors : constant Factor.U64_Vectors.Vector := Factor.Divisors (N);
+      Total : U128 := 0;
+   begin
+      for I in 1 .. Natural (Divisors.Length) loop
+         Total := Total + U128 (F (Divisors.Element (I)));
+      end loop;
+      return Native (Total);
+   end Generic_Divisor_Sum;
+
    function Aliquot_Sum (N : U64) return Optional_U64 is
    begin
       if N <= 1 then
