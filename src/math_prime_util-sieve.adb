@@ -75,6 +75,7 @@ package body Math_Prime_Util.Sieve is
       procedure Ensure (N : U64);
       procedure Snapshot (N : U64; Bits : out Byte_Vectors.Vector);
       procedure Release;
+      function Retained_Bound return U64;
    private
       Bound : U64 := 0;
       Data : Byte_Vectors.Vector;
@@ -102,6 +103,7 @@ package body Math_Prime_Util.Sieve is
          Data.Move (Empty);
          Bound := 0;
       end Release;
+      function Retained_Bound return U64 is (Bound);
    end Cache;
 
    procedure Prime_Precalc (N : U64) is
@@ -113,6 +115,7 @@ package body Math_Prime_Util.Sieve is
    begin
       Cache.Release;
    end Prime_Memfree;
+   function Prime_Precalc_To return U64 is (Cache.Retained_Bound);
 
    --  primality.c: is_strong_pseudoprime, non-Montgomery branch.
    --  Deterministic native bases provide a local dependency until BPSW lands.

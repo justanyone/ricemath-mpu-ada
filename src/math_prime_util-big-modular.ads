@@ -76,10 +76,12 @@ package Math_Prime_Util.Big.Modular with SPARK_Mode => Off is
           and then Factorialmod'Result.Value < abs M);
    --  factmod.c: binomialmod; PP.pm: binomialmod. C(N, K) modulo |M| for
    --  signed N and K, with the zero ranges of Arith.Binomial. A modulus of
-   --  two uses the carry rule. As the reference does, an N above U64'Last
-   --  with K in 100 .. N-2 raises Constraint_Error (a bigint binomial is
-   --  not attempted), and so does a negative N whose index leaves U64.
-   --  Undefined when M is zero.
+   --  two uses the carry rule. An N above U64'Last with K in 100 .. N-2
+   --  gives the exact value: PP.pm dies there only because Math::BigInt
+   --  bnok fails (docs/upstream-findings.md, entry 8), and no number above
+   --  the Ada big integer limit is formed. Constraint_Error is kept where
+   --  the index min (K, N - K) of such an N does not fit U64, and for a
+   --  negative N whose index leaves U64. Undefined when M is zero.
    function Binomialmod (N, K, M : BI.Big_Integer) return Optional_Big
      with Post => Binomialmod'Result.Defined = (M /= 0) and then
        (if Binomialmod'Result.Defined then
@@ -136,8 +138,14 @@ package Math_Prime_Util.Big.Modular with SPARK_Mode => Off is
    --  inverts A; a zero K needs A = 1 modulo |N| and gives one; a square
    --  root is the smaller of the root and its negative. Undefined when N is
    --  zero, A has no root or no inverse, or A is zero and K is not positive.
-   --  A modulus of one gives zero. A discrete logarithm in a subgroup of
-   --  more than 10_000_000 elements raises Constraint_Error.
+   --  A modulus of one gives zero. A prime power modulus gives the
+   --  smallest of its roots, as PP.pm does; a modulus with more than
+   --  Maximum_Roots roots gives one root computed directly, so Rootmod
+   --  does not raise Maximum_Roots_Exceeded for it (a composite K whose
+   --  first chosen root has no further root falls back to Allrootmod, as
+   --  PP.pm does, and that list can exceed the cap). A discrete logarithm
+   --  in a subgroup of more than 10_000_000 elements raises
+   --  Constraint_Error.
    function Rootmod (A, K, N : BI.Big_Integer) return Optional_Big
      with Post => (if N = 0 then not Rootmod'Result.Defined)
        and then (if Rootmod'Result.Defined then
@@ -169,4 +177,50 @@ package Math_Prime_Util.Big.Modular with SPARK_Mode => Off is
             Cornacchia'Result.X >= 0 and then Cornacchia'Result.Y >= 0
             and then Cornacchia'Result.X * Cornacchia'Result.X
               + D * Cornacchia'Result.Y * Cornacchia'Result.Y = N);
+   --  znlog.c, PP.pm: znlog. The least X >= 0 with G**X = A modulo |N|,
+   --  or MPU undef. Undefined when N is zero or no X exists; a modulus of
+   --  one gives zero. A and G are reduced first. Non-coprime G strips the
+   --  common factors; the rest is Pohlig-Hellman with baby-step
+   --  giant-step in each prime-order subgroup. A prime factor of the order
+   --  of G above the reach of that search (a table of 2_000_000 baby steps
+   --  and 20_000_000 giant steps) raises Constraint_Error.
+   function Znlog (A, G, N : BI.Big_Integer) return Optional_Big
+     with Post => (if N = 0 then not Znlog'Result.Defined)
+       and then (if Znlog'Result.Defined then Znlog'Result.Value >= 0);
+   --  PP.pm: znorder. The multiplicative order of A modulo |N|. Undefined
+   --  when N is zero or A is not a unit; a modulus of one gives one.
+   function Znorder (A, N : BI.Big_Integer) return Optional_Big
+     with Post => (if N = 0 then not Znorder'Result.Defined)
+       and then (if Znorder'Result.Defined then Znorder'Result.Value >= 1);
+   --  PP.pm: znprimroot. The least primitive root modulo |N|, undefined
+   --  when N is zero or there is none. Moduli one to four give N - 1.
+   function Znprimroot (N : BI.Big_Integer) return Optional_Big
+     with Post => (if N = 0 then not Znprimroot'Result.Defined)
+       and then (if Znprimroot'Result.Defined then
+          Znprimroot'Result.Value >= 0
+          and then Znprimroot'Result.Value < abs N);
+   --  PP.pm: is_primitive_root. True when A generates the units modulo
+   --  |N|. A modulus of one gives True. A modulus of zero gives False, as
+   --  the native function does (MPU undef).
+   function Is_Primitive_Root (A, N : BI.Big_Integer) return Boolean
+     with Post => (if N = 0 then not Is_Primitive_Root'Result);
+   --  PP.pm: is_carmichael. Korselt's criterion; False below 561 and for
+   --  even or negative N. Above 50 digits of cofactor the test is the
+   --  probabilistic one of PP.pm (it does not factor).
+   function Is_Carmichael (N : BI.Big_Integer) return Boolean
+     with Post => (if Is_Carmichael'Result then
+                     N >= 561 and then N mod 2 = 1);
+   --  PP.pm: is_quasi_carmichael. The number of bases B (including
+   --  negative ones) for which every prime factor P of N has P - B
+   --  dividing N - B; zero for primes and for N that is not square free.
+   --  N must not be negative (contract error).
+   function Is_Quasi_Carmichael (N : BI.Big_Integer) return Natural
+     with Pre => N >= 0,
+          Post => (if N < 35 then Is_Quasi_Carmichael'Result = 0);
+   --  PP.pm: pisano_period. The period of the Fibonacci numbers modulo N;
+   --  zero for N = 0. N must not be negative (contract error).
+   function Pisano_Period (N : BI.Big_Integer) return Optional_Big
+     with Pre => N >= 0,
+          Post => (if N <= 1 then Pisano_Period'Result.Defined
+                   and then Pisano_Period'Result.Value = N);
 end Math_Prime_Util.Big.Modular;

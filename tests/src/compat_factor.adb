@@ -1,11 +1,13 @@
 with AUnit.Assertions;
 with Ada.Assertions;
+with Ada.Text_IO;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with Fixture_Support;
 with Math_Prime_Util.Factor;
+with Math_Prime_Util.Int;
 with Math_Prime_Util.Primality;
 with Wide_Runner;
 
@@ -494,6 +496,45 @@ package body Compat_Factor is
    procedure Test_Is_Omega_Prime is new Test_Count ("is_omega_prime");
    procedure Test_Cheb_Factor is new Test_Count ("cheb_factor");
 
+   procedure Check_Signature_Scalar (T : in out Test_Case'Class) is
+      Cases : constant Case_Vectors.Vector :=
+        For_Function (Load ("factor"), "prime_signature_scalar");
+      Replayed, Skipped : Natural := 0;
+      A, Expected : U64;
+      R : Int.Optional_U64;
+   begin
+      AUnit.Assertions.Assert (T.Name /= null, "named test case");
+      --  Bigint_Wide: factor.tsv 1639, 1815, 1831 have an argument above
+      --  2**64-1; MPUADA-BIG-WIDE-ROWS-OF-FACTOR-FAMILIES-AND-ITER replays
+      --  them.
+      for C of Cases loop
+         if not Parse_U64 (To_String (C.Args (1)), A) then
+            Skipped := Skipped + 1;
+         else
+            R := Factor.Prime_Signature_Value (A);
+            if C.Undef then
+               AUnit.Assertions.Assert
+                 (not R.Defined,
+                  "prime_signature_scalar undef" & C.Line_Number'Image);
+            else
+               AUnit.Assertions.Assert
+                 (Parse_U64 (To_String (C.Result), Expected),
+                  "prime_signature_scalar expected result");
+               AUnit.Assertions.Assert
+                 (R.Defined and then R.Value = Expected,
+                  "prime_signature_scalar row" & C.Line_Number'Image);
+            end if;
+            Replayed := Replayed + 1;
+         end if;
+      end loop;
+      AUnit.Assertions.Assert
+        (Replayed + Skipped = Natural (Cases.Length)
+         and then Replayed = 445 and then Skipped = 3,
+         "prime_signature_scalar inventory");
+      Ada.Text_IO.Put_Line
+        ("replay compat_factor replayed=" & Trim (U64 (Replayed))
+         & " skipped=" & Trim (U64 (Skipped)));
+   end Check_Signature_Scalar;
    procedure Test_Wide (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
    begin
@@ -510,6 +551,8 @@ package body Compat_Factor is
         (T, Test_Prime_Bigomega'Access, "prime_bigomega");
       Registration.Register_Routine
         (T, Test_Prime_Signature'Access, "prime_signature");
+      Registration.Register_Routine
+        (T, Check_Signature_Scalar'Access, "prime_signature_scalar");
       Registration.Register_Routine
         (T, Test_Is_Square_Free'Access, "is_square_free");
       Registration.Register_Routine

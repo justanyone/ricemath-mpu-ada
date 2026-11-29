@@ -263,6 +263,9 @@ package body Compat_Big_Family_Counts is
         (Fc.Rough_Count (Two_70, V ("60")) < 0);
       function Deep_Root return Boolean is
         (Fc.Powerfree_Count (Two_70, V ("2")) < 0);
+      function Huge_Log_Contract return Boolean is
+        (Fc.Powerfree_Count (V ("2") ** 4_096, V ("5000"))
+         = V ("2") ** 4_096);
       function Negative return Boolean is
         (Fc.Sum_Primes (V ("-1"), V ("5")) < 0);
       function Huge_Exponent return Boolean is
@@ -287,6 +290,8 @@ package body Compat_Big_Family_Counts is
       Assert (Raises_Contract (Deep_Smooth'Access), "smooth bound fails");
       Assert (Raises_Contract (Deep_Rough'Access), "rough bound fails");
       Assert (Raises_Contract (Deep_Root'Access), "huge root fails");
+      Assert (Huge_Log_Contract,
+              "powerfree count contract handles a 4096-bit input");
       Assert (Raises_Contract (Negative'Access), "negative low fails");
       Assert (Raises_Contract (Huge_Exponent'Access), "k above 32 bits fails");
       --  Empty and tiny ranges.

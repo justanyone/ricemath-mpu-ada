@@ -89,6 +89,15 @@ package Math_Prime_Util.Arith with SPARK_Mode => On is
           Post => (if N <= 1 then Divisor_Sum'Result.Defined
                    and then Divisor_Sum'Result.Value = N);
 
+   --  Util.pm: divisor_sum (n, sub {...}); PP.pm: divisor_sum. Sum of F (D)
+   --  over the positive divisors D of N. Zero has sum zero. Undefined if
+   --  the exact sum exceeds U64'Last. F is called once per divisor, in
+   --  ascending order; its exceptions propagate. (An Ada generic unit
+   --  cannot share the name Divisor_Sum with the function above.)
+   generic
+      with function F (D : U64) return U64;
+   function Generic_Divisor_Sum (N : U64) return Optional_U64;
+
    --  factor.c: aliquot_sum. Sum of positive proper divisors, zero at 0/1.
    --  Undefined if the exact sum exceeds U64'Last. No errors.
    function Aliquot_Sum (N : U64) return Optional_U64

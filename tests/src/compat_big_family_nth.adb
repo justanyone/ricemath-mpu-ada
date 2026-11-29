@@ -1,0 +1,347 @@
+with Ada.Assertions;
+with Ada.Calendar;
+with Ada.Containers;
+with Ada.Exceptions;
+with Ada.Strings;
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
+with Ada.Text_IO;
+with AUnit.Assertions;
+with AUnit.Test_Cases;
+with Big_Fixture_Support;
+with Fixture_Support;
+with Math_Prime_Util.Big;
+with Math_Prime_Util.Big.Families;
+with Math_Prime_Util.Big.Family_Nth;
+with Math_Prime_Util.Big.Predicates;
+with Math_Prime_Util.Vec;
+package body Compat_Big_Family_Nth is
+   use AUnit.Test_Cases;
+   use AUnit.Assertions;
+   use Ada.Strings.Unbounded;
+   use Math_Prime_Util.Big;
+   use Big_Fixture_Support;
+   use type BI.Big_Integer;
+   use type Ada.Containers.Count_Type;
+   use type AUnit.Message_String;
+   package Fn renames Math_Prime_Util.Big.Family_Nth;
+   package Fm renames Math_Prime_Util.Big.Families;
+   package Pd renames Math_Prime_Util.Big.Predicates;
+   --  Data rows of bigint_family_nth.tsv (the file holds 70 rows and eight
+   --  comment lines). A row whose value needs a count above U64 that no
+   --  stated algorithm reaches within its bound is skipped and named; the
+   --  other rows are replayed and compared with their oracle.
+   Expected_Rows : constant := 70;
+   --  The bound only guards against a hang and is no performance claim;
+   --  the measured time is printed on every run.
+   Time_Limit : constant := 60.0;
+   --  Marker that Compute puts before the reason of a skipped row.
+   Skip_Marker : constant String := "SKIP:";
+   type Nth_Case is new Test_Case with null record;
+   overriding function Name (T : Nth_Case) return AUnit.Message_String;
+   overriding procedure Register_Tests (T : in out Nth_Case);
+   function Optional_Image (R : Optional_Big) return String is
+     (if R.Defined then Image (R.Value) else "undef");
+   function Seconds_Since (Start : Ada.Calendar.Time) return Duration is
+     (Ada.Calendar."-" (Ada.Calendar.Clock, Start));
+   function Trim (N : Natural) return String is
+     (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
+   function V (Text : String) return BI.Big_Integer renames Value;
+   --  Space separated list; MPU gives undef for an empty list.
+   function Join (Items : Math_Prime_Util.Vec.Int_Vector) return String;
+   function Join (Items : Math_Prime_Util.Vec.Int_Vector) return String is
+      Text : Unbounded_String;
+   begin
+      for I in 1 .. Natural (Items.Length) loop
+         if Length (Text) > 0 then
+            Append (Text, ' ');
+         end if;
+         Append (Text, Image (Items.Element (I)));
+      end loop;
+      return (if Length (Text) = 0 then "undef" else To_String (Text));
+   end Join;
+   --  Compute one fixture row; contract and parse errors map to ERROR.
+   --  A documented bound of the package maps to Skip_Marker and its text.
+   function Compute (C : Fixture_Support.Case_Record) return String;
+   function Compute (C : Fixture_Support.Case_Record) return String is
+      F : constant String := To_String (C.Func);
+      A : constant BI.Big_Integer := Big_Arg (C, 1);
+   begin
+      if F = "nth_almost_prime" then
+         return Optional_Image (Fn.Nth_Almost_Prime (A, Big_Arg (C, 2)));
+      elsif F = "nth_omega_prime" then
+         return Optional_Image (Fn.Nth_Omega_Prime (A, Big_Arg (C, 2)));
+      elsif F = "nth_powerful" then
+         return Optional_Image (Fn.Nth_Powerful (A, Big_Arg (C, 2)));
+      elsif F = "powerful_numbers" then
+         if not Fn.Powerful_Range_Supported
+                  (A, Big_Arg (C, 2), Big_Arg (C, 3))
+         then
+            return Skip_Marker & "range roots above Powerful_Root_Limit";
+         end if;
+         return Join (Fn.Powerful_Numbers (A, Big_Arg (C, 2), Big_Arg (C, 3)));
+      end if;
+      raise Program_Error with "unreplayed function " & F;
+   exception
+      when E : Constraint_Error =>
+         declare
+            Text : constant String := Ada.Exceptions.Exception_Message (E);
+         begin
+            if Text'Length > 4 and then Text (Text'First .. Text'First + 3)
+                                        = "nth_"
+            then
+               return Skip_Marker & Text;
+            end if;
+            return "ERROR";
+         end;
+      when Ada.Assertions.Assertion_Error =>
+         return "ERROR";
+   end Compute;
+   --  Every one of the 70 rows is accounted for: replayed and compared with
+   --  its oracle, or skipped with its fixture path, line and reason.
+   procedure Replay (T : in out Test_Case'Class);
+   procedure Replay (T : in out Test_Case'Class) is
+      Rows : constant Fixture_Support.Case_Vectors.Vector :=
+        Fixture_Support.Load ("bigint_family_nth");
+      Skipped : Natural := 0;
+      Replayed : Natural := 0;
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Seconds : Duration;
+   begin
+      Assert (T.Name /= null, "named family nth replay");
+      for C of Rows loop
+         declare
+            Row_Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+            Actual : constant String := Compute (C);
+         begin
+            if Actual'Length >= Skip_Marker'Length
+              and then Actual (Actual'First .. Actual'First
+                               + Skip_Marker'Length - 1) = Skip_Marker
+            then
+               Skipped := Skipped + 1;
+               Ada.Text_IO.Put_Line
+                 ("skip tests/fixtures/bigint_family_nth.tsv:"
+                  & Trim (C.Line_Number) & " " & To_String (C.Func) & " "
+                  & Actual (Actual'First + Skip_Marker'Length .. Actual'Last));
+            else
+               Check_Row ("bigint_family_nth.tsv", C, Actual);
+               Replayed := Replayed + 1;
+            end if;
+            if Seconds_Since (Row_Start) > 2.0 then
+               Ada.Text_IO.Put_Line
+                 ("timing row line=" & Trim (C.Line_Number) & " seconds="
+                  & Duration'Image (Seconds_Since (Row_Start)));
+            end if;
+         end;
+      end loop;
+      Seconds := Seconds_Since (Start);
+      Ada.Text_IO.Put_Line
+        ("timing replay seconds=" & Duration'Image (Seconds));
+      Assert (Natural (Rows.Length) = Expected_Rows,
+              "all rows of bigint_family_nth.tsv are selected");
+      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Report ("compat_big_family_nth", Replayed, Skipped, Expected_Rows);
+   end Replay;
+   function Raises_Contract (Call : not null access function return Boolean)
+      return Boolean;
+   function Raises_Contract (Call : not null access function return Boolean)
+      return Boolean is
+   begin
+      return Call.all;
+   exception
+      when Constraint_Error | Ada.Assertions.Assertion_Error =>
+         return True;
+   end Raises_Contract;
+   function Opt (N, K : Natural; Kind : Character) return String;
+   function Opt (N, K : Natural; Kind : Character) return String is
+      A : constant BI.Big_Integer := BI.To_Big_Integer (K);
+      B : constant BI.Big_Integer := BI.To_Big_Integer (N);
+   begin
+      return Optional_Image
+        (case Kind is
+            when 'A' => Fn.Nth_Almost_Prime (A, B),
+            when 'O' => Fn.Nth_Omega_Prime (A, B),
+            when others => Fn.Nth_Powerful (B, A));
+   end Opt;
+   --  The listed values against the index form, for the native families
+   --  of Big.Families and the powerful lists of the same package.
+   procedure Cross_Checks (T : in out Test_Case'Class);
+   procedure Cross_Checks (T : in out Test_Case'Class) is
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Two_70 : constant BI.Big_Integer := V ("1180591620717411303424");
+   begin
+      Assert (T.Name /= null, "named family nth cross checks");
+      --  Almost primes, through the power-of-two reductions too.
+      for K in 1 .. 9 loop
+         declare
+            Kb : constant BI.Big_Integer := BI.To_Big_Integer (K);
+            List : constant Math_Prime_Util.Vec.Int_Vector :=
+              Fm.Almost_Primes (Kb, BI.To_Big_Integer (40 * 2 ** K));
+         begin
+            Assert (List.Length > 7, "enough almost primes listed");
+            for I in 1 .. Natural (List.Length) loop
+               Assert (Fn.Nth_Almost_Prime (Kb, BI.To_Big_Integer (I)).Value
+                       = List.Element (I),
+                       "nth_almost_prime equals the listed value");
+            end loop;
+         end;
+      end loop;
+      --  Omega primes.
+      for K in 1 .. 4 loop
+         declare
+            Kb : constant BI.Big_Integer := BI.To_Big_Integer (K);
+            List : constant Math_Prime_Util.Vec.Int_Vector :=
+              Fm.Omega_Primes (Kb, BI.To_Big_Integer (4000));
+         begin
+            Assert (List.Length > 7, "enough omega primes listed");
+            for I in 1 .. Natural (List.Length) loop
+               Assert (Fn.Nth_Omega_Prime (Kb, BI.To_Big_Integer (I)).Value
+                       = List.Element (I),
+                       "nth_omega_prime equals the listed value");
+            end loop;
+         end;
+      end loop;
+      --  Powerful numbers: the list, the index form and the predicate.
+      for K in 2 .. 5 loop
+         declare
+            Kb : constant BI.Big_Integer := BI.To_Big_Integer (K);
+            List : constant Math_Prime_Util.Vec.Int_Vector :=
+              Fn.Powerful_Numbers (1, BI.To_Big_Integer (20_000), Kb);
+         begin
+            Assert (List.Length > 7, "enough powerful numbers listed");
+            for I in 1 .. Natural (List.Length) loop
+               Assert (Fn.Nth_Powerful (BI.To_Big_Integer (I), Kb).Value
+                       = List.Element (I),
+                       "nth_powerful equals the listed value");
+               Assert (Pd.Is_Powerful (List.Element (I), Kb),
+                       "the listed value is powerful");
+            end loop;
+         end;
+      end loop;
+      --  Above U64 the listed values are exactly the powerful integers of
+      --  the window, found by testing every integer of it.
+      for K in 3 .. 4 loop
+         declare
+            Kb : constant BI.Big_Integer := BI.To_Big_Integer (K);
+            Low : constant BI.Big_Integer := Two_70 - 100;
+            High : constant BI.Big_Integer := Two_70 + 100;
+            List : constant Math_Prime_Util.Vec.Int_Vector :=
+              Fn.Powerful_Numbers (Low, High, Kb);
+            Seen : Natural := 0;
+            I : BI.Big_Integer := Low;
+         begin
+            while I <= High loop
+               if Pd.Is_Powerful (I, Kb) then
+                  Seen := Seen + 1;
+                  Assert (Seen <= Natural (List.Length)
+                          and then List.Element (Seen) = I,
+                          "the window lists the powerful integer");
+               end if;
+               I := I + 1;
+            end loop;
+            Assert (Seen = Natural (List.Length) and then Seen > 0,
+                    "the window lists no other integer");
+         end;
+      end loop;
+      Ada.Text_IO.Put_Line
+        ("timing cross checks seconds="
+         & Duration'Image (Seconds_Since (Start)));
+      Assert (Seconds_Since (Start) < Time_Limit,
+              "the cross checks stay under one minute");
+   end Cross_Checks;
+   procedure Edges (T : in out Test_Case'Class);
+   procedure Edges (T : in out Test_Case'Class) is
+      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Two_64 : constant BI.Big_Integer := V ("18446744073709551616");
+      function Negative_Index return Boolean is
+        (Fn.Nth_Almost_Prime (V ("2"), V ("-1")).Defined);
+      function Wide_Almost return Boolean is
+        (Fn.Nth_Almost_Prime (V ("30"), V ("1000000000000000000000"))
+           .Defined);
+      function Wide_Omega return Boolean is
+        (Fn.Nth_Omega_Prime (V ("40"), V ("1000000000000000000000"))
+           .Defined);
+      function Far_Powerful return Boolean is
+        (Fn.Nth_Powerful (V ("1000000000000000000000000000000"), V ("63"))
+           .Defined);
+      function Huge_K return Boolean is
+        (Fn.Nth_Powerful (V ("5"), V ("1025")).Defined);
+      function Wide_List return Boolean is
+        (Fn.Powerful_Numbers (V ("1"), V ("1000000000000"), V ("1"))
+           .Is_Empty);
+      function Deep_Root return Boolean is
+        (Fn.Powerful_Numbers (V ("1"), Two_64 * Two_64 * Two_64, V ("2"))
+           .Is_Empty);
+      function Negative_Low return Boolean is
+        (Fn.Powerful_Numbers (V ("-1"), V ("10"), V ("2")).Is_Empty);
+   begin
+      Assert (T.Name /= null, "named family nth edges");
+      --  Undefined results.
+      Assert (Opt (0, 5, 'A') = "undef", "nth_almost_prime index 0");
+      Assert (Opt (2, 0, 'A') = "undef", "nth_almost_prime k=0 index 2");
+      Assert (Opt (0, 3, 'O') = "undef", "nth_omega_prime index 0");
+      Assert (Opt (2, 0, 'O') = "undef", "nth_omega_prime k=0 index 2");
+      Assert (Opt (0, 2, 'P') = "undef", "nth_powerful index 0");
+      --  First values.
+      Assert (Opt (1, 0, 'A') = "1", "nth_almost_prime k=0 index 1");
+      Assert (Opt (1, 5, 'A') = "32", "nth_almost_prime index 1");
+      Assert (Opt (10, 1, 'A') = "29", "tenth prime");
+      Assert (Opt (7, 2, 'A') = "21", "seventh semiprime");
+      Assert (Opt (7, 3, 'A') = "30", "seventh three-almost prime");
+      Assert (Opt (1, 0, 'O') = "1", "nth_omega_prime k=0 index 1");
+      Assert (Opt (1, 2, 'O') = "6", "nth_omega_prime index 1");
+      Assert (Opt (10, 1, 'O') = "16", "tenth prime power");
+      Assert (Opt (10, 2, 'P') = "49", "tenth powerful number");
+      Assert (Opt (7, 1, 'P') = "7", "k=1 returns the index");
+      Assert (Opt (7, 0, 'P') = "7", "k=0 returns the index");
+      Assert (Opt (1, 9, 'P') = "1", "index 1 returns one");
+      --  Contract failures and unsupported values.
+      Assert (Raises_Contract (Negative_Index'Access), "negative index");
+      Assert (Raises_Contract (Wide_Almost'Access),
+              "almost prime above the native range");
+      Assert (Raises_Contract (Wide_Omega'Access),
+              "omega prime index above the bound");
+      Assert (Raises_Contract (Far_Powerful'Access),
+              "powerful index far above U64");
+      Assert (Raises_Contract (Huge_K'Access), "k above the limit");
+      Assert (Raises_Contract (Wide_List'Access), "list of a wide range");
+      Assert (Raises_Contract (Deep_Root'Access), "roots above the limit");
+      Assert (Raises_Contract (Negative_Low'Access), "negative low");
+      --  Lists.
+      Assert (Join (Fn.Powerful_Numbers (V ("100")))
+              = "1 4 8 9 16 25 27 32 36 49 64 72 81 100",
+              "powerful through 100");
+      Assert (Join (Fn.Powerful_Numbers (V ("0"), V ("5"), V ("0")))
+              = "1 2 3 4 5", "k=0 lists every integer");
+      Assert (Join (Fn.Powerful_Numbers (V ("10"), V ("5"), V ("2")))
+              = "undef", "reversed range is empty");
+      Assert (Join (Fn.Powerful_Numbers (V ("1"), Two_64 + 5, V ("65")))
+              = "1", "k above the logarithm gives one");
+      Assert (Join (Fn.Powerful_Numbers (V ("2"), Two_64 + 5, V ("65")))
+              = "undef", "k above the logarithm without one");
+      Assert (Join (Fn.Powerful_Numbers (Two_64 - 1, Two_64, V ("64")))
+              = "18446744073709551616", "2**64 is 64-powerful");
+      --  Values at the edge of U64.
+      Assert (Opt (2, 64, 'P') = "18446744073709551616",
+              "second 64-powerful number");
+      Ada.Text_IO.Put_Line
+        ("timing edges seconds=" & Duration'Image (Seconds_Since (Start)));
+      Assert (Seconds_Since (Start) < Time_Limit,
+              "the edge checks stay under one minute");
+   end Edges;
+   overriding function Name (T : Nth_Case) return AUnit.Message_String
+   is (AUnit.Format ("Big family nth"));
+   overriding procedure Register_Tests (T : in out Nth_Case) is
+   begin
+      Registration.Register_Routine (T, Replay'Access, "complete fixtures");
+      Registration.Register_Routine (T, Cross_Checks'Access, "cross checks");
+      Registration.Register_Routine (T, Edges'Access, "edges and errors");
+   end Register_Tests;
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Test_Case_Access'(new Nth_Case));
+      return Result;
+   end Suite;
+end Compat_Big_Family_Nth;

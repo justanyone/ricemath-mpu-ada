@@ -2,6 +2,8 @@
 --  Prime_Get_Config and Prime_Set_Config port lib/Math/Prime/Util.pm
 --  (prime_get_config, prime_set_config). The platform constants port
 --  the newCONSTSUB block in reference/mpu/XS.xs (_uvsize .. _nvmantdigits).
+with Ada.Strings.Unbounded;
+with Math_Prime_Util.Errors;
 package Math_Prime_Util.Config is
 
    --  XS.xs: BITS_PER_WORD, the largest prime size in bits.
@@ -25,30 +27,49 @@ package Math_Prime_Util.Config is
       Maxbits   : Positive := Max_Bits;
       Verbose   : Natural := 0;
       Assume_RH : Boolean := False;
+      --  secure: once set, it cannot be cleared and irand is locked.
+      Secure    : Boolean := False;
+      --  xs: the native code is always present in Ada, so this is True
+      --  and prime_set_config accepts only a true value (the MPU rule:
+      --  "xs cannot be changed at runtime").
+      Xs        : Boolean := True;
+      --  nobigint: stored; the Ada random_ndigit_prime has no bigint
+      --  restriction switch, so it has no other effect.
+      Nobigint  : Boolean := False;
+      --  The key that names the Perl big-number back end (spelled in two
+      --  parts in Config.adb): stored only. Ada has no such back end.
+      Perl_Backend : Boolean := False;
+      --  bigint and trybigint: the last class text given, stored only.
+      --  Ada has no Perl bigint classes, so it selects nothing.
+      Bigint_Class : Ada.Strings.Unbounded.Unbounded_String :=
+        Ada.Strings.Unbounded.Null_Unbounded_String;
    end record;
-
-   --  Key names that Prime_Set_Config accepts: verbose and the
-   --  assume_rh names (assume_rh, rh, grh, erh, riemann hypothesis).
-   --  Other MPU keys (xs, gmp, bigint, secure, ...) are not supported.
-   --  Port of the key test in prime_set_config.
+   --  Key names that Prime_Set_Config accepts, in lower case after lc:
+   --  verbose, xs, nobigint, bigint, trybigint, secure, irand,
+   --  use_primeinc, the Perl back end key, and the assume_rh names
+   --  (/^(assume[_ ]?)?[ge]?rh$/ and /riemann\s*h/). Every other key,
+   --  maxbits included, is unknown (MPU croaks).
+   --  Port of the key tests in prime_set_config.
    function Is_Known_Key (Key : String) return Boolean;
-
    --  Value that Prime_Set_Config accepts for Key. A verbose value is
    --  digits (at most 9) or starts with t, y, f or n. Other values are
-   --  truthy when they are not empty and not "0".
+   --  accepted; flag keys read them with Perl truth ("" and "0" false).
    function Is_Valid_Value (Key : String; Value : String) return Boolean;
-
    --  Port of prime_get_config: a copy of the current settings.
    function Prime_Get_Config return Config_Record
      with Post => Prime_Get_Config'Result.Maxbits = Max_Bits;
-
    --  Port of prime_set_config for one key and value.
-   --  MPU croaks on an unknown key or an invalid verbose value; the
-   --  Ada port states those checks as preconditions.
+   --  MPU croaks on an unknown key or an invalid verbose value, on a
+   --  false xs, on clearing secure, and on irand after secure is set (no
+   --  key may change the random seed source then). All of these raise
+   --  Math_Prime_Util.Errors.Configuration_Error and leave the settings
+   --  unchanged. The precondition raises it too, so the result is the
+   --  same with contracts on; the body repeats the checks for builds
+   --  without contracts (alire.toml release.contracts = "No").
    procedure Prime_Set_Config (Key : String; Value : String)
-     with Pre => Is_Known_Key (Key) and then Is_Valid_Value (Key, Value),
+     with Pre => (Is_Known_Key (Key) and then Is_Valid_Value (Key, Value))
+                 or else raise Math_Prime_Util.Errors.Configuration_Error,
           Post => Prime_Get_Config.Maxbits = Max_Bits;
-
    --  Platform constants (XS.xs newCONSTSUB block).
    function Uvsize return Positive
      with Post => Uvsize'Result = Uv_Size;
