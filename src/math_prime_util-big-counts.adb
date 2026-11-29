@@ -320,7 +320,7 @@ package body Math_Prime_Util.Big.Counts is
       end if;
       declare
          Digs : constant Natural :=
-           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1)) + 1;
+           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1.Val)) + 1;
          Scale : constant Positive :=
            (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
             then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
@@ -357,7 +357,7 @@ package body Math_Prime_Util.Big.Counts is
       end if;
       declare
          Digs : constant Natural :=
-           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1)) + 1;
+           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1.Val)) + 1;
          Scale : constant Positive :=
            (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
             then Fx.Scale_Digits else Digs + Fx.Guard_Digits);

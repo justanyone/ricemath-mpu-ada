@@ -153,7 +153,8 @@ package body Math_Prime_Util.Big.Fixed is
      (if From = To then F
       elsif From < To then F * (Ten ** (To - From))
       else F / (Ten ** (From - To)));
-   function Rounded (F : Fixed; Acc : Natural; Scale : Positive) return Number is
+   function Rounded
+     (F : Fixed; Acc : Natural; Scale : Positive) return Number is
      (if Acc = 0 then Make (F, Scale => Scale)
       else Make (Round_Sig (F, Acc), Acc, Scale));
    function "+" (X, Y : Number) return Number is
