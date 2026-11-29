@@ -24,8 +24,12 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
   Ada compile command carries `-gnatwa -gnatw.X -gnatVa -gnatwe` (all warnings, warnings and style messages are
   errors). Fix a warning in the source; never add `pragma Warnings`, `pragma Unreferenced` or a suppression switch.
 - Gate: `tools/gate.sh` must be green before a head is ready. It runs, in order:
+  `gate-parts-tests` (`python3 -I tools/test_gate_parts.py`, the tests-run logic with a stand-in runner),
   `build-development` (`alr -n build --development`), `build-release` (`alr -n build --release`),
-  `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tests/bin/test_runner`, with verdict checks),
+  `tests-build` (`alr -n build` in `tests/`), `tests-run` (`tools/gate_tests_run.sh`: `test_runner
+  --list-parts N`, then N processes `test_runner --part I N` at the same time, N from `MPUADA_GATE_PARTS`,
+  default 4, 1 runs the runner one time; verdict checks on each part, the line `tests-run total`, and the
+  sum of the tests run must equal the listed routines; tests that run at the same time share no file),
   `status-tests` (`python3 -I tools/test_status.py`), `status-generate`
   (`python3 -I tools/status.py --output obj/STATUS.md`), `status-check`
   (`python3 -I tools/status.py --output obj/STATUS.md --check`), `bigint-coverage`

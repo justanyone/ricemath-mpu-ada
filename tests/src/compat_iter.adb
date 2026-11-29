@@ -9,6 +9,7 @@ with Math_Prime_Util.Iter.Ranges;
 with Math_Prime_Util.Iter;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Sieve;
+with Test_Files;
 
 package body Compat_Iter is
    use AUnit.Test_Cases;
@@ -498,7 +499,8 @@ package body Compat_Iter is
    procedure Check_Print (T : in out Test_Case'Class) is
       pragma Unreferenced (T);
       File : Ada.Text_IO.File_Type;
-      Path : constant String := "obj/iter-primes.txt";
+      Path : constant String :=
+        Test_Files.Process_Path ("iter-primes", ".txt");
       procedure Check (Low, High : U64) is
          Expected : constant Sieve.Prime_Vectors.Vector :=
            Sieve.Primes (Low, High);
@@ -514,7 +516,7 @@ package body Compat_Iter is
                "printed prime");
          end loop;
          Assert (Ada.Text_IO.End_Of_File (File), "extra printed prime");
-         Ada.Text_IO.Close (File);
+         Ada.Text_IO.Delete (File);
       end Check;
    begin
       Check (0, 30);

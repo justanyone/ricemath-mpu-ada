@@ -9,8 +9,11 @@
 # tools/prove.sh or tools/cover.sh: a verification script joins the gate only after its
 # standalone run with the real tool is green, and GNATprove and GNATcoverage are not installed.
 # Exit 0 = green; the first red step stops the run.
-# The tests step is red when the runner exits non-zero, or when its summary shows a
-# failed test or no summary (tools/gate_verdict.sh).
+# The tests step (tools/gate_tests_run.sh) runs the runner as MPUADA_GATE_PARTS parallel
+# parts (default 4; 1 runs it one time). It is red when a part exits non-zero, when the
+# summary of a part shows a failed test or no summary (tools/gate_verdict.sh), or when the
+# parts ran another number of tests than `test_runner --list-parts N` lists. Its unit tests
+# (tools/test_gate_parts.py, with a stand-in runner) run before the builds.
 # Keep this file and .github/workflows/ci.yml in step (same steps, same switches).
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.." || exit 2
@@ -20,7 +23,6 @@ set -e
 gate_nested="${MPUADA_GATE_RUNNING:-}"
 export MPUADA_GATE_RUNNING=1
 step() { echo "== gate: $*"; }
-. ./tools/gate_verdict.sh
 step bdd-check-tests; nice -n 10 python3 -I tools/test_check_bdd.py
 step bdd-check;       nice -n 10 python3 -I tools/check_bdd.py
 step wall-clock-check
@@ -46,23 +48,13 @@ for path in sorted(Path("tests/src").rglob("*")):
             failed = True
 sys.exit(1 if failed else 0)
 PYTHON
+step gate-parts-tests
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_gate_parts.py
 step build-development; nice -n 10 alr -n build --development
 step build-release;     nice -n 10 alr -n build --release
 step tests-build;       (cd tests && nice -n 10 alr -n build)
-step tests-run
-out=$(mktemp "${TMPDIR:-/tmp}/mpuada-gate.XXXXXX") || exit 2
-rc=0
-(cd tests && ./bin/test_runner) >"$out" 2>&1 || rc=$?
-cat "$out"
-if [ "$rc" -ne 0 ]; then
-  rm -f "$out"
-  echo "== gate: red: test runner exit $rc"
-  exit 1
-fi
-verdict=0
-gate_verdict "$out" || verdict=$?
-rm -f "$out"
-[ "$verdict" -eq 0 ] || exit 1
+# tools/gate_tests_run.sh starts ./bin/test_runner in tests/ as the parts.
+step tests-run;        sh tools/gate_tests_run.sh
 step status-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_status.py
 step status-generate

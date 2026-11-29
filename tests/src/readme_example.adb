@@ -4,6 +4,7 @@ with Math_Prime_Util.Factor;
 with Math_Prime_Util.Primality;
 with AUnit.Assertions;
 with AUnit.Test_Cases;
+with Test_Files;
 
 package body Readme_Example is
    use AUnit.Test_Cases;
@@ -29,7 +30,8 @@ package body Readme_Example is
    end Run;
    --  README example end
 
-   Output_Path : constant String := "obj/readme_example.txt";
+   Output_Path : constant String :=
+     Test_Files.Process_Path ("readme_example", ".txt");
 
    type Example_Case is new Test_Case with null record;
    type Example_Case_Access is access all Example_Case;
@@ -65,7 +67,7 @@ package body Readme_Example is
          "line 4 differs");
       AUnit.Assertions.Assert
         (Ada.Text_IO.End_Of_File (File), "extra output");
-      Ada.Text_IO.Close (File);
+      Ada.Text_IO.Delete (File);
    end Test_Output;
 
    overriding procedure Register_Tests (T : in out Example_Case) is
