@@ -151,7 +151,6 @@ package body Compat_Big_Counts is
         [BI.To_Big_Integer (10) ** 26, BI.To_Big_Integer (10) ** 103,
          BI.To_Big_Integer (10) ** 120, BI.To_Big_Integer (2) ** 350,
          BI.To_Big_Integer (10) ** 200];
-      Count_Probe : constant BI.Big_Integer := BI.To_Big_Integer (10) ** 103;
       function Bad_K return Boolean is
         (Cn.Is_Polygonal (V ("10"), V ("2")));
       function Bad_Count return Boolean is
