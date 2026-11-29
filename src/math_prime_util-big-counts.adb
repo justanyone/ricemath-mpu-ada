@@ -319,15 +319,18 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-      Digs : constant Natural :=
-        Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1.Val)) + 1;
+         Digs : constant Natural :=
+           Fx.Default_Digits + Fx.Digit_Count (Fx.To_Int (Fl1.Val)) + 1;
          Scale : constant Positive :=
            (if Digs + Fx.Guard_Digits <= Fx.Scale_Digits
             then Fx.Scale_Digits else Digs + Fx.Guard_Digits);
          Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
+         Lw : constant Fx.Number := Fx.Make
+           (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
+            Scale => Scale);
          R : constant Fx.Number := Fx.Make
            (Fx.Round_Sig
-              (Fx.From_Int (BI.To_Big_Integer (10) ** Scale) / Fl1.Val,
+              (Fx.From_Int (BI.To_Big_Integer (10) ** Scale) / Lw.Val,
                Digs), Digs, Scale);
       begin
          return Truncated
