@@ -47,10 +47,9 @@ package body Compat_Big_Counts is
             Found : constant Boolean := Cn.Is_Polygonal (A, K, Root);
          begin
             Assert (Found = Cn.Is_Polygonal (A, K), "root Boolean");
-            if Found then
-               Assert (((K - 2) * Root * Root - (K - 4) * Root) / 2 = A,
-                       "polygonal root reconstructs N");
-            end if;
+            Assert (not Found or else
+                    ((K - 2) * Root * Root - (K - 4) * Root) / 2 = A,
+                    "polygonal root reconstructs N");
          end;
          return (if Cn.Is_Polygonal (A, Big_Arg (C, 2)) then "1" else "0");
       elsif F = "nth_prime" then

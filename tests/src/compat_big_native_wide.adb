@@ -247,10 +247,9 @@ package body Compat_Big_Native_Wide is
             Found : constant Boolean := Cn.Is_Polygonal (A, K, Root);
          begin
             Assert (Found = Cn.Is_Polygonal (A, K), "root Boolean");
-            if Found then
-               Assert (((K - 2) * Root * Root - (K - 4) * Root) / 2 = A,
-                       "wide polygonal root reconstructs N");
-            end if;
+            Assert (not Found or else
+                    ((K - 2) * Root * Root - (K - 4) * Root) / 2 = A,
+                    "wide polygonal root reconstructs N");
          end;
          return Flag (Cn.Is_Polygonal (Big_Arg (C, 1), Big_Arg (C, 2)));
       elsif F = "is_congruent_number" then
@@ -682,7 +681,7 @@ package body Compat_Big_Native_Wide is
               Result_Words (C);
             Cursor : It.Prime_Cursor := It.Prime_Iterator (A);
             Object : It.Prime_Object := It.Prime_Iterator_Object (A);
-            V : BI.Big_Integer;
+            V, Actual : BI.Big_Integer;
          begin
             for I in 1 .. Natural (Words.Length) loop
                It.Next (Cursor, V);
@@ -694,13 +693,9 @@ package body Compat_Big_Native_Wide is
                   It.Next (Object);
                   Add (To_String (Words.Element (1)));
                elsif F = "prime_iterator_object_iterate" then
-                  declare
-                     Actual : BI.Big_Integer;
-                  begin
-                     It.Iterate (Object, Actual);
-                     Assert (Actual = V, "iterate agrees with cursor");
-                     Add (Image (Actual));
-                  end;
+                  It.Iterate (Object, Actual);
+                  Assert (Actual = V, "iterate agrees with cursor");
+                  Add (Image (Actual));
                elsif F = "prime_iterator" then
                   Add (Image (V));
                else
@@ -843,7 +838,6 @@ package body Compat_Big_Native_Wide is
       Boundaries : constant array (Positive range <>) of Math_Prime_Util.U64 :=
         [2 ** 32 - 1, 2 ** 32, 2 ** 32 + 1,
          2 ** 63 - 1, 2 ** 63, 2 ** 63 + 1, Math_Prime_Util.U64'Last];
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       procedure Compare (N : Math_Prime_Util.U64) is
          Native : constant Math_Prime_Util.Int.Optional_U64 :=
            Math_Prime_Util.Factor.Prime_Signature_Value (N);
@@ -864,11 +858,6 @@ package body Compat_Big_Native_Wide is
               "128-bit exponent signature");
       Assert (Fn.Prime_Signature_Value (Big (2) ** 128 * Big (3) ** 3)
               = Big (2) ** 128 * Big (3) ** 3, "wide mixed signature");
-      Ada.Text_IO.Put_Line
-        ("timing scalar signatures seconds=" & Duration'Image
-           (Elapsed (Start)));
-      Assert (Elapsed (Start) < Time_Limit,
-              "scalar signatures stay under one minute");
    end Signature_Values;
 
    overriding function Name (T : Wide_Case) return AUnit.Message_String

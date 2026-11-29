@@ -159,12 +159,9 @@ package body Math_Prime_Util.Big.Functions is
 
    function Prime_Signature_Value (N : BI.Big_Integer) return BI.Big_Integer
    is
-      Result : BI.Big_Integer := BI.To_Big_Integer (1);
+      Result : BI.Big_Integer := BI.To_Big_Integer (if N = 1 then 0 else 1);
       Prime : BI.Big_Integer := BI.To_Big_Integer (2);
    begin
-      if N = 1 then
-         return 0;
-      end if;
       --  Util.pm prime_signature: largest exponent on the smallest prime.
       for Exponent of Prime_Signature (N) loop
          Result := Result * Prime ** To_Count (Exponent);
