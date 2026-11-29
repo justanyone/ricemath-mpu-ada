@@ -8,10 +8,11 @@ with Math_Prime_Util.Proving;
 --  primality helpers from Big.Modular, Big.Arith and Big.Primality.
 --  Big_Integers only, no external library. A value or an intermediate result
 --  above the limit of the standard big integer package raises Storage_Error
---  (it is not caught here). ECPP is not part of this unit: a number whose
---  n-1 cannot be factored far enough gives result 1 (as MPU does when it
---  cannot prove) with an empty certificate, and a certificate of an ECPP
---  kind is Unsupported. Certificate text uses LF line ends.
+--  (it is not caught here). Proving with ECPP is not part of this unit: a
+--  number whose n-1 cannot be factored far enough gives result 1 (as MPU
+--  does when it cannot prove) with an empty certificate. Certificates of
+--  the kinds ECPP, ECPP3 and ECPP4 are verified as the pure-Perl path of
+--  PrimalityProving.pm does. Certificate text uses LF line ends.
 package Math_Prime_Util.Big.Proving with SPARK_Mode => Off is
    --  0 composite, 1 probable prime (not proven), 2 proven prime.
    subtype Prime_Result is Math_Prime_Util.Primality.Prime_Result;
@@ -53,15 +54,16 @@ package Math_Prime_Util.Big.Proving with SPARK_Mode => Off is
    function Prime_Certificate (N : BI.Big_Integer) return String
      with Post => (if N < 2 then Prime_Certificate'Result'Length = 0);
    --  PrimalityProving.pm: verify_cert. Types Small, BLS5, BLS3, Pocklington,
-   --  BLS15 and Lucas (the type name in any case); blank lines, comment
-   --  lines and unknown lines outside a proof are ignored and the Version
-   --  line is not read. Malformed is invalid syntax (also a missing proof
-   --  target, a base other than 10, a BLS5 proof without its ---- line),
-   --  Unsupported is a proof kind that this unit does not check (ECPP,
-   --  ECPP3, ECPP4 and any unknown kind), Not_Proven is a proof that fails a
-   --  condition, a target that is not a probable prime, or a prime of the
-   --  chain above 2**64 - 1 without a proof of its own. No parsing errors
-   --  escape.
+   --  BLS15, Lucas, ECPP, ECPP3 (Primo type 3) and ECPP4 (Primo type 4), the
+   --  type name in any case; blank lines, comment lines and unknown lines
+   --  outside a proof are ignored and the Version line is not read.
+   --  Malformed is invalid syntax (also a missing proof target, a base other
+   --  than 10, a BLS5 proof without its ---- line, a missing or repeated
+   --  field of a proof), Unsupported is a proof kind that this unit does not
+   --  know, Not_Proven is a proof that fails a condition (for ECPP also a
+   --  curve denominator that shares a proper factor with N), a target that
+   --  is not a probable prime, or a prime of the chain above 2**64 - 1
+   --  without a proof of its own. No parsing errors escape.
    function Verify_Prime_Status (Certificate : String) return Verify_Status
      with Post => (if Certificate'Length = 0 then
                      Verify_Prime_Status'Result =
