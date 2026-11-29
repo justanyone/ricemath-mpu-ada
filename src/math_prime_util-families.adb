@@ -1773,7 +1773,12 @@ package body Math_Prime_Util.Families is
      with SPARK_Mode => Off
    is
    begin
-      if N = 0 then
+      --  The result does not fit U64 when N is above the largest native
+      --  prime index (Axler's bound would overflow) or when the upper
+      --  bound has no native prime index: Nth_Bound gives 0 there.
+      if N = 0 or else N > 425_656_284_035_217_743
+        or else Nth_Ramanujan_Prime_Upper (N).Value = 0
+      then
          return (Defined => False);
       end if;
       return (Defined => True, Value => Index_Range (N, N).First_Element);
@@ -1820,14 +1825,51 @@ package body Math_Prime_Util.Families is
         (if Low <= 2 then 0 else Ramanujan_Prime_Count (Low - 1));
    end Ramanujan_Prime_Count;
 
-   function Is_Ramanujan_Prime (N : U64) return Boolean is
+   --  ramanujan_primes.c: is_ramanujan_prime and _ramanujan_prime_window.
+   function Is_Ramanujan_Prime (N : U64) return Boolean
+     with SPARK_Mode => Off
+   is
+      Next : Int.Optional_U64;
+      D, V, First : U64;
+      Window : U64 := (if N > 1_000_000_000 then 320 else 20);
    begin
       if Primality.Is_Prime (N) = 0 then
          return False;
       elsif N <= 241 then
          return (for some P of Ram_Small => P = N);
       end if;
-      return Nth_Ramanujan_Prime (Ramanujan_Prime_Count (N)).Value = N;
+      --  Pretest: pi(N/2) must rise before pi(N) does.
+      if Primality.Is_Prime (N / 2 + 1) /= 0 then
+         return False;
+      end if;
+      --  Gap to the next prime; above the largest native prime the C code
+      --  uses the gap to 2**64 + 13 (UV_MAX - n + 14).
+      Next := Prime_Sieve.Next_Prime (N);
+      D := (if Next.Defined then (Next.Value - N) / 2
+            else (U64'Last - N + 14) / 2);
+      for I in 2 .. D loop
+         if Primality.Is_Prime (N / 2 + I) /= 0 then
+            return False;
+         end if;
+      end loop;
+      --  A window of Ramanujan primes around the index decides.
+      V := Count.Prime_Count (N) - Count.Prime_Count (N / 2);
+      loop
+         First := (if V <= Window then 1 else V - Window);
+         declare
+            Ps : constant Prime_Sieve.Prime_Vectors.Vector :=
+              Index_Range (First, V + Window);
+         begin
+            if Ps.First_Element < N and then Ps.Last_Element > N then
+               for I in Ps.First_Index + 1 .. Ps.Last_Index loop
+                  if Ps.Element (I) > N and then Ps.Element (I - 1) <= N then
+                     return Ps.Element (I - 1) = N;
+                  end if;
+               end loop;
+            end if;
+         end;
+         Window := Window * 2;
+      end loop;
    end Is_Ramanujan_Prime;
 
    function Ramanujan_Primes (Low, High : U64)

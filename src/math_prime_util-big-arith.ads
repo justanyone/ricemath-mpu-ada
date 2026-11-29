@@ -13,7 +13,9 @@ package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
    function Lcm (A, B : BI.Big_Integer) return BI.Big_Integer
      with Post => Lcm'Result >= 0 and then
        (if A = 0 or else B = 0 then Lcm'Result = 0
-        else Lcm'Result * Gcd (A, B) = abs (A * B));
+        else Lcm'Result mod abs A = 0
+          and then Lcm'Result mod abs B = 0
+          and then Lcm'Result / abs A = abs B / Gcd (A, B));
    --  Extended Euclid, including signed and zero inputs; no errors.
    function Gcdext (A, B : BI.Big_Integer) return Bezout_Result
      with Post => Gcdext'Result.D = Gcd (A, B) and then
