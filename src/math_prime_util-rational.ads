@@ -120,13 +120,17 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
                      Farey_Len'Result.Value >= 2);
 
    --  Zero-based member of F_N; K = 0 returns 0/1. Invalid order or
-   --  index violates the precondition. Time: about log2 (N) calls of
-   --  Farey_Rank (rational.c kth_farey), then a short walk; every index
-   --  below Farey_Len (N) ends in seconds. Storage: the workspace of one
-   --  Farey_Rank call at a time (N + 1 words of 32 bits), released on return.
+   --  index violates the precondition. Bounds. C: n is uint32_t, so every
+   --  order up to 2**32-1; Ada: the same 2**32-1 (the bound 1_000_000 of
+   --  earlier heads is gone). Time: about log2 (N) calls of Farey_Rank
+   --  (rational.c kth_farey), then a short walk; see Farey_Rank for the
+   --  cost of one call. Storage: the workspace of one Farey_Rank call at a
+   --  time, taken from the heap and released on return, also when an
+   --  exception is raised (4 * (N + 1) bytes, rounded up to blocks of
+   --  4 MiB: 16 GiB at N = 2**32-1).
    function Farey_Nth (N, K : U64) return Fraction
      with SPARK_Mode => Off,
-          Pre => N in 1 .. 1_000_000
+          Pre => N in 1 .. 2 ** 32 - 1
             and then K < Farey_Len (N).Value,
           Post => Farey_Nth'Result.Defined
             and then Farey_Nth'Result.Den in 1 .. N;
@@ -145,17 +149,27 @@ package Math_Prime_Util.Rational with SPARK_Mode => On is
    --  rational.c: farey_rank. Number of members strictly below Num/Den.
    --  Bounds. C: n is uint32_t (n = 2**32-1 returns UV_MAX as overflow),
    --  p and q are uint32_t; the sieve keeps n + 1 words of 32 bits, so
-   --  4 GB at the top of the range. Ada: N <= Rank_Limit = 20_000_000
-   --  (N is Natural, so 2**31-1 is the type bound), Num and Den up to
-   --  2**32-1. Reason: the sieve costs about 0.2 microseconds per unit of
-   --  N (1e7: 1.4 s, 5e7: 9.8 s, 1e8: 19.7 s on the checked worker), so
-   --  2 * 10**7 is the largest order inside the 5 second budget; memory
-   --  is no limit (80 MB at 2 * 10**7, 2 GB would allow 5 * 10**8). Orders
-   --  above 100_000 take their workspace from a task stack, so the
-   --  SPARK subset does not cover this function.
+   --  16 GiB at the top of the range. Ada: the U64 profile takes every
+   --  N <= 2**32-1, Num and Den up to 2**32-1. Time: about
+   --  0.2 microseconds per unit of N on the checked worker (1e7: 1.4 s,
+   --  5e7: 9.8 s, 1e8: 19.7 s), so Rank_Limit = 20_000_000 was the
+   --  largest order inside the 5 second budget of the earlier design;
+   --  that budget is not a rule now and the Natural profile keeps its
+   --  bound. Storage: 4 * (N + 1) bytes from the heap (a controlled
+   --  vector of blocks of 4 MiB, no task stack), released on return also
+   --  when an exception is raised: 400 MB at N = 10**8, 16 GiB at
+   --  N = 2**32-1. A storage failure raises Storage_Error. The sieve is
+   --  not in the SPARK subset.
    function Farey_Rank (N : Natural; Num, Den : U64) return U64
      with SPARK_Mode => Off,
           Pre => N <= Rank_Limit and then Num <= 2 ** 32 - 1
+       and then Den <= 2 ** 32 - 1,
+          Post => (if Num = 0 or else Den = 0 then Farey_Rank'Result = 0);
+
+   --  Same function for every order N <= 2**32-1 (C: uint32_t n).
+   function Farey_Rank (N : U64; Num, Den : U64) return U64
+     with SPARK_Mode => Off,
+          Pre => N <= 2 ** 32 - 1 and then Num <= 2 ** 32 - 1
        and then Den <= 2 ** 32 - 1,
           Post => (if Num = 0 or else Den = 0 then Farey_Rank'Result = 0);
 end Math_Prime_Util.Rational;

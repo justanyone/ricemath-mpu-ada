@@ -56,6 +56,7 @@ with Prop_Sieve;
 with Compat_Digits;
 with Prop_Digits;
 with Compat_Rational;
+with Compat_Farey_Full;
 with Prop_Rational;
 with Compat_Lucas;
 with Prop_Lucas;
@@ -118,6 +119,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Digits.Suite);
       Result.Add_Test (Prop_Digits.Suite);
       Result.Add_Test (Compat_Rational.Suite);
+      Result.Add_Test (Compat_Farey_Full.Suite);
       Result.Add_Test (Prop_Rational.Suite);
       Result.Add_Test (Compat_Modular.Suite);
       Result.Add_Test (Compat_Lucas.Suite);

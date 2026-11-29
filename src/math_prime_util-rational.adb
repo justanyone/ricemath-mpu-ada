@@ -1,5 +1,5 @@
+with Ada.Containers.Vectors;
 with Interfaces;
-with System.Storage_Elements;
 with Math_Prime_Util.Arith.Totients;
 
 package body Math_Prime_Util.Rational is
@@ -321,61 +321,77 @@ package body Math_Prime_Util.Rational is
       return (I128 (H * P + Tail), H * Q + R, True);
    end Next_Farey;
 
-   type Count_Array is array (Natural range <>) of Interfaces.Unsigned_32;
+   --  rational.c: farey_rank. The sieve of the C method on a workspace of
+   --  N + 1 words of 32 bits (uint32_t count[]). The workspace is a vector
+   --  of blocks of 4 MiB on the heap: the vector releases it on return and
+   --  when an exception is raised, so no table that grows with N is a
+   --  stack object and no Unchecked_Deallocation is needed. One vector
+   --  holds at most 2**31-1 blocks, so the blocks keep the table below
+   --  that bound for every N <= 2**32-1.
+   Block_Bits : constant := 20;
+   Block_Size : constant := 2 ** Block_Bits;
+   type Block is array (0 .. Block_Size - 1) of Interfaces.Unsigned_32;
+   package Block_Vectors is new Ada.Containers.Vectors (Natural, Block);
 
-   --  rational.c: farey_rank. The sieve of the C method on a caller
-   --  workspace of N + 1 words of 32 bits, as in C (uint32_t count[]).
    function Rank_Sieve
-     (N : Natural; Num, Den : U64; Count : in out Count_Array) return U64;
+     (N, Num, Den : U64; Table : in out Block_Vectors.Vector) return U64;
    function Rank_Sieve
-     (N : Natural; Num, Den : U64; Count : in out Count_Array) return U64
+     (N, Num, Den : U64; Table : in out Block_Vectors.Vector) return U64
    is
       use type Interfaces.Unsigned_32;
+      Blocks : constant Natural := Natural ((N + Block_Size) / Block_Size);
       Sum : U64 := 1;
       Item : Interfaces.Unsigned_32;
-      J : Natural;
+      J, Base, Stop : U64;
    begin
-      Count (0 .. 1) := [0, 0];
-      for I in 2 .. N loop
-         Count (I) := Interfaces.Unsigned_32 ((U64 (I) * Num - 1) / Den);
+      for B in 0 .. Blocks - 1 loop
+         declare
+            Ref : constant Block_Vectors.Reference_Type := Table.Reference (B);
+         begin
+            Base := U64 (B) * Block_Size;
+            Stop := U64'Min (N, Base + Block_Size - 1);
+            for I in Base .. Stop loop
+               Ref.Element.all (Natural (I - Base)) :=
+                 (if I < 2 then 0
+                  else Interfaces.Unsigned_32 ((I * Num - 1) / Den));
+            end loop;
+         end;
       end loop;
-      for I in 2 .. N loop
-         Item := Count (I);
-         J := I;
-         while J <= N - I loop
-            J := J + I;
-            Count (J) := Count (J) - Item;
-         end loop;
-         Sum := Sum + U64 (Item);
+      for B in 0 .. Blocks - 1 loop
+         declare
+            Ref : constant Block_Vectors.Reference_Type := Table.Reference (B);
+            First : constant U64 := U64'Max (2, U64 (B) * Block_Size);
+            Last : constant U64 :=
+              U64'Min (N, U64 (B) * Block_Size + Block_Size - 1);
+         begin
+            Base := U64 (B) * Block_Size;
+            for I in First .. Last loop
+               Item := Ref.Element.all (Natural (I - Base));
+               J := 2 * I;
+               while J <= N loop
+                  declare
+                     Target : constant Block_Vectors.Reference_Type :=
+                       Table.Reference (Natural (J / Block_Size));
+                     Origin : constant U64 := (J / Block_Size) * Block_Size;
+                     Limit : constant U64 :=
+                       U64'Min (N, Origin + Block_Size - 1);
+                  begin
+                     while J <= Limit loop
+                        Target.Element.all (Natural (J - Origin)) :=
+                          Target.Element.all (Natural (J - Origin)) - Item;
+                        J := J + I;
+                     end loop;
+                  end;
+               end loop;
+               Sum := Sum + U64 (Item);
+            end loop;
+         end;
       end loop;
       return Sum;
    end Rank_Sieve;
 
-   --  Orders above this size take their workspace from a task stack,
-   --  which the runtime allocates and releases (no Unchecked_Deallocation).
-   Stack_Limit : constant := 100_000;
-   Task_Margin : constant := 1_048_576;
-
-   task type Rank_Worker
-     (Bytes : System.Storage_Elements.Storage_Count)
-     with Storage_Size => Bytes
-   is
-      entry Run (N : Natural; Num, Den : U64; Result : out U64);
-   end Rank_Worker;
-
-   task body Rank_Worker is
-   begin
-      accept Run (N : Natural; Num, Den : U64; Result : out U64) do
-         declare
-            Count : Count_Array (0 .. N);
-         begin
-            Result := Rank_Sieve (N, Num, Den, Count);
-         end;
-      end Run;
-   end Rank_Worker;
-
-   function Farey_Rank (N : Natural; Num, Den : U64) return U64 is
-      Result : U64;
+   function Farey_Rank (N : U64; Num, Den : U64) return U64 is
+      Table : Block_Vectors.Vector;
    begin
       if N = 0 or else Den = 0 or else Num = 0 then
          return 0;
@@ -383,20 +399,14 @@ package body Math_Prime_Util.Rational is
       if Num > Den then
          return Farey_Rank (N, 1, 1) + 1;
       end if;
-      if N <= Stack_Limit then
-         declare
-            Count : Count_Array (0 .. N);
-         begin
-            return Rank_Sieve (N, Num, Den, Count);
-         end;
-      end if;
-      declare
-         Worker : Rank_Worker
-           (System.Storage_Elements.Storage_Count (U64 (N) * 4 + Task_Margin));
-      begin
-         Worker.Run (N, Num, Den, Result);
-      end;
-      return Result;
+      Table.Set_Length
+        (Ada.Containers.Count_Type ((N + Block_Size) / Block_Size));
+      return Rank_Sieve (N, Num, Den, Table);
+   end Farey_Rank;
+
+   function Farey_Rank (N : Natural; Num, Den : U64) return U64 is
+   begin
+      return Farey_Rank (U64 (N), Num, Den);
    end Farey_Rank;
 
    function Farey_Len (N : U64) return Optional_U64 is
@@ -427,7 +437,7 @@ package body Math_Prime_Util.Rational is
       Result : Fraction;
       procedure Try (A : U64);
       procedure Try (A : U64) is
-         R : constant U64 := Farey_Rank (Natural (N), A, N);
+         R : constant U64 := Farey_Rank (N, A, N);
       begin
          if R <= K then
             Lo := A;
@@ -471,7 +481,7 @@ package body Math_Prime_Util.Rational is
    end Farey_Nth;
 
    function Farey (N : Positive) return Fraction_Array is
-      Len : constant U64 := Farey_Rank (N, 1, 1) + 1;
+      Len : constant U64 := Farey_Rank (U64 (N), 1, 1) + 1;
       Result : Fraction_Array (1 .. Natural (Len));
       P0 : U64 := 0;
       Q0 : U64 := 1;

@@ -102,6 +102,16 @@ sub gen_rational {
     emit($fh, 'farey_rank', [$n,$f], sub { farey_rank($n, $fr->($f)) });
     emit($fh, 'next_farey', [$n,$f], sub { my $r = next_farey($n, $fr->($f)); $r ? @$r : () });
   }
+
+  # Full-order Farey rank and nth (rank above order 20_000_000, nth above order 1_000_000).
+  for my $nf ([20000001,"2/7"],[100000000,"1/3"]) {
+    my ($n,$f) = @$nf;
+    emit($fh, 'farey_rank', [$n,$f], sub { farey_rank($n, $fr->($f)) });
+  }
+  my $len7 = scalar farey(10000000);
+  for my $k (0, 1, 12345678901234, int($len7 / 2)) {
+    emit($fh, 'farey', [10000000,$k], sub { my $r = farey(10000000,$k); $r ? @$r : () });
+  }
 }
 
 1;

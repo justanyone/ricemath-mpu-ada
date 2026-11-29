@@ -156,6 +156,23 @@ package body Compat_Rational is
                   else
                      Actual := To_Unbounded_String ("ERROR");
                   end if;
+               elsif Func = "farey" and then Count = 2
+                 and then A (1) > I128 (Farey_Tested_Order)
+               then
+                  --  Orders above the array limit: member K by rank.
+                  declare
+                     Len : constant Int.Optional_U64 :=
+                       Farey_Len (U64 (A (1)));
+                  begin
+                     if A (2) < 0 or else not Len.Defined
+                       or else A (2) >= I128 (Len.Value)
+                     then
+                        Actual := To_Unbounded_String ("undef");
+                     else
+                        Append (Actual, Farey_Nth
+                          (U64 (A (1)), U64 (A (2))));
+                     end if;
+                  end;
                elsif Func = "farey" then
                   declare
                      Values : constant Fraction_Array := Farey
@@ -173,7 +190,7 @@ package body Compat_Rational is
                   end;
                elsif Func = "farey_rank" then
                   Actual := To_Unbounded_String (Image (I128
-                    (Farey_Rank (Natural (A (1)), U64 (A (2)),
+                    (Farey_Rank (U64 (A (1)), U64 (A (2)),
                                  U64 (A (3))))));
                elsif Func = "calkin_wilf_n" then
                   Actual := To_Unbounded_String (Image (I128
