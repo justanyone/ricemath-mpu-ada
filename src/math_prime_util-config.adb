@@ -1,5 +1,6 @@
 with Ada.Characters.Handling;
 with Ada.Characters.Latin_1;
+with Ada.Strings.Unbounded;
 
 package body Math_Prime_Util.Config is
 
