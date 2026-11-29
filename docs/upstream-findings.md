@@ -517,3 +517,17 @@ skips exact equality on only these two rows, and checks a maximum difference
 of 16 integer units. `Compat_Families.Ramanujan_Laws` also checks the native
 boundary bounds against the count approximation. Fixtures are unchanged;
 this records a numerical compatibility limit, not a mathematical correction.
+### Binary set functions trust sorted unique inputs (MPU 0.75, bigint_sets)
+`setinsert`, `setremove`, `setinvert`, `setcontains` and `setcontainsany` in
+`PP.pm` (and the matching XS paths in `XS.xs`) take their set arguments, and a
+bare array reference for the values, as already sorted and unique, with no
+check. The `bigint_sets` generator also passed lists such as
+`h+3,0,h,h+3,1` (h = 2**100) that repeat a value and have no order. On them the
+oracle follows its early exits: `setinsert` into an empty set pushes the list
+as it is and returns 5 for five entries with a repeat; `setcontains` returns 0
+when the first value of the unsorted set is above the first value looked up.
+`Compat_Big_Sets.Replay` skips by name (fixture, line, function, reason, 52
+rows in all) each row whose oracle value differs and whose argument is not in
+set form, and checks that the Ada result is the same as for the canonical
+sets. Vec canonicalizes its inputs, so it gives the set result. Fixtures are
+unchanged.
