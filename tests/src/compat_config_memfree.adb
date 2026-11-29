@@ -57,6 +57,26 @@ package body Compat_Config_Memfree is
          and then Math_Prime_Util.Config.Prime_Get_Config = Before,
          "bad verbose " & Value);
    end Check_Bad_Verbose;
+   --  Arbitrarily long digit strings round-trip, while invalid text leaves
+   --  the complete configuration unchanged.
+   procedure Test_Verbose_Digit_Strings (T : in out Test_Case'Class) is
+      use Math_Prime_Util.Config;
+      Before : Config_Record;
+      Value : constant String := "123456789012345678901234567890";
+   begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
+      Prime_Set_Config ("verbose", Value);
+      AUnit.Assertions.Assert
+        (To_String (Prime_Get_Config.Verbose_Value) = Value
+         and then Prime_Get_Config.Verbose = Natural'Last,
+         "long verbose value preserved and level saturated");
+      Before := Prime_Get_Config;
+      AUnit.Assertions.Assert
+        (Refused ("verbose", "not-a-number")
+         and then Prime_Get_Config = Before,
+         "invalid verbose value refused without changing settings");
+      Ada.Text_IO.Put_Line ("replay compat_config_memfree verbose_digits ok");
+   end Test_Verbose_Digit_Strings;
    --  Replay every row of config.tsv: an error row raises
    --  Configuration_Error and leaves the settings as they were.
    procedure Test_Config_Replay (T : in out Test_Case'Class) is
@@ -334,6 +354,8 @@ package body Compat_Config_Memfree is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Config_Replay'Access, "config_replay");
+      Register_Routine (T, Test_Verbose_Digit_Strings'Access,
+                        "verbose_digit_strings");
       Register_Routine (T, Test_Other_Keys'Access, "other_keys");
       Register_Routine (T, Test_Memfree'Access, "memfree");
       Register_Routine (T, Test_Guard'Access, "guard");
