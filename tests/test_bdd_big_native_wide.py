@@ -4,10 +4,10 @@ pytest -p no:cacheprovider to keep Python artifacts out of the source tree.
 """
 import re
 from functools import partial
-import test_bdd_big_counts as counts
 from pathlib import Path
 
 import pytest
+import test_bdd_big_counts as counts
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 

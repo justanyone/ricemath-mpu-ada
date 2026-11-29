@@ -5,8 +5,10 @@ pytest -p no:cacheprovider to keep Python artifacts out of the source tree.
 import re
 import subprocess
 import time
+
 import test_bdd_big_foundation as foundation
 from pytest_bdd import given, scenarios, then, when
+
 scenarios("features/big_counts.feature")
 UNIT = foundation.ROOT / "tests/src/compat_big_counts.adb"
 SPEC = foundation.ROOT / "src/math_prime_util-big-counts.ads"
@@ -120,7 +122,7 @@ def within_minute(runner):
 def no_forbidden():
     pattern = re.compile(
         r"pragma (Unreferenced|Warnings|Suppress|Style_Checks)|" + "g" + "mp",
-        re.I)
+        re.IGNORECASE)
     for name in ("src/math_prime_util-big-counts.ads",
                  "src/math_prime_util-big-counts.adb",
                  "src/math_prime_util-big-fixed.ads",
