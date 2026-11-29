@@ -7,6 +7,7 @@ with Compat_Bits;
 with Compat_Big_Arith;
 with Compat_Big_Primality;
 with Compat_Big_Factor;
+with Compat_Big_Iter;
 with Compat_Big_Functions;
 with Compat_Big_Predicates;
 with Compat_Random_Select;
@@ -64,6 +65,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Big_Arith.Suite);
       Result.Add_Test (Compat_Big_Primality.Suite);
       Result.Add_Test (Compat_Big_Factor.Suite);
+      Result.Add_Test (Compat_Big_Iter.Suite);
       Result.Add_Test (Compat_Big_Functions.Suite);
       Result.Add_Test (Compat_Big_Predicates.Suite);
       Result.Add_Test (Compat_Totients.Suite);
