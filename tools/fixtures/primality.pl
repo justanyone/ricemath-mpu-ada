@@ -224,7 +224,7 @@ sub gen_primality {
   }
   $one->('is_perrin_pseudoprime', 271441, $_) for -1, 4, '4294967296';
   $each->('is_catalan_pseudoprime', [0..999]);
-  $each->('is_catalan_pseudoprime', [5907, 1194649, 12327121, 561, 1105, 1729, 2047, 3215031751, 4294967291, 4294967297]);
+  $each->('is_catalan_pseudoprime', [5907, 1194649, 12327121, 561, 1105, 1729, 2047, 3215031751, 4294967291, 4294967297, 10000600009, 18446743979220271189]);
   $each->('is_catalan_pseudoprime', [grep { $_ < 5000000 } @big]);
   # Frobenius (Zhou-Duo "Frobenius(P,Q)") and its arity
   $each->('is_frobenius_pseudoprime', [0..999]);
