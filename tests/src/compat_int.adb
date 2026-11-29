@@ -422,9 +422,8 @@ package body Compat_Int is
                   Expected.Verbose_Value :=
                     To_Unbounded_String (To_String (Row.Result));
                   Expected.Verbose :=
-                    (if To_String (Row.Result)'Length > 10 then Natural'Last
-                     else Natural'Min
-                       (Natural'Last, Natural'Value (To_String (Row.Result))));
+                    (if To_String (Row.Result)'Length > 9 then Natural'Last
+                     else Natural'Value (To_String (Row.Result)));
                else
                   Expected.Assume_RH := Row.Result = "1";
                end if;
@@ -435,8 +434,10 @@ package body Compat_Int is
             Count := Count + 1;
          end;
       end loop;
-      Ada.Text_IO.Put_Line ("replay compat_config replayed=27 skipped=0");
-      AUnit.Assertions.Assert (Count = 27, "config fixture accounting");
+      Ada.Text_IO.Put_Line
+        ("replay compat_config replayed=" & Natural'Image (Count) &
+         " skipped=0");
+      AUnit.Assertions.Assert (Count = 30, "config fixture accounting");
       --  Restore the defaults after each step: the settings are global.
       Prime_Set_Config ("VERBOSE", "2");
       AUnit.Assertions.Assert

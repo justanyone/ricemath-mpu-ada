@@ -77,9 +77,8 @@ package body Compat_Config_Memfree is
                Expected.Verbose_Value :=
                  To_Unbounded_String (To_String (Row.Result));
                Expected.Verbose :=
-                 (if To_String (Row.Result)'Length > 10 then Natural'Last
-                  else Natural'Min
-                    (Natural'Last, Natural'Value (To_String (Row.Result))));
+                 (if To_String (Row.Result)'Length > 9 then Natural'Last
+                  else Natural'Value (To_String (Row.Result)));
             else
                Expected.Assume_RH := Row.Result = "1";
             end if;
@@ -89,11 +88,11 @@ package body Compat_Config_Memfree is
             Count := Count + 1;
          end;
       end loop;
-      AUnit.Assertions.Assert (Count = 27 and then Errors = 5,
+      AUnit.Assertions.Assert (Count = 30 and then Errors = 5,
                                "config fixture accounting");
       Ada.Text_IO.Put_Line
         ("replay compat_config_memfree config_assertions_ignored" &
-         " replayed=27 skipped=0");
+         " replayed=30 skipped=0");
       Prime_Set_Config ("verbose", "0");
       Prime_Set_Config ("assume_rh", "0");
    end Test_Config_Replay;

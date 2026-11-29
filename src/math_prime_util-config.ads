@@ -56,8 +56,9 @@ package Math_Prime_Util.Config is
    --  Port of the key tests in prime_set_config.
    function Is_Known_Key (Key : String) return Boolean;
    --  Value that Prime_Set_Config accepts for Key. A verbose value is
-   --  one or more digits or starts with t, y, f or n. Other values are
-   --  accepted; flag keys read them with Perl truth ("" and "0" false).
+   --  one or more digits of any length or starts with t, y, f or n.
+   --  Other values are accepted; flag keys read them with Perl truth
+   --  ("" and "0" false).
    function Is_Valid_Value (Key : String; Value : String) return Boolean;
    --  Port of prime_get_config: a copy of the current settings.
    function Prime_Get_Config return Config_Record
