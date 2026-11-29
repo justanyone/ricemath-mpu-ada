@@ -63,6 +63,9 @@ step status-generate
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/status.py --output obj/STATUS.md
 step status-check
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/status.py --output obj/STATUS.md --check
+step bigint-coverage
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/check_bigint_coverage.py
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/check_bigint_coverage.py --self-test
 step prove-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_prove.py
 step cover-tests

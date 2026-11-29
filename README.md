@@ -62,7 +62,8 @@ the 1000th prime: 7919
 ```
 ## API overview
 One line per package under `src/`, taken from its spec. `Math_Prime_Util` is the root package (types `U64`,
-`U128`, `Version`). Three packages are `private` (internal): `Count.Lmo`, `Intmont` and `Wide_Primality`.
+`U128`, `Version`). Five packages are `private` (internal): `Big.Fixed`, `Big.Proving.EC_Affine`, `Count.Lmo`, `Intmont` and
+`Wide_Primality`.
 
 | Package (`Math_Prime_Util.` ...) | What it holds |
 | --- | --- |
@@ -70,6 +71,23 @@ One line per package under `src/`, taken from its spec. `Math_Prime_Util` is the
 | `Arith.Totients` | the remaining totient functions (Carmichael lambda, Dedekind psi, ...) |
 | `Big` | unbounded integer tier on Ada 2022 `Big_Integers` (shared parsing and conversion) |
 | `Big.Arith` | unbounded counterparts of the integer arithmetic |
+| `Big.Combinat` | unbounded combinatorics (Bell, Catalan, Stirling, partitions, factorial forms, ...) |
+| `Big.Counts` | unbounded prime counts, bounds and estimates, the nth prime, polygonal numbers |
+| `Big.Factor` | unbounded factoring, divisor and arithmetic-function operations |
+| `Big.Families` | unbounded prime and number families over intervals (twin primes, semiprimes, cluster sieves, ...) |
+| `Big.Family_Bounds` | unbounded counts and nth values of the K-almost primes as estimates and bounds |
+| `Big.Family_Counts` | unbounded family counts, sums and nth values (almost primes, powerful numbers, Mertens, ...) |
+| `Big.Family_Nth` | unbounded nth values of the almost prime, omega prime and powerful families |
+| `Big.Functions` | unbounded arithmetic functions (totients, Moebius, divisor sums, ...) |
+| `Big.Goldbach` | unbounded Goldbach partitions |
+| `Big.Iter` | callback iterators over unbounded bounds |
+| `Big.Modular` | unbounded modular arithmetic, Chinese remainder, Lucas residues, combinatorial residues |
+| `Big.Predicates` | unbounded integer predicates (almost prime, powerful, Carmichael, ...) |
+| `Big.Primality` | unbounded Lucas and modular pseudoprime tests |
+| `Big.Proving` | unbounded primality proving (BLS75 n-1, AKS, verification of MPU 1.0 certificates) |
+| `Big.Random` | seeded random integers and primes of any size |
+| `Big.Rational` | unbounded rational functions and continued fractions |
+| `Big.Sequences` | unbounded integer sequences (Lucas U and V, Fibonacci, primorials, power sums, Frobenius number) |
 | `Bit_Positions` | native 64-bit operations by zero-based bit position |
 | `Bits` | native 64-bit bitwise logic |
 | `Combinat` | native combinatorics (factorial, subfactorial, ...) |
@@ -106,10 +124,10 @@ Every number below is the output of the named command, run on the final tree of 
 
 | What | Value | Command |
 | --- | ---: | --- |
-| Tests run and passed | 546 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
-| Fixture files | 43 | `ls tests/fixtures/*.tsv \| wc -l` |
-| Fixture rows | 286830 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
-| STATUS.md functions done | 371 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
+| Tests run and passed | 652 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Fixture files | 45 | `ls tests/fixtures/*.tsv \| wc -l` |
+| Fixture rows | 286980 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
+| STATUS.md functions done | 372 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
 | SPARK proof | not measured | GNATprove is not installed; see [docs/verification.md](docs/verification.md) |
 | Statement and decision coverage | not measured | GNATcoverage is not installed; see [docs/verification.md](docs/verification.md) |
 

@@ -1,6 +1,8 @@
 """BDD checks for docs/bigint-coverage.md; standard library only, no Ada build."""
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -110,6 +112,35 @@ def totals_add_up():
     assert got["with a Big form"] + sum(got[g] for g in GROUPS) == got["exports"]
 
 
+def run_tool(*options):
+    """Run the tool with plain python3 -I and return the finished process."""
+    return subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "check_bigint_coverage.py"), *options],
+                          capture_output=True, text=True, check=False)
+
+
+def tool_passes_on_record():
+    """Check that the tool ends with exit code 0 and prints the totals of the record."""
+    done = run_tool()
+    assert done.returncode == 0, done.stdout
+    assert f"exports: {totals()['exports']}" in done.stdout
+    assert all(f"{group}: " in done.stdout for group in GROUPS)
+
+
+def tool_self_test_passes():
+    """Check that the self-test finds the three faults and ends with exit code 0."""
+    done = run_tool("--self-test")
+    assert done.returncode == 0, done.stdout
+    assert done.stdout.count(": found") == 3 and "NOT FOUND" not in done.stdout
+
+
+def gate_step_runs_tool():
+    """Check that one gate step runs the tool on the record and then with --self-test."""
+    gate = (ROOT / "tools" / "gate.sh").read_text(encoding="utf-8")
+    step = gate.split("step bigint-coverage\n")[1].split("step ")[0]
+    commands = [line.split("python3 -I ")[1] for line in step.splitlines() if "python3 -I" in line]
+    assert commands == ["tools/check_bigint_coverage.py", "tools/check_bigint_coverage.py --self-test"]
+
+
 # Justification: the record file is the subject of every scenario.
 bdd.given("the coverage record docs/bigint-coverage.md", target_fixture="record")(record_text)
 # Justification: read the export list the way the top of the record says.
@@ -130,3 +161,9 @@ bdd.then("each fixture file of each line has rows of the export")(fixtures_have_
 bdd.then("each total of its top equals the count of its lines")(totals_equal_counts)
 # Justification: criterion 3, the sum of the totals equals the number of exports.
 bdd.then("the totals add up to the number of exports")(totals_add_up)
+# Justification: criterion 1, the tool passes on the record.
+bdd.then("the tool tools/check_bigint_coverage.py ends with exit code 0 and prints the totals")(tool_passes_on_record)
+# Justification: criterion 2, the self-test finds each of the three faults.
+bdd.then("the self-test of the tool ends with exit code 0 after it found three faults")(tool_self_test_passes)
+# Justification: criterion 5, the gate has the new step.
+bdd.then("tools/gate.sh has one step that runs the tool and then its self-test")(gate_step_runs_tool)
