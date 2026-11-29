@@ -7,6 +7,8 @@ use strict; use warnings;
 
 sub gen_random {
   my $fh = shift;
+  die 'This family requires MPU_NO_GMP=1' unless $ENV{MPU_NO_GMP};
+  die 'The external big-number library is on' if prime_get_config()->{gmp};
   my $blake = "BLAKEGrostlJHKeccakSkein--RijndaelSerpentTwofishRC6MARS";
   my $plain = 'Now I’m not gonna make a lot of extravagant claims for this little machine. Sure, it’ll change your whole life for the better, but that’s all.';
   my $key = "A lovely day for a ride";
