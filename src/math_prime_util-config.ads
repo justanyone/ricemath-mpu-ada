@@ -27,7 +27,9 @@ package Math_Prime_Util.Config is
       Maxbits   : Positive := Max_Bits;
       Verbose   : Natural := 0;
       Assume_RH : Boolean := False;
-      --  secure: once set, it cannot be cleared and irand is locked.
+      --  secure: once set, it cannot be cleared. It does not lock the
+      --  irand key (MPU only warns about that key) and it does not lock
+      --  manual seeding of Ada generators (see Prime_Set_Config).
       Secure    : Boolean := False;
       --  xs: the native code is always present in Ada, so this is True
       --  and prime_set_config accepts only a true value (the MPU rule:
@@ -60,12 +62,22 @@ package Math_Prime_Util.Config is
      with Post => Prime_Get_Config'Result.Maxbits = Max_Bits;
    --  Port of prime_set_config for one key and value.
    --  MPU croaks on an unknown key or an invalid verbose value, on a
-   --  false xs, on clearing secure, and on irand after secure is set (no
-   --  key may change the random seed source then). All of these raise
+   --  false xs, and on clearing secure. All of these raise
    --  Math_Prime_Util.Errors.Configuration_Error and leave the settings
    --  unchanged. The precondition raises it too, so the result is the
    --  same with contracts on; the body repeats the checks for builds
    --  without contracts (alire.toml release.contracts = "No").
+   --  The irand key never raises: it has no effect, before or after
+   --  secure (Util.pm prime_set_config only warns that it is deprecated).
+   --  Secure and manual seeding: MPU refuses srand and csrand with a
+   --  seed once secure is set (Util.pm POD; XS.xs srand and csrand). The
+   --  Ada port does not. Decision: Ada generators are caller-owned
+   --  objects, and Srand and Csrand with a seed in
+   --  Math_Prime_Util.Random are SPARK subprograms whose contracts have
+   --  no exception; refusing would need a read of this global setting
+   --  (a protected object, outside SPARK) or a larger change of the
+   --  Random interface. So secure does not lock them, and a caller that
+   --  needs the MPU rule checks Prime_Get_Config.Secure before seeding.
    procedure Prime_Set_Config (Key : String; Value : String)
      with Pre => (Is_Known_Key (Key) and then Is_Valid_Value (Key, Value))
                  or else raise Math_Prime_Util.Errors.Configuration_Error,

@@ -1,3 +1,4 @@
+with Ada.Calendar;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with Ada.Strings;
@@ -252,6 +253,80 @@ package body Compat_Real is
    begin
       Replay ("harmreal");
    end Test_Harmreal;
+   --  Inverse_Li gives the smallest integer R with Li (R) >= X, also for a
+   --  non-integral X up to 2; each result is proved with Li (R - 1) < X.
+   procedure Test_Inverse_Li_Integral (T : in out Test_Case'Class);
+   procedure Test_Inverse_Li_Integral (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      type Input_Array is array (Positive range <>) of F64;
+      Inputs : constant Input_Array :=
+        [1.0E-300, 0.25, 0.5, 1.0, 1.5, 1.75, 1.999, 2.0, 2.5, 10.5,
+         1000.25, 123_456.789];
+      X, R : F64;
+   begin
+      for I in Inputs'Range loop
+         X := Inputs (I);
+         R := Inverse_Li (X);
+         AUnit.Assertions.Assert
+           (R = F64'Floor (R) and then R >= 2.0,
+            "inverse_li integral for" & X'Image & " got" & R'Image);
+         AUnit.Assertions.Assert
+           (Logarithmicintegral (R - 1.0) < X
+            and then X <= Logarithmicintegral (R),
+            "inverse_li ceiling for" & X'Image & " got" & R'Image);
+      end loop;
+      AUnit.Assertions.Assert
+        (Inverse_Li (0.5) = 2.0 and then Inverse_Li (1.5) = 3.0,
+         "inverse_li 0.5 and 1.5 got" & Inverse_Li (0.5)'Image &
+         Inverse_Li (1.5)'Image);
+   end Test_Inverse_Li_Integral;
+   --  Pi takes its spigot workspace from the heap (util.c pidigits uses
+   --  New), so a task with a 256 KB stack computes 20_000 digits. Before
+   --  that change the stack workspace stopped the process (about 29 bytes
+   --  per digit). The 2000-digit row of real.tsv is the expected prefix.
+   procedure Test_Pi_Small_Stack (T : in out Test_Case'Class);
+   procedure Test_Pi_Small_Stack (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      Cases : constant Case_Vectors.Vector :=
+        For_Function (Load ("real"), "Pi");
+      Expected, Text, Failure : Unbounded_String;
+      Seconds : Duration := 0.0;
+      task type Worker with Storage_Size => 256 * 1024;
+      task body Worker is
+         Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      begin
+         Text := To_Unbounded_String (Pi (20_000));
+         Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      exception
+         when E : Storage_Error | Constraint_Error | Program_Error |
+           Ada.Assertions.Assertion_Error =>
+            Failure := To_Unbounded_String
+              (Ada.Exceptions.Exception_Information (E));
+      end Worker;
+   begin
+      for C of Cases loop
+         if not C.Args.Is_Empty and then To_String (C.Args (1)) = "2000"
+         then
+            Expected := C.Result;
+         end if;
+      end loop;
+      AUnit.Assertions.Assert
+        (Length (Expected) = 2001, "2000-digit Pi row of real.tsv");
+      declare
+         Small_Stack : Worker;
+      begin
+         null;
+      end;
+      Ada.Text_IO.Put_Line
+        ("Pi (20_000) in a 256 KB task:" & Seconds'Image & " s");
+      AUnit.Assertions.Assert
+        (Length (Failure) = 0, "Pi (20_000) raised " & To_String (Failure));
+      AUnit.Assertions.Assert
+        (Length (Text) = 20_001, "Pi (20_000) length" & Length (Text)'Image);
+      AUnit.Assertions.Assert
+        (Slice (Text, 1, 2000) = Slice (Expected, 1, 2000),
+         "Pi (20_000) prefix differs from the 2000-digit row");
+   end Test_Pi_Small_Stack;
    overriding procedure Register_Tests (T : in out Real_Case) is
    begin
       Registration.Register_Routine
@@ -276,6 +351,11 @@ package body Compat_Real is
         (T, Test_Bernreal'Access, "bernreal");
       Registration.Register_Routine
         (T, Test_Harmreal'Access, "harmreal");
+      Registration.Register_Routine
+        (T, Test_Inverse_Li_Integral'Access, "inverse_li integral");
+      --  Last: before the heap workspace this check stopped the process.
+      Registration.Register_Routine
+        (T, Test_Pi_Small_Stack'Access, "Pi small stack");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
