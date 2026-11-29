@@ -1,8 +1,8 @@
 #!/bin/sh
 # Merge gate: everything a head must pass before it merges into the dev branch.
 # Library build in the development profile (style checks, contracts on, warnings),
-# release build, tests build and run, status tests, generation and freshness check.
-# Exit 0 = green; the first red step stops the run.
+# release build, tests build and run, status tests, generation and freshness check, SPARK proof (skipped when GNATprove is
+# missing). Exit 0 = green; the first red step stops the run.
 # The tests step is red when the runner exits non-zero, or when its summary shows a
 # failed test or no summary (tools/gate_verdict.sh).
 # Keep this file and .github/workflows/ci.yml in step (same steps, same switches).
@@ -35,4 +35,15 @@ step status-generate
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/status.py --output obj/STATUS.md
 step status-check
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/status.py --output obj/STATUS.md --check
+step prove-tests
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_prove.py
+step prove
+rc=0
+sh tools/prove.sh || rc=$?
+if [ "$rc" -eq 2 ]; then
+  echo "== gate: prove skipped: tool not installed"
+elif [ "$rc" -ne 0 ]; then
+  echo "== gate: red: prove exit $rc"
+  exit 1
+fi
 echo "== gate: green"
