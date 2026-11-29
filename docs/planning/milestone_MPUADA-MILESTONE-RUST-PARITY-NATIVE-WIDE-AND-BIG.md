@@ -118,7 +118,7 @@ Gate execution evidence will be inserted after the in-progress run completes.
 
 ## 2. Fixture replay accounting
 
-The checkout contains 45 TSV files, including all 24 `bigint_*.tsv` files. The packet count of 42 predates `modular_speed.tsv`, `proving_bls15_lucas.tsv` and `proving_factor_bounds.tsv`. Counts below distinguish fixture data rows from suite counters; suites can select subsets, overlap, or combine files. No sum of overlapping counters is claimed as unique row coverage.
+The checkout contains 45 TSV files, including all 24 `bigint_*.tsv` files. Excluding `modular_speed.tsv`, `proving_bls15_lucas.tsv` and `proving_factor_bounds.tsv` gives the packet's 42; all three additional files are included in this audit. Counts below distinguish fixture data rows from suite counters; suites can select subsets, overlap, or combine files. No sum of overlapping counters is claimed as unique row coverage.
 
 ## 3. Export inventory
 
@@ -225,8 +225,64 @@ These are source references; replay counters and exclusions are in part 2. A fil
 
 ## 5. Verification, performance and mutation measurements
 
-Pending extraction from the three committed measurement documents.
+The following commands extract the committed measurements; these are historical records, not fresh benchmark or mutation runs:
+
+```sh
+sed -n '1,14p' docs/verification.md
+sed -n '48,72p' docs/performance.md
+sed -n '23,46p' docs/mutation-testing.md
+```
+
+Output (measurement lines):
+
+```text
+No real proof and no real coverage was measured.
+GNATprove and GNATcoverage are not installed; proof counts and per-package coverage are not measured.
+Coverage targets: statement >= 95%, decision >= 90%; achieved values unavailable.
+Workload                 Ada seconds   Perl XS seconds   Ada/Perl
+is_prime                 0.541383022   0.809909280       0.668
+bpsw                     0.152676330   0.122482685       1.247
+next_prime               4.512025693   0.343788493      13.124
+prime_count_1e10          0.046746757   0.006445639       7.252
+prime_count_1e12          0.526662383   0.101196995       5.204
+nth_prime                0.078267417   0.011462225       6.828
+factor_semiprime         16.553533868  10.978746398      1.508
+factor_small             0.029619948   0.025009623       1.184
+Original gate seconds: 242 (474 tests, green)
+Final gate seconds: 241 (482 tests, green)
+Mutation: Math_Prime_Util.Intmont, 2026-11-28, GNAT 16.1.0, 444 seconds
+attempted: 41; noncompiling: 0; counted: 41
+killed: 39 (38 test failures, 1 timeout); survived: 2
+Score: 39/41 (95.1%)
+Survivors: intmont.adb:23:16 and :23:21; both equivalent fifth Newton steps.
+```
+
+The performance host was trillian, Xeon E5-2650 v4, shared load 21–35 on 48 threads; all eight checksums matched MPU 0.75 XS. Five ratios exceed the 1.5x target, including `factor_semiprime` at 1.508. The historical gate timings used different cache/load conditions and do not prove a speed change. The proof/coverage script tests use stand-ins and do not establish proof or coverage. GNATdoc, formatter and gnatcheck also await installed tools. See the source documents for invocation details and survivor reasoning.
 
 ## 6. Owner release work
 
-Pending release record extraction.
+Read-only release evidence:
+
+```sh
+rg -n 'version =|licenses =' alire.toml
+rg -n 'publish|token|Tag|Index CI|Crate visible' STATUS.md
+sed -n '1,18p' NOTICE
+```
+
+Output (selected lines, with line numbers omitted):
+
+```text
+version = "0.1.0-dev"
+licenses = "GPL-1.0-or-later OR Artistic-1.0-Perl"
+[ ] GitHub personal access token (scope repo) created and ready for alr publish
+[ ] Tag v0.1.0 pushed to GitHub; alire.toml version equals the tag
+[ ] alr publish run; draft PR against alire-project/alire-index opened
+[ ] Index CI green; PR marked ready; maintainers merge
+[ ] Crate visible at Alire and alr get works from a clean directory
+This work is a derivative of Math::Prime::Util (MPU) 0.75,
+Copyright (c) 2011-2026 Dana Jacobsen <dana@acm.org>.
+It is distributed under the same terms as MPU and Perl itself.
+Statement of changes: algorithms translated into Ada, with changes to types, error handling and structure.
+```
+
+The owner supplies the publish token outside the repository, chooses the release version/tag, runs the release checks and `alr publish`, and follows the index submission through acceptance. The manifest is currently a development version, not `0.1.0`. The owner must also confirm Alire acceptance of the dual licence expression and retain the licence/permission record for derivative and third-party material listed in NOTICE. NOTICE records attribution and the statement of changes; it does not establish a separate permission grant or MPU endorsement. No token was inspected, no release tag was created, and no publish operation was run. Proof, coverage and documentation tool installation and validation remain owner/connected-host work as recorded in PLAN.md.
