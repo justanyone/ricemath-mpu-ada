@@ -7,9 +7,11 @@ with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Factor;
 with Math_Prime_Util.Big.Modular;
 with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Big.Proving.EC_Affine;
 
 package body Math_Prime_Util.Big.Proving is
    package Ar renames Math_Prime_Util.Big.Arith;
+   package Ec renames Math_Prime_Util.Big.Proving.EC_Affine;
    package Fa renames Math_Prime_Util.Big.Factor;
    package Md renames Math_Prime_Util.Big.Modular;
    package Pr renames Math_Prime_Util.Big.Primality;
@@ -487,23 +489,34 @@ package body Math_Prime_Util.Big.Proving is
 
    type Value_Array is array (Positive range <>) of Big;
 
-   --  Which value of a block a variable name fills; zero when the name is
-   --  not one of the block (N, then Q and A, or Q, LP and LQ).
-   function Var_Index (Count : Positive; Name : String) return Natural is
-     (if Name = "N" then 1
-      elsif Count >= 3 and then Name = "Q" then 2
-      elsif Count = 3 and then Name = "A" then 3
-      elsif Count = 4 and then Name = "LP" then 3
-      elsif Count = 4 and then Name = "LQ" then 4
-      else 0);
+   --  Which value of a block a variable name fills: the place of Name in
+   --  Names, a list of names with one blank between two names (for example
+   --  "N Q A"); zero when the name is not one of the block.
+   function Var_Index (Names, Name : String) return Natural;
+   function Var_Index (Names, Name : String) return Natural is
+      Place : Positive := 1;
+      First : Positive := Names'First;
+   begin
+      for I in Names'First .. Names'Last + 1 loop
+         if I > Names'Last or else Names (I) = ' ' then
+            if Names (First .. I - 1) = Name then
+               return Place;
+            end if;
+            Place := Place + 1;
+            First := I + 1;
+         end if;
+      end loop;
+      return 0;
+   end Var_Index;
 
-   --  Perl: _read_vars. Each name once, in any order; False for a fault.
+   --  Perl: _read_vars. Each name of Names once, in any order; False for a
+   --  fault. Values has one element for each name of Names.
    function Read_Vars
-     (Text : String; Pos : in out Positive; Values : out Value_Array)
-      return Boolean;
+     (Text : String; Pos : in out Positive; Names : String;
+      Values : out Value_Array) return Boolean;
    function Read_Vars
-     (Text : String; Pos : in out Positive; Values : out Value_Array)
-      return Boolean
+     (Text : String; Pos : in out Positive; Names : String;
+      Values : out Value_Array) return Boolean
    is
       Count : constant Positive := Values'Length;
       Got : array (1 .. Count) of Boolean := [others => False];
@@ -532,7 +545,7 @@ package body Math_Prime_Util.Big.Proving is
                declare
                   Index : constant Natural :=
                     Var_Index
-                      (Count, Ada.Characters.Handling.To_Upper
+                      (Names, Ada.Characters.Handling.To_Upper
                                 (Line (Line'First .. Name_Last)));
                begin
                   if Index = 0 or else Got (Index) then
@@ -683,6 +696,73 @@ package body Math_Prime_Util.Big.Proving is
       return R = 1 and then F = Nm1;
    end Check_Lucas;
 
+   --  _verify_ecpp: N is prime if Q is prime, by the curve
+   --  Y**2 = X**3 + A*X + B modulo N, the order bound M and the point
+   --  (X, Y). The checks run in the order of _verify_ecpp; the curve part
+   --  follows the pure-Perl path with ECAffinePoint.pm: U = (M/Q)P is not
+   --  the point at infinity and V = QU is. A denominator without an inverse
+   --  that is not zero modulo N (a proper factor of N) fails the proof.
+   function Check_Ecpp (N, A, B, M, Q, X, Y : Big) return Boolean;
+   function Check_Ecpp (N, A, B, M, Q, X, Y : Big) return Boolean is
+      Ra, Rb : Big;
+   begin
+      --  Perl reduces a negative A or B before the test N > 0; modulo a
+      --  modulus that is not positive the test N > 0 fails anyway.
+      if N <= 0 then
+         return False;
+      end if;
+      Ra := (if A < 0 then A mod N else A);
+      Rb := (if B < 0 then B mod N else B);
+      if Ar.Gcd (N, 6) /= 1
+        or else Ar.Gcd (4 * Ra * Ra * Ra + 27 * Rb * Rb, N) /= 1
+        or else (Y * Y) mod N /= (X * X * X + Ra * X + Rb) mod N
+        or else M < N + 1 - Ar.Sqrtint (4 * N)
+        or else M > N + 1 + Ar.Sqrtint (4 * N)
+        or else Q <= (Ar.Rootint (N, 4) + 1) ** 2
+        or else Q >= N
+        or else M = Q
+        or else M mod Q /= 0
+      then
+         return False;
+      end if;
+      declare
+         C : constant Ec.Curve := Ec.Make_Curve (Ra, Rb, N);
+         Failed : Boolean := False;
+         U, V : Ec.Point;
+      begin
+         U := Ec.Multiply (C, (X => X, Y => Y), M / Q, Failed);
+         if Failed or else Ec.Is_Infinity (U) then
+            return False;
+         end if;
+         V := Ec.Multiply (C, U, Q, Failed);
+         return not Failed and then Ec.Is_Infinity (V);
+      end;
+   end Check_Ecpp;
+
+   --  _verify_ecpp3 and _verify_ecpp4 after their own range checks: the
+   --  curve A, B with the point of abscissa T, as the ECPP check of N with
+   --  the order R*S and the prime R.
+   function Check_Ecpp_Transform (N, S, R, A, B, T : Big) return Boolean;
+   function Check_Ecpp_Transform (N, S, R, A, B, T : Big) return Boolean is
+      L : constant Big := (T * T * T + A * T + B) mod N;
+   begin
+      return Check_Ecpp
+        (N, (A * L * L) mod N, (B * L * L * L) mod N, R * S, R,
+         (T * L) mod N, (L * L) mod N);
+   end Check_Ecpp_Transform;
+
+   --  _verify_ecpp3, Primo type 3: N, S, R, A, B and T.
+   function Check_Ecpp3 (N, S, R, A, B, T : Big) return Boolean is
+     (abs A <= N / 2 and then abs B <= N / 2 and then T >= 0
+      and then T < N and then Check_Ecpp_Transform (N, S, R, A, B, T));
+
+   --  _verify_ecpp4, Primo type 4: N, S, R, J and T, with the curve
+   --  A = 3J(1728 - J), B = 2J(1728 - J)**2.
+   function Check_Ecpp4 (N, S, R, J, T : Big) return Boolean is
+     (abs J <= N / 2 and then T >= 0 and then T < N
+      and then Check_Ecpp_Transform
+        (N, S, R, 3 * J * (1728 - J), 2 * J * (1728 - J) * (1728 - J), T));
+
    ---------------------------------------------------------------------
    --  Blocks and the chain of proved numbers
    ---------------------------------------------------------------------
@@ -722,7 +802,7 @@ package body Math_Prime_Util.Big.Proving is
       V : Value_Array (1 .. 1);
       No_Factors : Int_Vector;
    begin
-      if not Read_Vars (Text, Pos, V) then
+      if not Read_Vars (Text, Pos, "N", V) then
          return Nat.Malformed;
       elsif V (1) > Small_Limit or else not Is_Prob (V (1)) then
          return Nat.Not_Proven;
@@ -740,10 +820,12 @@ package body Math_Prime_Util.Big.Proving is
       Parts : in out Part_Vectors.Vector) return Nat.Verify_Status
    is
       V : Value_Array (1 .. (if Kind = "BLS15" then 4 else 3));
+      Names : constant String :=
+        (if Kind = "BLS15" then "N Q LP LQ" else "N Q A");
       Passed : Boolean;
       Qs : Int_Vector;
    begin
-      if not Read_Vars (Text, Pos, V) then
+      if not Read_Vars (Text, Pos, Names, V) then
          return Nat.Malformed;
       end if;
       if Kind = "BLS3" then
@@ -892,6 +974,46 @@ package body Math_Prime_Util.Big.Proving is
       return Nat.Proven;
    end Block_Lucas;
 
+   --  Perl: _prove_ecpp, _prove_ecpp3 and _prove_ecpp4. ECPP: N, A, B, M, Q,
+   --  X and Y; ECPP3: N, S, R, A, B and T; ECPP4: N, S, R, J and T. N is
+   --  proved if Q (ECPP) or R (ECPP3, ECPP4) is prime.
+   function Block_Ecpp
+     (Text : String; Pos : in out Positive; Kind : String;
+      Parts : in out Part_Vectors.Vector) return Nat.Verify_Status;
+   function Block_Ecpp
+     (Text : String; Pos : in out Positive; Kind : String;
+      Parts : in out Part_Vectors.Vector) return Nat.Verify_Status
+   is
+      Names : constant String :=
+        (if Kind = "ECPP" then "N A B M Q X Y"
+         elsif Kind = "ECPP3" then "N S R A B T"
+         else "N S R J T");
+      V : Value_Array
+        (1 .. (if Kind = "ECPP" then 7 elsif Kind = "ECPP3" then 6 else 5));
+      Passed : Boolean;
+      Qs : Int_Vector;
+   begin
+      if not Read_Vars (Text, Pos, Names, V) then
+         return Nat.Malformed;
+      end if;
+      if Kind = "ECPP" then
+         Passed :=
+           Check_Ecpp (V (1), V (2), V (3), V (4), V (5), V (6), V (7));
+         Qs.Append (V (5));
+      elsif Kind = "ECPP3" then
+         Passed := Check_Ecpp3 (V (1), V (2), V (3), V (4), V (5), V (6));
+         Qs.Append (V (3));
+      else
+         Passed := Check_Ecpp4 (V (1), V (2), V (3), V (4), V (5));
+         Qs.Append (V (3));
+      end if;
+      if not Passed then
+         return Nat.Not_Proven;
+      end if;
+      Add_Part (Parts, V (1), Qs);
+      return Nat.Proven;
+   end Block_Ecpp;
+
    --  Perl: the end of verify_cert. N is proved when each number of its
    --  chain has a proof or is a probable prime up to the Small limit.
    function Chain_Proven (N : Big; Parts : Part_Vectors.Vector) return Boolean;
@@ -988,7 +1110,7 @@ package body Math_Prime_Util.Big.Proving is
                   end if;
                   Is_Mpu := True;
                elsif Is_Mpu and then Starts_With (Line, "Proof for:") then
-                  if Have_N or else not Read_Vars (Text, Pos, V) then
+                  if Have_N or else not Read_Vars (Text, Pos, "N", V) then
                      return Nat.Malformed;
                   end if;
                   N := V (1);
@@ -1018,6 +1140,8 @@ package body Math_Prime_Util.Big.Proving is
                         Status := Block_Lucas (Text, Pos, Parts);
                      elsif Kind in "BLS3" | "POCKLINGTON" | "BLS15" then
                         Status := Block_Simple (Text, Pos, Kind, Parts);
+                     elsif Kind in "ECPP" | "ECPP3" | "ECPP4" then
+                        Status := Block_Ecpp (Text, Pos, Kind, Parts);
                      else
                         return Nat.Unsupported;
                      end if;
