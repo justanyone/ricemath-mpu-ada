@@ -1,4 +1,3 @@
-with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -13,6 +12,7 @@ with Math_Prime_Util.Big.Proving;
 with Math_Prime_Util.Primality;
 with Math_Prime_Util.Proving;
 
+with Test_Timing;
 package body Compat_Big_Proving is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -25,9 +25,6 @@ package body Compat_Big_Proving is
    package Fs renames Fixture_Support;
    package Ust renames Ada.Strings.Unbounded;
 
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    --  The number of data rows of tests/fixtures/bigint_proving.tsv.
    Expected_Rows : constant := 273;
    Fixture_Name : constant String := "bigint_proving.tsv";
@@ -158,19 +155,19 @@ package body Compat_Big_Proving is
 
    procedure Replay (T : in out Test_Case'Class) is
       Cases : constant Fs.Case_Vectors.Vector := Fs.Load ("bigint_proving");
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Replayed, Skipped, Ecpp, Limit : Natural := 0;
       Outcome : Row_Outcome;
       Seconds, Row_Time : Duration;
-      Row_Start : Ada.Calendar.Time;
+      Row_Start : Test_Timing.Stopwatch;
    begin
       Assert (T.Name /= null, "named case");
       Assert (Natural (Cases.Length) = Expected_Rows,
               "the fixture holds all data rows");
       for I in 1 .. Natural (Cases.Length) loop
-         Row_Start := Ada.Calendar.Clock;
+         Row_Start := Test_Timing.Start_Watch;
          Replay_Row (Cases.Element (I), Outcome);
-         Row_Time := Ada.Calendar."-" (Ada.Calendar.Clock, Row_Start);
+         Row_Time := Test_Timing.Wall_Seconds (Row_Start);
          if Row_Time >= 1.0 then
             Ada.Text_IO.Put_Line
               ("time " & Fixture_Name & ":"
@@ -202,10 +199,15 @@ package body Compat_Big_Proving is
       Ada.Text_IO.Put_Line
         ("skip classes ECPP=" & Img (Ecpp) & " Bignum_Limit=" & Img (Limit));
       Bfs.Report ("compat_big_proving", Replayed, Skipped, Expected_Rows);
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Img (Natural (Seconds)));
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
    end Replay;
 
    --  The status of every verify_prime row, by kind and by outcome, and

@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -10,6 +9,7 @@ with Big_Fixture_Support;
 with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Vec;
+with Test_Timing;
 package body Compat_Big_Sets is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -24,9 +24,6 @@ package body Compat_Big_Sets is
    Expected_Rows : constant := 1_582;
    --  The 72 setbinop rows that the native replay in compat_vec skips.
    Expected_Beyond_U64_Setbinop : constant := 72;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Sets_Case is new Test_Case with null record;
    overriding function Name (T : Sets_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Sets_Case);
@@ -264,7 +261,7 @@ package body Compat_Big_Sets is
       Replayed : Natural := 0;
       Beyond : Natural := 0;
       Beyond_Setbinop : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named sets replay");
@@ -295,7 +292,7 @@ package body Compat_Big_Sets is
             end if;
          end;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Ada.Text_IO.Put_Line
@@ -305,7 +302,12 @@ package body Compat_Big_Sets is
               "all rows of bigint_sets.tsv are selected");
       Assert (Beyond_Setbinop = Expected_Beyond_U64_Setbinop,
               "the 72 native setbinop skips are replayed here");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_sets", Replayed, Skipped, Expected_Rows);
    end Replay;
    --  Values outside the fixtures: empty vectors, duplicates, order,

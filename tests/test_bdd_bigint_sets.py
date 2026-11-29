@@ -152,10 +152,10 @@ def no_forbidden():
         assert not pattern.search((foundation.ROOT / name).read_text()), name
 
 
-# Justification: the unit asserts a limit of 60 seconds only and prints its time.
+# Justification: the unit asserts only the Test_Timing processor limit and prints its time.
 @then("the unit finishes under 60 seconds and asserts no smaller limit")
 def time_limit(completed):
     output_of(completed)
     assert completed.seconds < 60
-    assert "Time_Limit : constant := 60.0;" in UNIT.read_text()
+    assert "Test_Timing.Limit_Seconds" in UNIT.read_text()
     assert re.search(r"^timing replay seconds=", completed.stdout, re.MULTILINE)

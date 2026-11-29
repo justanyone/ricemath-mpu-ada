@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Real_Time;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -10,6 +9,7 @@ with Fixture_Support;
 with Math_Prime_Util.Arith;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Rational;
+with Test_Timing;
 
 package body Compat_Range_Helpers is
    use AUnit.Assertions;
@@ -47,8 +47,7 @@ package body Compat_Range_Helpers is
 
    procedure All_Helpers (T : in out Test_Case'Class) is
       use Math_Prime_Util.Arith;
-      use type Ada.Real_Time.Time;
-      Start : constant Ada.Real_Time.Time := Ada.Real_Time.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Rows : constant Case_Vectors.Vector :=
         For_Function (Load ("rational"), "farey_len");
       Count : Natural := 0;
@@ -148,7 +147,11 @@ package body Compat_Range_Helpers is
                  R.Defined'Image & F.Defined'Image &
                  Phi.Length'Image & Mu.Length'Image);
       end loop;
-      Assert (Ada.Real_Time.To_Duration (Ada.Real_Time.Clock - Start) < 60.0,
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
               "helper unit must run in under 60 seconds");
    end All_Helpers;
 

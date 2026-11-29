@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -14,6 +13,7 @@ with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Big.Proving;
 with Math_Prime_Util.Big.Random;
 with Math_Prime_Util.Random;
+with Test_Timing;
 package body Compat_Big_Random is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -33,9 +33,6 @@ package body Compat_Big_Random is
    Proven_Rows : constant := 42;
    --  The one summary line counts the rows of both random fixtures.
    Total_Rows : constant := Expected_Rows + Proven_Rows;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    --  tools/fixtures/bigint_random.pl: every row seeds with this string.
    Seed_Text : constant String := "bigint-random-fixed-seed-2026";
    --  tools/fixtures/bigint_random_proven.pl: the seed of every proven row.
@@ -201,8 +198,8 @@ package body Compat_Big_Random is
       Skipped : Natural := 0;
       Replayed : Natural := 0;
       Proven_Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
-      Proven_Start : Ada.Calendar.Time;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
+      Proven_Start : Test_Timing.Stopwatch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named random replay");
@@ -223,25 +220,30 @@ package body Compat_Big_Random is
       Ada.Text_IO.Put_Line
         ("count bigint_random.tsv replayed=" & Count_Image (Replayed)
          & " skipped=" & Count_Image (Skipped));
-      Proven_Start := Ada.Calendar.Clock;
+      Proven_Start := Test_Timing.Start_Watch;
       for C of Proven loop
          Check_Row ("bigint_random_proven.tsv", C, Compute_Proven (C));
          Proven_Replayed := Proven_Replayed + 1;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Proven_Start);
+      Seconds := Test_Timing.Wall_Seconds (Proven_Start);
       Ada.Text_IO.Put_Line
         ("count bigint_random_proven.tsv replayed="
          & Count_Image (Proven_Replayed) & " skipped=0");
       Ada.Text_IO.Put_Line
         ("timing proven replay seconds=" & Duration'Image (Seconds));
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_random.tsv are selected");
       Assert (Natural (Proven.Length) = Proven_Rows,
               "all rows of bigint_random_proven.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Assert (Replayed + Proven_Replayed + Skipped = Total_Rows,
               "replayed and skipped rows add up to 67");
       Report ("compat_big_random", Replayed + Proven_Replayed, Skipped,

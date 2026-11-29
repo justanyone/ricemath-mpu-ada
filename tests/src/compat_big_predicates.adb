@@ -1,5 +1,4 @@
 with Ada.Assertions;
-with Ada.Calendar;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -10,6 +9,7 @@ with Big_Fixture_Support;
 with Fixture_Support;
 with Math_Prime_Util.Big;
 with Math_Prime_Util.Big.Predicates;
+with Test_Timing;
 package body Compat_Big_Predicates is
    use AUnit.Test_Cases;
    use AUnit.Assertions;
@@ -21,9 +21,6 @@ package body Compat_Big_Predicates is
    package Pd renames Math_Prime_Util.Big.Predicates;
    --  Data rows of bigint_predicates.tsv, all replayed, none skipped.
    Expected_Rows : constant := 2_679;
-   --  The bound only guards against a hang and is no performance claim;
-   --  the measured time is printed on every run.
-   Time_Limit : constant := 60.0;
    type Predicates_Case is new Test_Case with null record;
    overriding function Name (T : Predicates_Case)
       return AUnit.Message_String;
@@ -88,7 +85,7 @@ package body Compat_Big_Predicates is
         Fixture_Support.Load ("bigint_predicates");
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
-      Start : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
       Assert (T.Name /= null, "named predicates replay");
@@ -96,12 +93,17 @@ package body Compat_Big_Predicates is
          Check_Row ("bigint_predicates.tsv", C, Compute (C));
          Replayed := Replayed + 1;
       end loop;
-      Seconds := Ada.Calendar."-" (Ada.Calendar.Clock, Start);
+      Seconds := Test_Timing.Wall_Seconds (Start);
       Ada.Text_IO.Put_Line
         ("timing replay seconds=" & Duration'Image (Seconds));
       Assert (Natural (Rows.Length) = Expected_Rows,
               "all rows of bigint_predicates.tsv are selected");
-      Assert (Seconds < Time_Limit, "the replay stays under one minute");
+      Ada.Text_IO.Put_Line
+        ("processor seconds="
+         & Duration'Image (Test_Timing.Processor_Seconds (Start)));
+      Assert (Test_Timing.Processor_Seconds (Start)
+              < Test_Timing.Limit_Seconds,
+              "the replay stays under one minute");
       Report ("compat_big_predicates", Replayed, Skipped, Expected_Rows);
    end Replay;
    --  Values outside the fixtures: signs, boundaries, larger numbers.
