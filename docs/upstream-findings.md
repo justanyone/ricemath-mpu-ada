@@ -531,3 +531,33 @@ rows in all) each row whose oracle value differs and whose argument is not in
 set form, and checks that the Ada result is the same as for the canonical
 sets. Vec canonicalizes its inputs, so it gives the set result. Fixtures are
 unchanged.
+
+### MPU075_RANDOM_PART_PRODUCT: rounded partition comparison
+
+`reference/mpu/lib/Math/Prime/Util/RandomPrimes.pm:276` compares
+`($nparts * $binsize) == $oddrange` using native Perl arithmetic even when
+`$oddrange` was a bigint. Products above 2**64 become floating point, and
+comparison uses about 15 decimal digits. For the 25-digit prime rows, this
+comparison reports equality for unequal integers. For the 81-bit unrestricted
+semiprime rows whose first factor is 2, it reports inequality when the exact
+product is 2**78; an empty partition can then be chosen.
+`Big.Random.Random_Prime_Core` uses exact integer equality, as intended.
+`Compat_Big_Native_Wide.Replay_Third` names the 17 affected fixture rows in
+`Rounded_Part_Product`, skips only their bit-exact comparisons, and checks
+25 digits plus probable primality, or 81 bits plus exactly two prime factors.
+The other selected rows retain exact equality checks.
+
+### MPU075_RANDOM_BACKEND_STREAM: seed values depend on backend
+
+The same seed gives other values with and without the external big-number
+library. In `reference/mpu/XS.xs`, `csrand` (1744–1771) seeds both streams;
+wide calls dispatch through the external big-number library when enabled
+(`urandomb` 3596–3607, `random_ndigit_prime` 3609–3621,
+`random_nbit_prime` and aliases 3623–3654, `urandomm` 3656–3665,
+`urandomr` 3667–3682). That library has its own random stream.
+For example, seed `0f000000`, `urandomb(65)` gives
+`12167250717629140245` without it. The original `random.tsv` used that
+library, producing 337 wide replay mismatches against the vendored path.
+The random generator now requires `MPU_NO_GMP=1` and rejects an enabled
+external big-number library. The fixture is regenerated from MPU 0.75 with
+XS enabled and that library disabled; no fixture values are edited by hand.
