@@ -412,14 +412,20 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
       return (if Cur = 1 then H else 0);
    end Is_Happy;
 
-   function Is_Polygonal (N, K : U64) return Boolean is
+   function Is_Polygonal (N, K : U64; Root : out U64) return Boolean is
       D, R, S : U64;
    begin
+      Root := 0;
       if N <= 1 then
+         Root := N;
          return True;
       end if;
       if K = 4 then
-         return Is_Square (N);
+         if not Is_Square (N) then
+            return False;
+         end if;
+         Root := Sqrtint (N);
+         return True;
       end if;
       if K = 3 then
          if N >= U64'Last / 8 then
@@ -442,7 +448,17 @@ package body Math_Prime_Util.Combinat with SPARK_Mode => Off is
          return False;
       end if;
       S := Sqrtint (D) + (K - 4);
-      return S mod (2 * K - 4) = 0;
+      if S mod (2 * K - 4) /= 0 then
+         return False;
+      end if;
+      Root := S / (2 * K - 4);
+      return True;
+   end Is_Polygonal;
+
+   function Is_Polygonal (N, K : U64) return Boolean is
+      Root : U64;
+   begin
+      return Is_Polygonal (N, K, Root);
    end Is_Polygonal;
 
    function Is_Pillai (N : U64) return U64 is
