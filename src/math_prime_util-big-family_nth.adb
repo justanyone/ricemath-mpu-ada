@@ -1,18 +1,22 @@
-with Ada.Containers;
 with Ada.Numerics.Long_Long_Elementary_Functions;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Counts;
 with Math_Prime_Util.Big.Factor;
+with Math_Prime_Util.Big.Family_Counts;
 with Math_Prime_Util.Big.Primality;
+with Math_Prime_Util.Count;
 with Math_Prime_Util.Families;
 with Math_Prime_Util.Powers;
+with Math_Prime_Util.Sieve;
 package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    use type U64;
    use type U128;
-   use type Ada.Containers.Count_Type;
    package Ar renames Math_Prime_Util.Big.Arith;
    package Bc renames Math_Prime_Util.Big.Counts;
    package Fa renames Math_Prime_Util.Big.Factor;
+   package Fc renames Math_Prime_Util.Big.Family_Counts;
+   package Nc renames Math_Prime_Util.Count;
+   package Sv renames Math_Prime_Util.Sieve;
    package Pr renames Math_Prime_Util.Big.Primality;
    package Nf renames Math_Prime_Util.Families;
    package Np renames Math_Prime_Util.Powers;
@@ -23,11 +27,8 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    Two : constant Big := BI.To_Big_Integer (2);
    --  Two to the 64th power: the first integer above U64.
    Two_64 : constant Big := To_Big (U64'Last) + 1;
-   --  Largest index of nth_omega_prime above U64 that is searched.
-   Omega_Index_Limit : constant := 1_000_000;
-   --  Largest K that nth_almost_prime and nth_omega_prime accept, since
-   --  the value is about K bits wide.
-   K_Limit : constant := 100_000;
+   U64_Max : constant Big := To_Big (U64'Last);
+   Three : constant Big := BI.To_Big_Integer (3);
    function Small (N : Natural) return Big is (BI.To_Big_Integer (N));
    function Nat (X : Big) return Natural is (Natural (BI.To_Integer (X)));
    function Larger (A, B : Big) return Big is (if A > B then A else B);
@@ -153,39 +154,267 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       end loop;
       return (Defined => False);
    end Find_Almost;
+   --  Visit the primes of Lo .. Hi in segments while Go stays True.
+   generic
+      with procedure Visit (P : U64; Go : in out Boolean);
+   procedure Each_Prime (Lo, Hi : U64; Go : in out Boolean);
+   procedure Each_Prime (Lo, Hi : U64; Go : in out Boolean) is
+      Low : U64 := Lo;
+      High : U64;
+   begin
+      while Go and then Low <= Hi loop
+         High := (if Hi - Low > 65_535 then Low + 65_535 else Hi);
+         for P of Sv.Primes (Low, High) loop
+            Visit (P, Go);
+            exit when not Go;
+         end loop;
+         exit when High = Hi;
+         Low := High + 1;
+      end loop;
+   end Each_Prime;
+   --  The native prime count of X; above U64 Ok becomes False.
+   function Pi (X : Big; Ok : in out Boolean) return Big;
+   function Pi (X : Big; Ok : in out Boolean) return Big is
+   begin
+      if Fits_U64 (X) then
+         return To_Big (Nc.Prime_Count (To_U64 (X)));
+      end if;
+      Ok := False;
+      return 0;
+   end Pi;
+   --  PP.pm: _kapc_count and _kapc_final. Count of the M with Pdiv * M
+   --  <= N that have K prime factors (K of two or more, with
+   --  multiplicity), none below the prime Lo. Ok becomes False where a
+   --  prime count above U64 is needed.
+   function Kap_Count
+     (N, Pdiv : Big; Lo : U64; K : Positive; Ok : in out Boolean) return Big;
+   function Kap_Count
+     (N, Pdiv : Big; Lo : U64; K : Positive; Ok : in out Boolean) return Big
+   is
+      Top : constant Big :=
+        (if K = 2 then Ar.Sqrtint (N / Pdiv)
+         else Ar.Rootint (N / Pdiv, Small (K)));
+      Sum : Big := 0;
+      Pc : Big := 0;
+      Go : Boolean := True;
+      procedure Visit (P : U64; Go : in out Boolean);
+      procedure Visit (P : U64; Go : in out Boolean) is
+      begin
+         if K = 2 then
+            Sum := Sum + Pi (N / (Pdiv * To_Big (P)), Ok) - Pc;
+            Pc := Pc + 1;
+         else
+            Sum := Sum + Kap_Count (N, Pdiv * To_Big (P), P, K - 1, Ok);
+         end if;
+         Go := Ok;
+      end Visit;
+      procedure Walk is new Each_Prime (Visit);
+   begin
+      if not Fits_U64 (Top) then
+         Ok := False;
+         return 0;
+      elsif K = 2 then
+         Pc := Pi (To_Big (Lo), Ok) - 1;
+      end if;
+      Walk (Lo, To_U64 (Top), Go);
+      return Sum;
+   end Kap_Count;
+   --  almost_prime_count (K, X) for any X: the K-almost primes up to X are
+   --  twice the (K - 1)-almost primes up to X / 2 and the odd ones. The
+   --  halving runs (PP.pm: _kap_reduce_count while X is below 3**K) until
+   --  X fits U64, where Big.Family_Counts.Almost_Prime_Count gives the
+   --  native count. The odd part needs prime counts up to X / 3**(K - 1);
+   --  undefined where that is above U64 (or K is one).
+   function Almost_Count (K : Natural; X : Big) return Optional_Big;
+   function Almost_Count (K : Natural; X : Big) return Optional_Big is
+      Kk : Natural := K;
+      Xx : Big := X;
+      Total : Big := 0;
+      Ok : Boolean := True;
+   begin
+      loop
+         if Kk = 0 then
+            return Defined_Value (if Xx >= 1 then Total + 1 else Total);
+         elsif Fits_U64 (Xx) then
+            return Defined_Value
+              (Total + Fc.Almost_Prime_Count (Small (Kk), 1, Xx));
+         elsif Xx >= Three ** Kk then
+            if Kk = 1 or else Xx / Three ** (Kk - 1) > U64_Max then
+               return Undefined;
+            end if;
+            Total := Total + Kap_Count (Xx, 1, 3, Kk, Ok);
+            if not Ok then
+               return Undefined;
+            end if;
+         end if;
+         Xx := Xx / 2;
+         Kk := Kk - 1;
+      end loop;
+   end Almost_Count;
+   --  PP.pm: _omega_prime_count_rec. Count of the T = M * (prime powers
+   --  of K distinct primes, the smallest P, the J-th prime, through S)
+   --  with T <= N. Ok becomes False where a prime count above U64 is
+   --  needed.
+   function Omega_Rec
+     (K : Positive; N, M : Big; First : U64; S, J : Big;
+      Ok : in out Boolean) return Big;
+   function Omega_Rec
+     (K : Positive; N, M : Big; First : U64; S, J : Big;
+      Ok : in out Boolean) return Big
+   is
+      Count : Big := 0;
+      P : U64 := First;
+      Index : Big := J;
+      R, R2 : U64;
+      T, W, U : Big;
+      --  The prime after Q (Q is far below U64 here).
+      function Next (Q : U64) return U64 is (Sv.Next_Prime (Q).Value);
+   begin
+      while Ok and then To_Big (P) <= S loop
+         R := Next (P);
+         T := M * To_Big (P);
+         while Ok and then T <= N loop
+            if K = 2 then
+               W := N / T;
+               exit when To_Big (R) > W;
+               Count := Count + Pi (W, Ok) - Index;
+               R2 := R;
+               while To_Big (R2) <= W loop
+                  U := T * To_Big (R2) * To_Big (R2);
+                  exit when U > N;
+                  while U <= N loop
+                     Count := Count + 1;
+                     U := U * To_Big (R2);
+                  end loop;
+                  R2 := Next (R2);
+               end loop;
+            else
+               W := Ar.Rootint (N / T, Small (K - 1));
+               exit when To_Big (R) > W;
+               Count := Count
+                 + Omega_Rec (K - 1, N, T, R, W, Index + 1, Ok);
+            end if;
+            T := T * To_Big (P);
+         end loop;
+         P := R;
+         Index := Index + 1;
+      end loop;
+      return Count;
+   end Omega_Rec;
+   --  omega_prime_count (K, X) for any X, given Least = Primorial (K)
+   --  and Below = Primorial (K - 1): native through
+   --  Big.Family_Counts.Omega_Prime_Count when X fits U64, else the
+   --  recursion of PP.pm, whose prime counts reach X / Below; undefined
+   --  where that is above U64 (or K is one).
+   function Omega_Count (K : Natural; X, Least, Below : Big)
+      return Optional_Big;
+   function Omega_Count (K : Natural; X, Least, Below : Big)
+      return Optional_Big
+   is
+      Ok : Boolean := True;
+      Total : Big;
+   begin
+      if K = 0 then
+         return Defined_Value (Small (if X >= 1 then 1 else 0));
+      elsif Fits_U64 (X) then
+         return Defined_Value (Fc.Omega_Prime_Count (Small (K), 1, X));
+      elsif X < Least then
+         return Defined_Value (0);
+      elsif K = 1 or else X / Below > U64_Max then
+         return Undefined;
+      end if;
+      Total := Omega_Rec (K, X, 1, 2, Ar.Rootint (X, Small (K)), 1, Ok);
+      return (if Ok then Defined_Value (Total) else Undefined);
+   end Omega_Count;
+   --  The least X at or above Lower whose Count reaches N, given that
+   --  Count (Lower - 1) is below N: the bracket Lower - 1 .. 2 * Lower
+   --  doubles until its top reaches N, then it narrows to one integer:
+   --  linear interpolation of the counts (aimed half a step below N) for
+   --  two steps of three while the counts at the ends differ by two or
+   --  more, else halving. Undefined where a count is undefined.
+   generic
+      with function Count (X : Big) return Optional_Big;
+   function Least_Reaching (Lower, N : Big) return Optional_Big;
+   function Least_Reaching (Lower, N : Big) return Optional_Big is
+      Lo : Big := Lower - 1;
+      Hi : Big := 2 * Lower;
+      Rlo, Rhi, Mid : Big := 0;
+      Steps : Natural := 0;
+      R : Optional_Big := Count (Lo);
+   begin
+      if not R.Defined then
+         return Undefined;
+      end if;
+      Rlo := R.Value;
+      R := Count (Hi);
+      loop
+         if not R.Defined then
+            return Undefined;
+         end if;
+         exit when R.Value >= N;
+         Lo := Hi;
+         Rlo := R.Value;
+         Hi := 2 * Hi;
+         R := Count (Hi);
+      end loop;
+      Rhi := R.Value;
+      while Hi - Lo > 1 loop
+         Steps := Steps + 1;
+         if Rhi - Rlo >= 2 and then Steps mod 3 /= 0 then
+            Mid := BI.Max
+              (Lo + 1,
+               BI.Min (Hi - 1,
+                       Lo + (2 * (N - Rlo) - 1) * (Hi - Lo)
+                            / (2 * (Rhi - Rlo))));
+         else
+            Mid := Lo + (Hi - Lo) / 2;
+         end if;
+         R := Count (Mid);
+         if not R.Defined then
+            return Undefined;
+         elsif R.Value >= N then
+            Hi := Mid;
+            Rhi := R.Value;
+         else
+            Lo := Mid;
+            Rlo := R.Value;
+         end if;
+      end loop;
+      return Defined_Value (Hi);
+   end Least_Reaching;
    --  The value of nth_almost_prime for K of one or more and an index
-   --  that no longer reduces: native, or Constraint_Error.
-   function Reduced_Almost (K : Natural; N : Big) return Big;
-   function Reduced_Almost (K : Natural; N : Big) return Big is
+   --  that no longer reduces: native where it fits U64, else the least X
+   --  above U64 whose almost prime count reaches N. Undefined where that
+   --  search needs a prime count above U64.
+   function Reduced_Almost (K : Natural; N : Big) return Optional_Big;
+   function Reduced_Almost (K : Natural; N : Big) return Optional_Big is
       R : Int.Optional_U64;
+      function Count (X : Big) return Optional_Big is (Almost_Count (K, X));
+      function Search is new Least_Reaching (Count);
    begin
       if K = 1 then
-         if N > Nth_Prime_Index_Limit then
-            Unsupported ("nth_almost_prime: prime index too large");
-         end if;
-         return Bc.Nth_Prime (N).Value;
+         --  A prime above the nth prime limit needs prime counts above U64.
+         return (if N > Nth_Prime_Index_Limit then Undefined
+                 else Bc.Nth_Prime (N));
       elsif Fits_U64 (N) and then K < 64 then
          R := (if K = 2 then Nf.Nth_Semiprime (To_U64 (N))
                else Find_Almost (K, To_U64 (N)));
          if R.Defined then
-            return To_Big (R.Value);
+            return Defined_Value (To_Big (R.Value));
          end if;
       end if;
-      Unsupported ("nth_almost_prime: value above the native range"
-                   & " after the power-of-two reduction");
+      return Search (Larger (Two_64, Two ** K), N);
    end Reduced_Almost;
    function Nth_Almost_Prime (K, N : BI.Big_Integer) return Optional_Big is
    begin
       if N = 0 then
          return Undefined;
-      elsif K > K_Limit then
-         Unsupported ("nth_almost_prime: K above the supported size");
       elsif N = 1 then
          return Defined_Value (Two ** Nat (K));
       elsif K = 0 then
          return Undefined;
       elsif K = 1 then
-         return Defined_Value (Reduced_Almost (1, N));
+         return Reduced_Almost (1, N);
       elsif N < 8 then
          declare
             I : constant Positive := Nat (N);
@@ -198,6 +427,7 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       declare
          --  The largest index Kr not above K with First_Three (Kr) <= N.
          Kr : Natural := Nat (K);
+         R : Optional_Big;
       begin
          if Fits_U64 (N) then
             if Kr > 49 and then To_U64 (N) < First_Three (49) then
@@ -212,71 +442,17 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
          if Kr = 0 then
             Kr := 1;
          end if;
-         return Defined_Value
-           (Reduced_Almost (Kr, N) * Two ** (Nat (K) - Kr));
+         R := Reduced_Almost (Kr, N);
+         if not R.Defined then
+            return Undefined;
+         end if;
+         return Defined_Value (R.Value * Two ** (Nat (K) - Kr));
       end;
    end Nth_Almost_Prime;
-   --  Integers up to X with exactly K distinct prime factors, found by
-   --  choosing the primes in increasing order with every exponent that
-   --  leaves room for the primes still to come.
-   function Omega_List (K : Natural; X : Big) return Vc.Int_Vector;
-   function Omega_List (K : Natural; X : Big) return Vc.Int_Vector is
-      Result : Vc.Int_Vector;
-      Primes : Vc.Int_Vector;
-      Nodes : Natural := 0;
-      --  The I-th prime, found when first needed.
-      function Prime (I : Positive) return Big;
-      function Prime (I : Positive) return Big is
-      begin
-         while Primes.Length < Ada.Containers.Count_Type (I) loop
-            Primes.Append
-              (Pr.Next_Prime
-                 (if Primes.Is_Empty then Small (1) else Primes.Last_Element));
-         end loop;
-         return Primes.Element (I);
-      end Prime;
-      --  The product of R consecutive primes, from the I-th on.
-      function Run (I : Positive; R : Natural) return Big;
-      function Run (I : Positive; R : Natural) return Big is
-         Total : Big := 1;
-      begin
-         for J in I .. I + R - 1 loop
-            Total := Total * Prime (J);
-         end loop;
-         return Total;
-      end Run;
-      procedure Walk (M : Big; From : Positive; R : Natural);
-      procedure Walk (M : Big; From : Positive; R : Natural) is
-         I : Positive := From;
-         Q : Big;
-      begin
-         Nodes := Nodes + 1;
-         if Nodes > Omega_Node_Limit then
-            Unsupported ("nth_omega_prime: walk above the node limit");
-         end if;
-         if R = 0 then
-            Result.Append (M);
-            return;
-         end if;
-         while M * Run (I, R) <= X loop
-            Q := M * Prime (I);
-            while Q * Run (I + 1, R - 1) <= X loop
-               Walk (Q, I + 1, R - 1);
-               Q := Q * Prime (I);
-            end loop;
-            I := I + 1;
-         end loop;
-      end Walk;
-   begin
-      Walk (1, 1, K);
-      return Result;
-   end Omega_List;
    function Nth_Omega_Prime (K, N : BI.Big_Integer) return Optional_Big is
    begin
       if N = 0 then
          return Undefined;
-      elsif K > K_Limit / 10 then
-         Unsupported ("nth_omega_prime: K above the supported size");
       elsif N = 1 then
          return Defined_Value (Primorial (Nat (K)));
       elsif K = 0 then
@@ -292,15 +468,19 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
                end if;
             end;
          end if;
-         Unsupported ("nth_omega_prime: prime power above the native range");
+         --  A prime power above U64 needs prime counts above U64.
+         return Undefined;
       end if;
       declare
          Kn : constant Natural := Nat (K);
          Least : constant Big := Primorial (Kn);
-         Hi : Big := Larger (Least * 2, Two_64);
+         Below : constant Big := Primorial (Kn - 1);
+         function Count (X : Big) return Optional_Big is
+           (Omega_Count (Kn, X, Least, Below));
+         function Search is new Least_Reaching (Count);
       begin
          --  A value in U64 needs a primorial in U64.
-         if Least <= To_Big (U64'Last) and then Fits_U64 (N) then
+         if Least <= U64_Max and then Fits_U64 (N) then
             declare
                R : constant Int.Optional_U64 :=
                  Nf.Nth_Omega_Prime (Kn, To_U64 (N));
@@ -309,23 +489,8 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
                   return Defined_Value (To_Big (R.Value));
                end if;
             end;
-         else
-            Hi := Least * 2;
          end if;
-         if N > Omega_Index_Limit then
-            Unsupported ("nth_omega_prime: index above the search limit");
-         end if;
-         loop
-            declare
-               List : Vc.Int_Vector := Omega_List (Kn, Hi);
-            begin
-               if Length_Of (List) >= N then
-                  Sorting.Sort (List);
-                  return Defined_Value (List.Element (Nat (N)));
-               end if;
-            end;
-            Hi := Hi * 2;
-         end loop;
+         return Search (Larger (Least, Two_64), N);
       end;
    end Nth_Omega_Prime;
    function Powerful_Range_Supported (Low, High, K : BI.Big_Integer)

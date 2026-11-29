@@ -4,14 +4,18 @@ with Math_Prime_Util.Vec;
 --  powerful_numbers) with the C sources almost_primes.c, omega_primes.c and
 --  powerful.c in the native packages.
 --  A value that fits U64 comes from the native packages (Families, Powers).
---  A value above U64 is built with Big_Integers only, from the reductions of
---  almost_primes.c (the first K-almost primes carry a power of two), the
---  prime-by-prime walk of omega_primes.c, and the nested root loops of
---  powerful.c, and each of them states its bound. A value that no stated
---  algorithm can reach within its bound raises Constraint_Error; a failed
+--  A value above U64 is built with Big_Integers only: the almost and omega
+--  primes from the reductions of almost_primes.c (the first K-almost primes
+--  carry a power of two) and a search for the least integer whose count of
+--  Big.Family_Counts (native below 2**64) reaches the index, the powerful
+--  numbers from the nested root loops of powerful.c with their stated
+--  bounds (a powerful value past them raises Constraint_Error). A failed
 --  contract raises Assertion_Error (Constraint_Error with checks off).
 --  Optional_Big is undefined where MPU returns undef: an index of zero, and
---  K of zero with an index above one. No external big-number library.
+--  K of zero with an index above one; for the almost and omega primes also
+--  where the value needs a prime count above 2**64 - 1. The time of such a
+--  count grows with the size of its prime count arguments. No external
+--  big-number library.
 --  The argument order follows PP.pm and the fixture rows: the order K, N
 --  for the almost and omega primes, the index N and then K for nth_powerful,
 --  and Low, High, K for powerful_numbers.
@@ -23,8 +27,6 @@ package Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    Powerful_Root_Limit : constant := 12_000_000;
    --  Widest list that powerful_numbers makes for K of one or less.
    Powerful_List_Limit : constant := 1_000_000;
-   --  Most nodes of the omega prime walk above U64 (PP.pm has no bound).
-   Omega_Node_Limit : constant := 4_000_000;
    --  True when powerful_numbers can list Low .. High for K: the range is
    --  empty, K is above the base-2 logarithm of High, or the roots fit.
    function Powerful_Range_Supported (Low, High, K : BI.Big_Integer)
@@ -33,20 +35,26 @@ package Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    --  PP.pm: nth_almost_prime. The N-th integer with exactly K prime
    --  factors, counted with multiplicity; the index is one based. The
    --  value 2**K at index one; undefined for N of zero, and for K of zero
-   --  with N above one. A value above U64 must reduce through the
-   --  powers of two (almost_primes.c) to a native value, else
-   --  Constraint_Error.
+   --  with N above one. A value above U64 that does not reduce through
+   --  the powers of two (almost_primes.c) to a native value is the least
+   --  X above 2**64 - 1 (and 2**K - 1) whose count reaches N: the count
+   --  is twice the (K - 1)-almost primes to X / 2 plus the odd ones, to
+   --  the native count once X fits U64. Undefined where the odd part
+   --  needs a prime count above 2**64 - 1 (X / 3**(K - 1) above it), and
+   --  for K of one at an index past the nth prime of Big.Counts.
    function Nth_Almost_Prime (K, N : BI.Big_Integer) return Optional_Big
-     with Pre => K >= 0 and then N >= 0,
+     with Pre => K >= 0 and then N >= 0 and then K <= 2 ** 31 - 1,
           Post => (if N = 0 then not Nth_Almost_Prime'Result.Defined);
    --  PP.pm: nth_omega_prime. The N-th integer with exactly K distinct
    --  prime factors; the index is one based. The primorial of K at index
    --  one; undefined for N of zero, and for K of zero with N above one.
-   --  A value above U64 is found by walking the primes below the bound,
-   --  for an index of at most one million and within Omega_Node_Limit
-   --  nodes, else Constraint_Error.
+   --  A value above U64 is the least X at or above the primorial and
+   --  2**64 whose count (the recursion of PP.pm, native below 2**64)
+   --  reaches N. Undefined where that count needs a prime count above
+   --  2**64 - 1 (X over the primorial of K - 1 above it), so for K of one
+   --  past the native prime powers.
    function Nth_Omega_Prime (K, N : BI.Big_Integer) return Optional_Big
-     with Pre => K >= 0 and then N >= 0,
+     with Pre => K >= 0 and then N >= 0 and then K <= 2 ** 31 - 1,
           Post => (if N = 0 then not Nth_Omega_Prime'Result.Defined);
    --  PP.pm: nth_powerful. The N-th K-powerful integer (every prime
    --  exponent reaches K, default two); undefined for N of zero. K of one
