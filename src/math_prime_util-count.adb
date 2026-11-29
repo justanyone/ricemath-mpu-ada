@@ -129,40 +129,192 @@ package body Math_Prime_Util.Count is
       return Prime_Count (High) - Prime_Count (Low - 1);
    end Prime_Count;
 
-   function Legendre_Phi (X : U64; A : Natural) return U64 is
-      type Prime_List is array (Positive range <>) of U64;
+   --  legendre_phi.c: _s4 and tablephi. Period (R) = phi (R, 4), the
+   --  count of 1 .. R prime to 2 * 3 * 5 * 7 = 210, for R in 0 .. 209.
+   type Period_Table is array (U64 range 0 .. 209) of U64;
 
-      --  legendre_phi.c: _legendre_phi, phi (x, a) = phi (x, a - 1)
-      --  - phi (x / p_a, a - 1), with phi (x, 0) = x.
-      function Phi (Value : U64; K : Natural; Pr : Prime_List) return U64;
+   function Make_Period return Period_Table;
 
-      function Phi (Value : U64; K : Natural; Pr : Prime_List) return U64
-      is
+   function Make_Period return Period_Table is
+      Table : Period_Table := [others => 0];
+      Count : U64 := 0;
+   begin
+      for R in Period_Table'Range loop
+         if R mod 2 /= 0 and then R mod 3 /= 0 and then R mod 5 /= 0
+           and then R mod 7 /= 0
+         then
+            Count := Count + 1;
+         end if;
+         Table (R) := Count;
+      end loop;
+      return Table;
+   end Make_Period;
+
+   Period : constant Period_Table := Make_Period;
+
+   --  phi (V, 4): 48 values prime to 210 in each full period.
+   function Phi4 (V : U64) return U64 is
+     (V / 210 * 48 + Period (V mod 210));
+
+   --  legendre_phi.c: tablephi. phi (V, K) for K <= 6 in a few
+   --  divisions; 11 * 13 = 143.
+   function Table_Phi (V : U64; K : Natural) return U64
+     with Pre => K <= 6;
+
+   function Table_Phi (V : U64; K : Natural) return U64 is
+   begin
+      if K = 0 then
+         return V;
+      elsif K = 1 then
+         return V - V / 2;
+      elsif K = 2 then
+         return V - V / 2 - V / 3 + V / 6;
+      elsif K = 3 then
+         return V - V / 2 - V / 3 - V / 5 + V / 6 + V / 10 + V / 15
+           - V / 30;
+      elsif K = 4 then
+         return Phi4 (V);
+      elsif K = 5 then
+         return Phi4 (V) - Phi4 (V / 11);
+      end if;
+      return Phi4 (V) - Phi4 (V / 11) - Phi4 (V / 13) + Phi4 (V / 143);
+   end Table_Phi;
+
+   --  legendre_phi.c: _phi3 and phi_recurse. phi (X, A) for 7 <= A with
+   --  at least A + 1 primes in Primes (all primes up to its last one).
+   --  phi (v, k) = phi (v, 6) - sum over i in 7 .. k of
+   --  phi (v / p_i, i - 1); a term is 1 once v / p_i < p_i. A value
+   --  below p_(k + 1)**2 that the primes cover is pi (v) - k + 1. The
+   --  store keeps phi (v, k) for small v and k <= 511, indexed by
+   --  phi (v, 4) - 1 (phi (v, k) for k >= 4 only changes at values prime
+   --  to 210). It is a local vector: nothing is kept between calls.
+   function Phi_Walk
+     (X : U64; A : Natural; Primes : Sieve.Prime_Vectors.Vector)
+      return U64
+     with SPARK_Mode => Off;
+
+   function Phi_Walk
+     (X : U64; A : Natural; Primes : Sieve.Prime_Vectors.Vector)
+      return U64
+     with SPARK_Mode => Off
+   is
+      First : constant Natural := Primes.First_Index;
+      Covered : constant U64 := Primes.Last_Element;
+      --  legendre_phi.c: PHICACHEA (512 rows) and phidata_create, which
+      --  stores v up to x**(1/2.70); x**(3/8) is used here. At most
+      --  2**22 entries (32 MiB).
+      Store_Last : constant Natural := Natural'Min (A, 511);
+      Rows : constant U64 := U64 (Store_Last - 6);
+      Reach : constant U64 :=
+        U64'Max (256, Int.Rootint (X, 8) ** 3);
+      Cols : constant U64 := U64'Min (Phi4 (Reach), 2 ** 22 / Rows);
+      Store : Sieve.Prime_Vectors.Vector :=
+        Sieve.Prime_Vectors.To_Vector
+          (New_Item => 0,
+           Length => Ada.Containers.Count_Type (Rows * Cols));
+
+      function P (K : Positive) return U64 is
+        (Primes.Element (First + K - 1));
+
+      --  Primes up to V, for V <= Covered.
+      function Pi_Small (V : U64) return U64;
+
+      function Pi_Small (V : U64) return U64 is
+         Lo : Natural := First;
+         Hi : Natural := Primes.Last_Index + 1;
+         Mid : Natural;
       begin
-         if K = 0 or else Value = 0 then
-            return Value;
+         while Lo < Hi loop
+            Mid := Lo + (Hi - Lo) / 2;
+            if Primes.Element (Mid) <= V then
+               Lo := Mid + 1;
+            else
+               Hi := Mid;
+            end if;
+         end loop;
+         return U64 (Lo - First);
+      end Pi_Small;
+
+      function Phi (V : U64; K : Natural) return U64;
+
+      function Phi (V : U64; K : Natural) return U64 is
+         Slot : Natural := 0;
+         Stored : Boolean := False;
+         Sum, Q : U64;
+      begin
+         if V < P (K + 1) then
+            return (if V = 0 then 0 else 1);
+         elsif K <= 6 then
+            return Table_Phi (V, K);
+         elsif V <= Covered and then V / P (K + 1) < P (K + 1) then
+            return Pi_Small (V) - U64 (K) + 1;
          end if;
-         if Value < Pr (K) then
-            return 1;
-         elsif K = 1 then
-            return Value - Value / 2;
+         if K <= Store_Last and then Phi4 (V) - 1 < Cols then
+            Slot := Natural (U64 (K - 7) * Cols + Phi4 (V) - 1);
+            Stored := True;
+            Sum := Store.Element (Slot);
+            if Sum /= 0 then
+               return Sum;
+            end if;
          end if;
-         return Phi (Value, K - 1, Pr) - Phi (Value / Pr (K), K - 1, Pr);
+         Sum := Table_Phi (V, 6);
+         for I in 7 .. K loop
+            Q := V / P (I);
+            if Q < P (I) then
+               Sum := Sum - U64 (K - I + 1);
+               exit;
+            end if;
+            Sum := Sum - Phi (Q, I - 1);
+         end loop;
+         if Stored then
+            Store.Replace_Element (Slot, Sum);
+         end if;
+         return Sum;
       end Phi;
    begin
-      if A = 0 then
-         return X;
+      return Phi (X, A);
+   end Phi_Walk;
+
+   --  legendre_phi.c: legendre_phi. Chooses the method for 7 <= A < X.
+   --  With p_(A + 1) above the square root of X the result comes from
+   --  the prime count; otherwise Phi_Walk runs on the first A + 1
+   --  primes, sieved up to the larger of p_(A + 1) and
+   --  min (sqrt (X), 2**20).
+   function Phi_Large (X : U64; A : Natural) return U64
+     with SPARK_Mode => Off,
+          Pre => A >= 7 and then U64 (A) < X;
+
+   function Phi_Large (X : U64; A : Natural) return U64
+     with SPARK_Mode => Off
+   is
+      Root : constant U64 := Int.Sqrtint (X);
+      Small_Limit : constant U64 := 2 ** 20;
+      Primes : Sieve.Prime_Vectors.Vector :=
+        Sieve.Primes (U64'Min (Root, Small_Limit));
+      Pi_X : U64;
+   begin
+      if Natural (Primes.Length) <= A then
+         if Root <= Small_Limit or else U64 (A) >= Prime_Count (Root) then
+            --  p_(A + 1) > Root, so X < p_(A + 1)**2.
+            Pi_X := Prime_Count (X);
+            return (if U64 (A) >= Pi_X then 1 else Pi_X - U64 (A) + 1);
+         end if;
+         Primes := Sieve.Primes (Nth_Prime (U64 (A) + 1));
       end if;
-      declare
-         Pr : Prime_List (1 .. A);
-         Cur : U64 := 1;
-      begin
-         for I in Pr'Range loop
-            Cur := Sieve.Next_Prime (Cur).Value;
-            Pr (I) := Cur;
-         end loop;
-         return Phi (X, A, Pr);
-      end;
+      return Phi_Walk (X, A, Primes);
+   end Phi_Large;
+
+   function Legendre_Phi (X : U64; A : Natural) return U64 is
+   begin
+      if X = 0 or else A = 0 then
+         return X;
+      elsif U64 (A) >= X then
+         --  p_A > A >= X: only 1 has no prime factor among them.
+         return 1;
+      elsif A <= 6 then
+         return Table_Phi (X, A);
+      end if;
+      return Phi_Large (X, A);
    end Legendre_Phi;
 
    function Nth_Prime (N : U64) return U64

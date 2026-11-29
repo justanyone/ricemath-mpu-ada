@@ -11,7 +11,9 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
    --  prime_counts.c: MPU_MAX_PRIME_IDX. Largest N with an Nth_Prime.
    Nth_Prime_Limit : constant U64 := 425_656_284_035_217_743;
 
-   --  Largest index that Legendre_Phi accepts.
+   --  Former bound on the index A of Legendre_Phi (the plain recursion).
+   --  Legendre_Phi now accepts every Natural A; no library unit reads
+   --  this constant.
    Legendre_Index_Limit : constant Natural := 40;
 
    --  prime_sums.c: _sum_primes128 and sum_primes128. Sum primes <= High.
@@ -51,10 +53,13 @@ package Math_Prime_Util.Count with SPARK_Mode => On is
                      Prime_Count'Result = 0
                    else Prime_Count'Result <= High - U64'Max (Low, 2) + 1);
 
-   --  legendre_phi.c: _legendre_phi. Counts n in 1 .. X with no prime
-   --  factor among the first A primes. Recursion on A, so A is bounded.
+   --  legendre_phi.c: legendre_phi. Counts n in 1 .. X with no prime
+   --  factor among the first A primes, for every A. A small table for
+   --  A <= 6, the prime count when p_(A + 1) is above the square root of
+   --  X, else a recursion on A with a store of repeated values (local to
+   --  the call). Storage_Error may propagate from the sieve and store.
    function Legendre_Phi (X : U64; A : Natural) return U64
-     with Pre => X <= Prime_Count_Limit and then A <= Legendre_Index_Limit,
+     with Pre => X <= Prime_Count_Limit,
           Post => (if X = 0 or else A = 0 then Legendre_Phi'Result = X)
                   and then Legendre_Phi'Result <= X;
 
