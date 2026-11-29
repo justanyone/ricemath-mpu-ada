@@ -16,7 +16,7 @@ def signatures(powers_runner):
 # Justification: the existing replay now checks all 93 polygonal root cases.
 @bdd.when("the Big counts fixture replay runs", target_fixture="result")
 def counts(powers_runner):
-    return run_selected(powers_runner, "Big counts : fixture replay")
+    return run_selected(powers_runner, "Big counts : complete fixtures")
 
 
 # Justification: the existing wide replay now checks 24 signed and wide roots.
