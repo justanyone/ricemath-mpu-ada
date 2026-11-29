@@ -1,2 +1,4 @@
 # Each suite adds lines to this registry; union keeps both sides so parallel test heads merge.
 tests/src/all_suites.adb merge=union
+# Release archive: reference/ is the vendored read-only MPU copy; the crate does not need it.
+reference/ export-ignore

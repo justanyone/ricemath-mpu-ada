@@ -46,7 +46,7 @@ Verification 2026-11-28 (trillian, offline, Alire matrix): `alr -n toolchain` li
 
 **Open items for the owner and for a connected host** (each needs a decision or a tool that this host does not have):
 - Licence acceptance: whether the Alire index accepts `GPL-1.0-or-later OR Artistic-1.0-Perl` (see the License row above).
-- Publish details: the exact `alr publish` flow of the installed `alr`, and the key that keeps `reference/` out of the release archive (see section 3).
+- Publish details: `alr publish --help` of the installed `alr` (Alire 2.1.1 help text) was read and `--skip-submit` is confirmed (section 3, "Release archive and offline release check"); the exclusion key is decided there. Still open for the owner: the first real `alr publish` run, which needs the pushed tag and the token.
 - GNATprove, GNATcoverage and GNATdoc: install them on a box (owner step); then run `tools/prove.sh`, `tools/cover.sh` and `tools/docs.sh` and add them to the gate.
 - The `gnatcov` command lines in `tools/cover.sh` (section 7, item 5) and the oldest supported GNAT (`[[depends-on]] gnat = ">=16"` is set in `alire.toml`; GNAT 16 is the only tested major, see the 2026-11-28 Alire matrix verification above).
 - Publishing itself (token, tag `v0.1.0`, `alr publish`) is an owner-run step.
@@ -83,8 +83,32 @@ Per release:
 6. Check: in an empty directory, `alr get math_prime_util` then `alr build`.
 
 Naming and size rules to respect: lowercase crate name, no network access during build, no vendored `reference/`
-directory in the release archive (list it in `alire.toml` `[general] exclude`/use a `.gitattributes` export-ignore
-**VERIFY** the exact key), keep the archive small.
+directory in the release archive, keep the archive small. The rule is decided and checked in the next paragraph.
+
+**Release archive and offline release check** (row MPUADA-CI-MATRIX-AND-RELEASE-ARCHIVE-2, verified on trillian, offline).
+- Exclusion rule: `.gitattributes` has `reference/ export-ignore`, so `git archive` leaves out the vendored MPU copy
+  (411 files, 5.3 MB on disk). The `tests/src/all_suites.adb merge=union` rule stays. Decision: the git attribute is the
+  one exclusion rule; no `alire.toml` key is added, because the check script and `git archive` both read the attribute.
+- Fixture decision: `tests/fixtures` ships (43 files, 10.8 MB uncompressed, 1.7 MB compressed) because the crate tests
+  (`alr test` runs `tools/test.sh`) replay those fixtures; an archive without them cannot pass its own tests.
+- Measured size: `git archive --format=tar.gz HEAD` of the committed tree is 2161327 bytes (2.2 MB), with 0 paths under
+  `reference/` and 43 under `tests/fixtures/`. Without the export rule the same archive was 3,378,650 bytes as tar.gz and
+  18,042,880 bytes as plain tar (423 paths under `reference/`). The limit of `tools/check_archive.sh` is 5,000,000 bytes of
+  the tar.gz archive (about 2.3 times the measured size); raise it only with a decision recorded here.
+- `tools/check_archive.sh [rev]` archives the rev (default HEAD), lists it with `tar -t`, prints the size in bytes and
+  fails on any `reference/` path, on a missing `tests/fixtures`, or on a size above the limit (`MPUADA_ARCHIVE_LIMIT`).
+- `tools/release_check.sh [tag]` runs, offline and in this order: manifest metadata (name, description of at most 72
+  characters, version, licenses, authors, maintainers, maintainers-logins, website and tags, none empty), the optional tag
+  (must equal `v<version>`; if it exists locally it must point at HEAD), a clean worktree, `alr -n build --release`, and
+  `tools/check_archive.sh`. The first red step stops it. Neither the gate nor `.github/workflows/ci.yml` runs it.
+- Publish opt-in: with `MPUADA_PUBLISH_DRY=1` and every check green, the last step is `alr publish --skip-submit`; any
+  other value or no value never calls publish. Publishing stays the owner's step; no session ran `alr publish` for this.
+- Verified with `alr publish --help` (the only form of `alr publish` that was run): Alire 2.1.1 lists
+  `alr publish [options] [--skip-build] [--skip-submit|--for-private-index] [--tar] [--manifest <file>] [<URL> [commit]]`
+  and the line `--skip-submit  Do not create the online pull request onto the community index`. So the flag exists, and it
+  stops before the pull request. `--for-private-index` is the same and also turns off the checks that are specific to the
+  community index. What `--skip-submit` does to the local steps (it still checks the manifest and the release) was not
+  run here; the owner sees it on the first dry run.
 
 Release plan: `0.1.0` after phase 2 (primality, sieve, factoring benchmarked) to claim the name and prove the
 pipeline; `0.x` while the API moves; `1.0.0` when STATUS.md shows 428/428 and the API is frozen.
