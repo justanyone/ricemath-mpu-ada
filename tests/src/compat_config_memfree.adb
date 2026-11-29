@@ -2,6 +2,7 @@
 --  replay below shows that the error rows still raise Configuration_Error
 --  when the contract checks of this unit are off.
 pragma Assertion_Policy (Ignore);
+with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -39,6 +40,24 @@ package body Compat_Config_Memfree is
       when Math_Prime_Util.Errors.Configuration_Error =>
          return True;
    end Refused;
+   --  Level of a digit string: Natural'Last when it does not fit.
+   function Level_Of (Text : String) return Natural is
+      Level : Natural := 0;
+   begin
+      for I in Text'Range loop
+         declare
+            D : constant Natural :=
+              Character'Pos (Text (I)) - Character'Pos ('0');
+         begin
+            if Level > (Natural'Last - D) / 10 then
+               return Natural'Last;
+            end if;
+            Level := Level * 10 + D;
+         end;
+      end loop;
+      return Level;
+   end Level_Of;
+
    procedure Check_Bad_Key (Key : String) is
       Before : constant Math_Prime_Util.Config.Config_Record :=
         Math_Prime_Util.Config.Prime_Get_Config;
@@ -74,7 +93,8 @@ package body Compat_Config_Memfree is
             if Row.Error then
                Errors := Errors + 1;
             elsif Ada.Characters.Handling.To_Lower (Key) = "verbose" then
-               Expected.Verbose := Natural'Value (To_String (Row.Result));
+               Expected.Verbose := Level_Of (To_String (Row.Result));
+               Expected.Verbose_Text := Row.Result;
             else
                Expected.Assume_RH := Row.Result = "1";
             end if;
@@ -84,11 +104,11 @@ package body Compat_Config_Memfree is
             Count := Count + 1;
          end;
       end loop;
-      AUnit.Assertions.Assert (Count = 23 and then Errors = 5,
+      AUnit.Assertions.Assert (Count = 27 and then Errors = 5,
                                "config fixture accounting");
       Ada.Text_IO.Put_Line
         ("replay compat_config_memfree config_assertions_ignored" &
-         " replayed=23 skipped=0");
+         " replayed=27 skipped=0");
       Prime_Set_Config ("verbose", "0");
       Prime_Set_Config ("assume_rh", "0");
    end Test_Config_Replay;
@@ -137,8 +157,75 @@ package body Compat_Config_Memfree is
       Check_Bad_Verbose ("maybe");
       Check_Bad_Verbose ("1.5");
       Check_Bad_Verbose ("-1");
-      Check_Bad_Verbose ("1234567890");
+      Check_Bad_Verbose ("1234567890x");
+      Check_Bad_Verbose ("12 34");
+      Check_Bad_Verbose ("10000000000.5");
+      Check_Bad_Verbose ("x1000000000");
    end Test_Other_Keys;
+   --  A verbose value of any number of digits is accepted, as MPU does
+   --  (/^\d+$/). The text is kept as it was set; the level saturates at
+   --  Natural'Last. The old value is put back at the end.
+   procedure Test_Verbose_Any_Digits (T : in out Test_Case'Class) is
+      use Math_Prime_Util.Config;
+      use Ada.Calendar;
+      Start : constant Time := Clock;
+      Saved : constant Config_Record := Prime_Get_Config;
+      Long : constant String := "123456789012345678901234567890";
+      Zeros : constant String (1 .. 200) := [others => '0'];
+      Elapsed : Duration;
+   begin
+      AUnit.Assertions.Assert (T.Name.all'Length > 0, "named test");
+      Prime_Set_Config ("verbose", "1000000000");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = 1_000_000_000
+         and then To_String (Prime_Get_Config.Verbose_Text) = "1000000000",
+         "ten digits");
+      Prime_Set_Config ("verbose", "10000000000");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = Natural'Last
+         and then To_String (Prime_Get_Config.Verbose_Text) = "10000000000",
+         "eleven digits saturate the level");
+      Prime_Set_Config ("verbose", Long);
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = Natural'Last
+         and then To_String (Prime_Get_Config.Verbose_Text) = Long,
+         "thirty digits");
+      Prime_Set_Config ("verbose", Zeros);
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = 0
+         and then To_String (Prime_Get_Config.Verbose_Text) = Zeros,
+         "many zeros");
+      Prime_Set_Config ("verbose", "yes");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = 1
+         and then To_String (Prime_Get_Config.Verbose_Text) = "1",
+         "word yes gives 1");
+      Prime_Set_Config ("verbose", "False");
+      AUnit.Assertions.Assert
+        (Prime_Get_Config.Verbose = 0
+         and then To_String (Prime_Get_Config.Verbose_Text) = "0",
+         "word False gives 0");
+      Prime_Set_Config ("verbose", Long);
+      declare
+         Before : constant Config_Record := Prime_Get_Config;
+      begin
+         AUnit.Assertions.Assert
+           (Is_Valid_Value ("verbose", Long)
+            and then not Is_Valid_Value ("verbose", "")
+            and then not Is_Valid_Value ("verbose", "1e9"),
+            "Is_Valid_Value");
+         AUnit.Assertions.Assert
+           (Refused ("verbose", "1.5") and then Prime_Get_Config = Before,
+            "refused value leaves a long value in place");
+      end;
+      Prime_Set_Config ("verbose", To_String (Saved.Verbose_Text));
+      AUnit.Assertions.Assert (Prime_Get_Config = Saved, "restored");
+      Elapsed := Clock - Start;
+      Ada.Text_IO.Put_Line
+        ("replay compat_config_memfree verbose_any_digits seconds="
+         & Duration'Image (Elapsed));
+      AUnit.Assertions.Assert (Elapsed < 60.0, "under 60 seconds");
+   end Test_Verbose_Any_Digits;
    --  Secure is one way. Run it last: the setting stays for the process.
    procedure Test_Secure (T : in out Test_Case'Class) is
       use Math_Prime_Util.Config;
@@ -337,6 +424,8 @@ package body Compat_Config_Memfree is
       Register_Routine (T, Test_Secure'Access, "secure");
       Register_Routine
         (T, Test_Secure_Seeding'Access, "secure_seeding");
+      Register_Routine
+        (T, Test_Verbose_Any_Digits'Access, "verbose_any_digits");
    end Register_Tests;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=

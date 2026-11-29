@@ -18360,3 +18360,15 @@ permtonum	1 0 2	2
 permtonum	1 2 0	3
 permtonum	1 1	ERROR
 permtonum	0 2	ERROR
+integer_complexity	200000000	57
+is_congruent_number	4294967371	0
+is_congruent_number	4294967386	0
+is_congruent_number	4294967497	0
+is_congruent_number	12884901933	1
+is_congruent_number	6999387238	1
+is_congruent_number	33142561883	0
+is_congruent_number	176099033129	1
+is_congruent_number	146033344546	1
+is_congruent_number	5222264817	0
+is_congruent_number	7237535841	0
+is_congruent_number	18446744073709551615	1

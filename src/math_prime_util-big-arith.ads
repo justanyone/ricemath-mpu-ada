@@ -1,5 +1,11 @@
 --  Unbounded counterparts of Int arithmetic; PP.pm supplies signed semantics.
 package Math_Prime_Util.Big.Arith with SPARK_Mode => Off is
+   --  Big_Integer exponentiation with the correct signed result at exponent 1.
+   function Big_Power (X : BI.Big_Integer; Exponent : Natural)
+      return BI.Big_Integer
+     with Post =>
+       (if Exponent = 0 then Big_Power'Result = 1
+        elsif Exponent = 1 then Big_Power'Result = X);
    --  Bezout coefficients: A*X + B*Y = D, with D nonnegative.
    type Bezout_Result is record
       D, X, Y : BI.Big_Integer;

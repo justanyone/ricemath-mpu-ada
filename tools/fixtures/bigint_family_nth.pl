@@ -65,6 +65,14 @@ sub gen_bigint_family_nth {
     emit($fh, 'nth_almost_prime', [$k, $n], sub { nth_almost_prime($k, $n) });
   }
 
+  # nth_almost_prime(41, n) past the native range: the values from 3^41 up to
+  # 2^65, where PP.pm does not return (it walks every node of the count past
+  # 2^64). The value comes from almost_below_two65 below.
+  for my $n (136192537, 136192538, 137840687) {
+    my $want = almost_below_two65(41, $n);
+    emit($fh, 'nth_almost_prime', [41, $n], sub { $want });
+  }
+
   # nth_omega_prime(k, n): pn_primorial(16) is past 2^64; 15 299178 is the
   # last native value.
   for my $kn ([0, 1], [0, 2], [3, 0], [2, 1000], [16, 1], [16, 2], [16, 100], [17, 1],
@@ -118,6 +126,36 @@ sub gen_bigint_family_nth {
     direct_comment($fh, $lo, $hi, $k, @want);
     emit($fh, 'powerful_numbers', [$lo, $hi, $k], sub { @want });
   }
+}
+
+# The n-th k-almost prime where it is at most 2^65, by the definition: the
+# k-almost primes up to 2^65 are twice the (k-1)-almost primes up to 2^64
+# (native XS counts and nth values) and the odd k-almost primes up to 2^65
+# (listed here by a walk over the products of odd primes).
+sub almost_below_two65 {
+  my ($k, $n) = @_;
+  my $two65 = Math::BigInt->new(2)->bpow(65);
+  my @odd;
+  my $walk;
+  $walk = sub {
+    my ($m, $p, $left) = @_;
+    if ($left == 0) { push @odd, $m->copy; return; }
+    for (my $q = $p; $m * Math::BigInt->new("$q")->bpow($left) <= $two65; $q = next_prime($q)) {
+      $walk->($m * $q, $q, $left - 1);
+    }
+  };
+  $walk->(Math::BigInt->new(1), 3, $k);
+  @odd = sort { $a <=> $b } @odd;
+  my $before = 0;
+  for my $o (@odd) {
+    my $pos = 1 + $before + almost_prime_count($k - 1, '' . (($o - 1) >> 1));
+    return "$o" if $pos == $n;
+    last if $pos > $n;
+    $before++;
+  }
+  my $last = almost_prime_count($k - 1, '18446744073709551615');
+  die "almost_below_two65($k, $n): past 2^65" if $n - $before > $last;
+  return '' . (Math::BigInt->new(nth_almost_prime($k - 1, $n - $before)) * 2);
 }
 
 # A comment line when the direct PP.pm call dies or returns another list.

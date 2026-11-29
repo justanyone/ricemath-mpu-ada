@@ -53,25 +53,22 @@ def law_counts(result):
         assert result["output"].count(f"OK Prop_{suite} seed 20261020 : ") == laws
         assert result["times"][suite] < 60
 bdd.then("all five seeded suites expose at least eight laws each within one minute")(law_counts)
-# Justification: compare against the row's starting commit to prove additive registration.
+# Justification: compare with the row's starting commit to prove additive registration on any later head.
 def registration():
     path = "tests/src/all_suites.adb"
     actual = (ROOT / path).read_text()
     for unit in ("Prop_Modular", "Prop_Arith", "Prop_Factor_Laws", "Prop_Iter", "Prop_Vec"):
         assert actual.count(f"with {unit};\n") == 1
         assert actual.count(f"      Result.Add_Test ({unit}.Suite);\n") == 1
-    for unit in ("Prop_Factor_Laws", "Prop_Iter"):
-        for line in (f"with {unit};\n", f"      Result.Add_Test ({unit}.Suite);\n"):
-            actual = actual.replace(line, "")
+    # Every line of the file at the start commit stays: later rows add other suites and
+    # moved or merged some lines, so only a lost start line is a fault (order and repeats are not checked).
     start = subprocess.check_output(
         ["git", "show", f"{START}:{path}"], cwd=ROOT, text=True, timeout=5)
-    assert actual == start
-    changed = set(subprocess.check_output(
-        ["git", "diff", "--name-only", START], cwd=ROOT, text=True, timeout=10).split())
-    assert changed <= NEW_FILES, changed
-    deleted = subprocess.check_output(
-        ["git", "diff", "--diff-filter=D", "--name-only", START], cwd=ROOT, text=True, timeout=10)
-    assert deleted == ""
+    kept = set(actual.splitlines())
+    for line in start.splitlines():
+        assert line in kept, f"all_suites.adb lost a line: {line}"
+    for name in NEW_FILES:
+        assert (ROOT / name).is_file(), name
     for name in ("prop_factor_laws", "prop_iter"):
         source = (ROOT / f"tests/src/{name}.adb").read_text()
         assert "Case_Count" in source and "Default_Seed" in source

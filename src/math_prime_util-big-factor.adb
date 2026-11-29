@@ -2,6 +2,7 @@ with Interfaces;
 with Math_Prime_Util.Big.Arith;
 with Math_Prime_Util.Big.Primality;
 with Math_Prime_Util.Factor;
+with Math_Prime_Util.Int;
 with Math_Prime_Util.Sieve;
 package body Math_Prime_Util.Big.Factor is
    package Ar renames Math_Prime_Util.Big.Arith;
@@ -68,6 +69,9 @@ package body Math_Prime_Util.Big.Factor is
       --  ECM.pm: _factor_tiny (Suyama curves, two stages).
       function Ecm
         (N : Big; B1, B2 : U64; Curves, Offset : Natural) return Big;
+      --  factor.c: pplus1_factor and pp1_pow (Williams p+1, one stage
+      --  through B1, start values 7 and 11). Returns the last gcd.
+      function Pplus1 (N : Big; B1 : U64) return Big;
    end Engine;
 
    package body Engine is
@@ -507,6 +511,73 @@ package body Math_Prime_Util.Big.Factor is
          end loop;
          return N;
       end Ecm;
+
+      function Pplus1 (N : Big; B1 : U64) return Big is
+         C : constant Ctx := Make (N);
+         Two : constant Num := Encode (C, 2);
+         X1 : Num := Encode (C, 7);
+         X2 : Num := Encode (C, 11);
+         Sqrt_B1 : constant U64 := Math_Prime_Util.Int.Sqrtint (B1);
+         F : Big := 1;
+         Low : U64 := 2;
+         High : U64;
+         Found : Boolean := False;
+         --  pp1_pow: X becomes V_E (X, 1) by the Lucas ladder; E >= 2.
+         procedure Lucas_Pow (X : in out Num; E : U64);
+         procedure Lucas_Pow (X : in out Num; E : U64) is
+            X0 : constant Num := X;
+            Y : Num := Sub (C, Mul (C, X, X), Two);
+            T : Num;
+            Top : Natural := 63;
+         begin
+            while (E and 2 ** Top) = 0 loop
+               Top := Top - 1;
+            end loop;
+            for Bit in reverse 0 .. Top - 1 loop
+               T := Sub (C, Mul (C, X, Y), X0);
+               if (E and 2 ** Bit) /= 0 then
+                  X := T;
+                  Y := Sub (C, Mul (C, Y, Y), Two);
+               else
+                  Y := T;
+                  X := Sub (C, Mul (C, X, X), Two);
+               end if;
+            end loop;
+         end Lucas_Pow;
+         --  One start value: the ladder, then the gcd when X is not two.
+         procedure Step (X : in out Num; E : U64);
+         procedure Step (X : in out Num; E : U64) is
+         begin
+            Lucas_Pow (X, E);
+            if X /= Two then
+               F := Gcd_N (C, Sub (C, X, Two));
+               Found := F /= 1 and then F /= N;
+            end if;
+         end Step;
+      begin
+         --  The primes through B1 in segments, as START_DO_FOR_EACH_PRIME.
+         while not Found and then Low <= B1 loop
+            High := (if B1 - Low > 65_535 then Low + 65_535 else B1);
+            for P of Math_Prime_Util.Sieve.Primes (Low, High) loop
+               declare
+                  K : U64 := P;
+               begin
+                  if P < Sqrt_B1 then
+                     while K <= B1 / P loop
+                        K := K * P;
+                     end loop;
+                  end if;
+                  Step (X1, K);
+                  exit when Found;
+                  Step (X2, K);
+                  exit when Found;
+               end;
+            end loop;
+            exit when High = B1;
+            Low := High + 1;
+         end loop;
+         return F;
+      end Pplus1;
    end Engine;
 
    --  Big_Integer arithmetic for the engine.
@@ -638,6 +709,9 @@ package body Math_Prime_Util.Big.Factor is
      (N : Big; B1, B2 : U64; Curves, Offset : Natural) return Big is
      (if Native_Ok (N) then Native_Engine.Ecm (N, B1, B2, Curves, Offset)
       else Big_Engine.Ecm (N, B1, B2, Curves, Offset));
+   function Run_Pplus1 (N : Big; B1 : U64) return Big is
+     (if Native_Ok (N) then Native_Engine.Pplus1 (N, B1)
+      else Big_Engine.Pplus1 (N, B1));
 
    --  PP.pm: _basic_factor and the prime test the split functions share.
    --  Done is True when Found already holds the whole answer; otherwise
@@ -692,18 +766,252 @@ package body Math_Prime_Util.Big.Factor is
          end;
       end if;
    end Found_Split;
-   function Stub_Factor (N, Rounds : Big) return Int_Vector;
-   function Stub_Factor (N, Rounds : Big) return Int_Vector is
-      Found : Int_Vector;
-      Rest : Big;
-      Done : Boolean;
+   --  Append a native factor list.
+   procedure Append_List (L : Native.Factor_List; Found : in out Int_Vector);
+   procedure Append_List (L : Native.Factor_List; Found : in out Int_Vector)
+   is
    begin
-      Prologue (N, Found, Rest, Done);
-      if not Done then
-         Found_Split (Run_Brent (Rest, 1, To_Count (Rounds)), Rest, Found);
+      for I in 1 .. L.Count loop
+         Found.Append (To_Big (L.Value (I)));
+      end loop;
+   end Append_List;
+
+   --  True when R is a square modulo M.
+   function Is_Residue (R, M : Natural) return Boolean is
+     (for some Y in 0 .. M - 1 => Y * Y mod M = R);
+   --  True when X is a perfect square; Root is then its square root. The
+   --  native test below 2**64, residue filters and the root above it.
+   function Square_Root (X : Big; Root : out Big) return Boolean;
+   function Square_Root (X : Big; Root : out Big) return Boolean is
+   begin
+      Root := 0;
+      if X < 0 then
+         return False;
+      elsif Fits_U64 (X) then
+         if not Math_Prime_Util.Int.Is_Square (To_U64 (X)) then
+            return False;
+         end if;
+         Root := To_Big (Math_Prime_Util.Int.Sqrtint (To_U64 (X)));
+         return True;
+      elsif not Is_Residue (BI.To_Integer (X mod 64), 64)
+        or else not Is_Residue (BI.To_Integer (X mod 63), 63)
+        or else not Is_Residue (BI.To_Integer (X mod 65), 65)
+        or else not Is_Residue (BI.To_Integer (X mod 11), 11)
+      then
+         return False;
       end if;
-      return Found;
-   end Stub_Factor;
+      Root := Ar.Sqrtint (X);
+      return Root * Root = X;
+   end Square_Root;
+
+   --  factor.c: squfof_multipliers (Gower and Wagstaff, sorted by F()).
+   type Multiplier_List is array (1 .. 38) of Positive;
+   Squfof_Multipliers : constant Multiplier_List :=
+     [3 * 5 * 7 * 11, 3 * 5 * 7, 3 * 5 * 7 * 11 * 13, 3 * 5 * 7 * 13,
+      3 * 5 * 7 * 11 * 17, 3 * 5 * 11, 3 * 5 * 7 * 17, 3 * 5,
+      3 * 5 * 7 * 11 * 19, 3 * 5 * 11 * 13, 3 * 5 * 7 * 19,
+      3 * 5 * 7 * 13 * 17, 3 * 5 * 13, 3 * 7 * 11, 3 * 7, 5 * 7 * 11,
+      3 * 7 * 13, 5 * 7, 3 * 5 * 17, 5 * 7 * 13, 3 * 5 * 19, 3 * 11,
+      3 * 7 * 17, 3, 3 * 11 * 13, 5 * 11, 3 * 7 * 19, 3 * 13, 5,
+      5 * 11 * 13, 5 * 7 * 19, 5 * 13, 7 * 11, 7, 3 * 17, 7 * 13, 11, 1];
+   --  factor.c: mult_t, the saved state of one racing multiplier. State
+   --  is -1 before the first run, 0 when the multiplier is out, else 1.
+   type Square_Form is record
+      State : Integer range -1 .. 1 := -1;
+      P, Bn, Qn, Q0, B0 : Big := 0;
+      It, Imax : U64 := 0;
+   end record;
+   --  factor.c: squfof_unit. Runs the form of Nn = N * multiplier from its
+   --  saved state for Imax more steps; a factor of Nn, or zero.
+   function Squfof_Unit (Nn : Big; F : in out Square_Form) return Big;
+   function Squfof_Unit (Nn : Big; F : in out Square_Form) return Big is
+      P : Big := F.P;
+      Bn : Big := F.Bn;
+      Qn : Big := F.Qn;
+      Q0 : Big := F.Q0;
+      B0 : constant Big := F.B0;
+      I : U64 := F.It;
+      Imax : constant U64 := F.It + F.Imax;
+      T1, T2, Root, S, Ro, So, Bbn : Big;
+      J : Natural;
+      Same : Boolean;
+      --  SQUARE_SEARCH_ITERATION.
+      procedure Iterate;
+      procedure Iterate is
+      begin
+         T1 := P;
+         P := Bn * Qn - P;
+         T2 := Qn;
+         Qn := Q0 + Bn * (T1 - P);
+         Q0 := T2;
+         Bn := (B0 + P) / Qn;
+         I := I + 1;
+      end Iterate;
+      --  SYMMETRY_POINT_ITERATION; Repeated is True when Ro repeats.
+      procedure Mirror (Repeated : out Boolean);
+      procedure Mirror (Repeated : out Boolean) is
+      begin
+         T1 := Ro;
+         Ro := Bbn * So - Ro;
+         T2 := So;
+         So := S + Bbn * (T1 - Ro);
+         S := T2;
+         Bbn := (B0 + Ro) / So;
+         Repeated := Ro = T1;
+      end Mirror;
+   begin
+      loop
+         if I mod 2 = 1 then
+            Iterate;
+         end if;
+         loop
+            if I >= Imax then
+               F.P := P;
+               F.Bn := Bn;
+               F.Qn := Qn;
+               F.Q0 := Q0;
+               F.It := I;
+               return 0;
+            end if;
+            Iterate;
+            exit when Square_Root (Qn, Root);
+            Iterate;
+         end loop;
+         S := Root;
+         F.It := I;
+         --  Reduce to G0, then search for the symmetry point.
+         Ro := P + S * ((B0 - P) / S);
+         So := (Nn - Ro * Ro) / S;
+         Bbn := (B0 + Ro) / So;
+         J := 0;
+         Symmetry :
+         loop
+            for Repeat in 1 .. 4 loop
+               Mirror (Same);
+               exit Symmetry when Same;
+            end loop;
+            if J > 2_000_000 then
+               F.State := 0;
+               return 0;
+            end if;
+            J := J + 1;
+         end loop Symmetry;
+         T1 := Ar.Gcd (Ro, Nn);
+         if T1 > 1 then
+            return T1;
+         end if;
+      end loop;
+   end Squfof_Unit;
+   --  factor.c: squfof_factor on an odd composite N, without the 62-bit
+   --  limit. A factor of N, or one when the rounds run out.
+   function Squfof_Big (N : Big; Rounds : U64) return Big;
+   function Squfof_Big (N : Big; Rounds : U64) return Big is
+      type Form_Array is array (Multiplier_List'Range) of Square_Form;
+      Forms : Form_Array;
+      Racing : Natural := Multiplier_List'Length;
+      Done_Rounds : U64 := 0;
+      Mult, Nn, Root, F, Reduced : Big;
+   begin
+      while Racing > 0 and then Done_Rounds < Rounds loop
+         for I in Forms'Range loop
+            exit when Done_Rounds >= Rounds;
+            if Forms (I).State /= 0 then
+               Mult := BI.To_Big_Integer (Squfof_Multipliers (I));
+               Nn := N * Mult;
+               if Forms (I).State = -1 then
+                  Root := Ar.Sqrtint (Nn);
+                  Forms (I).State := 1;
+                  Forms (I).Q0 := 1;
+                  Forms (I).B0 := Root;
+                  Forms (I).P := Root;
+                  Forms (I).Qn := Nn - Root * Root;
+                  if Forms (I).Qn = 0 then
+                     return Root;
+                  end if;
+                  Forms (I).Bn := 2 * Root / Forms (I).Qn;
+                  Forms (I).It := 0;
+                  Forms (I).Imax :=
+                    U64'Min (Rounds,
+                             U64'Max (20, To_Bound (Ar.Sqrtint (Root) / 16)));
+               end if;
+               if Racing = 1 then
+                  Forms (I).Imax := Rounds - Done_Rounds;
+               end if;
+               F := Squfof_Unit (Nn, Forms (I));
+               if F > 1 then
+                  Reduced := F / Ar.Gcd (F, Mult);
+                  if Reduced > 1 then
+                     return Reduced;
+                  end if;
+                  Forms (I).State := 0;
+               end if;
+               if Forms (I).State = 0 then
+                  Racing := Racing - 1;
+               end if;
+               Done_Rounds := Done_Rounds + Forms (I).Imax;
+            end if;
+         end loop;
+      end loop;
+      return 1;
+   end Squfof_Big;
+
+   --  factor.c: lehman_factor (Warren D. Smith's core) on an odd composite
+   --  N above U64, in exact integers: Tune is 3.5 at this size, trial
+   --  division below the cut, then the core for at most Rounds steps (a
+   --  step is one multiplier K or one square test). A factor or one.
+   function Lehman_Big (N : Big; Rounds : U64) return Big;
+   function Lehman_Big (N : Big; Rounds : U64) return Big is
+      B : constant Big := 7 * (1 + Ar.Rootint (N, 3)) / 2;
+      Cut : constant U64 :=
+        (if B / 10 > 65_535 then 65_535
+         elsif B / 10 < 84 then 84 else To_U64 (B / 10));
+      Bred : constant Big := 8 * B / 343;
+      B2 : constant Big := B * B;
+      Left : U64 := Rounds;
+      Kn : Big := 0;
+      K : Big := 1;
+      Inc, R, A, Bb, C, U, Kn4, Root4, Root : Big;
+   begin
+      for P of Math_Prime_Util.Sieve.Primes (3, Cut - 1) loop
+         if N mod Small_Big (P) = 0 then
+            return Small_Big (P);
+         end if;
+      end loop;
+      Core :
+      while K <= Bred and then Left > 0 loop
+         Left := Left - 1;
+         if K mod 2 = 1 then
+            Inc := 4;
+            R := (K + N) mod 4;
+         else
+            Inc := 2;
+            R := 1;
+         end if;
+         Kn := Kn + N;
+         Kn4 := 4 * Kn;
+         A := Ar.Sqrtint (Kn);
+         if A * A = Kn then
+            return Ar.Gcd (A, N);
+         end if;
+         Root4 := Ar.Sqrtint (Kn4);
+         A := (if Root4 * Root4 = Kn4 then Root4 else Root4 + 1);
+         Bb := A + (Inc + R - A mod Inc) mod Inc;
+         C := Bb * Bb - Kn4;
+         U := Root4 + B2 / (2 * Root4);
+         A := Bb;
+         while A <= U loop
+            exit Core when Left = 0;
+            Left := Left - 1;
+            if Square_Root (C, Root) then
+               return Ar.Gcd (A + Root, N);
+            end if;
+            C := C + Inc * (A + A + Inc);
+            A := A + Inc;
+         end loop;
+         K := K + 1;
+      end loop Core;
+      return 1;
+   end Lehman_Big;
 
    --  PP.pm: trial_factor.
    function Trial_Factor
@@ -995,8 +1303,23 @@ package body Math_Prime_Util.Big.Factor is
    end Pminus1_Factor;
 
    function Pplus1_Factor
-     (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000)
-      return Int_Vector is (Stub_Factor (N, Rounds));
+     (N : BI.Big_Integer; B1 : BI.Big_Integer := 200) return Int_Vector
+   is
+      Found : Int_Vector;
+      Rest : Big;
+      Done : Boolean;
+   begin
+      Prologue (N, Found, Rest, Done);
+      if Done then
+         return Found;
+      elsif Fits_U64 (Rest) then
+         Append_List
+           (Native.Pplus1_Factor (To_U64 (Rest), To_Bound (B1)), Found);
+      else
+         Found_Split (Run_Pplus1 (Rest, To_Bound (B1)), Rest, Found);
+      end if;
+      return Found;
+   end Pplus1_Factor;
 
    function Prho_Factor
      (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000;
@@ -1015,11 +1338,42 @@ package body Math_Prime_Util.Big.Factor is
 
    function Squfof_Factor
      (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000)
-      return Int_Vector is (Stub_Factor (N, Rounds));
+      return Int_Vector
+   is
+      Found : Int_Vector;
+      Rest : Big;
+      Done : Boolean;
+   begin
+      Prologue (N, Found, Rest, Done);
+      if Done then
+         return Found;
+      elsif Fits_U64 (Rest) then
+         Append_List
+           (Native.Squfof_Factor (To_U64 (Rest), To_Bound (Rounds)), Found);
+      else
+         Found_Split (Squfof_Big (Rest, To_Bound (Rounds)), Rest, Found);
+      end if;
+      return Found;
+   end Squfof_Factor;
 
    function Lehman_Factor
      (N : BI.Big_Integer; Rounds : BI.Big_Integer := 4_000_000)
-      return Int_Vector is (Stub_Factor (N, Rounds));
+      return Int_Vector
+   is
+      Found : Int_Vector;
+      Rest : Big;
+      Done : Boolean;
+   begin
+      Prologue (N, Found, Rest, Done);
+      if Done then
+         return Found;
+      elsif Fits_U64 (Rest) then
+         Append_List (Native.Lehman_Factor (To_U64 (Rest)), Found);
+      else
+         Found_Split (Lehman_Big (Rest, To_Bound (Rounds)), Rest, Found);
+      end if;
+      return Found;
+   end Lehman_Factor;
 
    --  Lucas V_K (P, 1) modulo N by the doubling ladder.
    function Lucas_V (P, K, N : Big) return Big;
