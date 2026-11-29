@@ -3,6 +3,7 @@ import pytest
 
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 import bdd_steps as shared
+import test_bdd_big_counts as counts
 
 bdd.scenarios("features/big_wide_factor_iter.feature")
 # Justification: reuse the runner, selection and verdict steps for checked Ada tests.
@@ -13,7 +14,7 @@ bdd.then("the selected AUnit test passes within one minute")(shared.selected_tes
 
 
 def accounting(result):
-    assert "replay compat_big_native_wide_2 replayed=117 skipped=0" in result.stdout
+    counts.accounting(result, unit="compat_big_native_wide_2", replayed=117, tests=5)
 
 
 # Justification: the public replay report proves the required complete accounting.
