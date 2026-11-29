@@ -16,7 +16,7 @@ and the crate follows [Semantic Versioning](https://semver.org/). No version has
 The first release is planned after phase 2 of PLAN.md; `alire.toml` carries `0.1.0-dev`. It holds the packages that
 exist under `src/` today, each a port of the MPU 0.75 routines named in its spec:
 - `Math_Prime_Util` (root: `U64`, `U128`, `Version`) and `Errors`, `Config`.
-- Primes and factoring: `Sieve`, `Primality`, `Proving`, `Lucas`, `Count`, `Factor`, `Factor.Classes`, `Families`,
+- Primes and factoring: `Sieve`, `Primality`, `Proving`, `Lucas`, `Count`, `Factor`, `Factor.Classes`, `Factor.Wide`, `Families`,
   `Goldbach`, `Powers`.
 - Integer and number theory: `Int`, `Int.Wide`, `Arith`, `Arith.Totients`, `Modular`, `Combinat`, `Rational`, `Real`,
   `Bits`, `Bit_Positions`.

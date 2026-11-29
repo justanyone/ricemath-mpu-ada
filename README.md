@@ -80,6 +80,7 @@ One line per package under `src/`, taken from its spec. `Math_Prime_Util` is the
 | `Errors` | the exceptions for documented MPU `croak` cases |
 | `Factor` | integer factoring |
 | `Factor.Classes` | factor classes (Carmichael, quasi-Carmichael, ...) |
+| `Factor.Wide` | factoring of inputs up to 128 bits (trial division, Brent rho, wide primality) |
 | `Families` | number-family sieves and estimates (Chen primes, Gaussian primes, lucky numbers, ...) |
 | `Goldbach` | Goldbach partitions |
 | `Int` | integer helpers (gcd, powers, roots, logs, valuations, modular arithmetic on `U64`) |
@@ -105,7 +106,7 @@ Every number below is the output of the named command, run on the final tree of 
 
 | What | Value | Command |
 | --- | ---: | --- |
-| Tests run and passed | 541 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
+| Tests run and passed | 546 | `tools/gate.sh` (the `Total Tests Run` and `Successful Tests` lines of the tests-run step) |
 | Fixture files | 43 | `ls tests/fixtures/*.tsv \| wc -l` |
 | Fixture rows | 286830 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
 | STATUS.md functions done | 371 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
