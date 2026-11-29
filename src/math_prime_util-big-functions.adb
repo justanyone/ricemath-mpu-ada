@@ -157,6 +157,18 @@ package body Math_Prime_Util.Big.Functions is
       return (if N < 0 then -Result else Result);
    end Powerfree_Part;
 
+   function Prime_Signature_Value (N : BI.Big_Integer) return BI.Big_Integer
+   is
+      Result : BI.Big_Integer := BI.To_Big_Integer (if N = 1 then 0 else 1);
+      Prime : BI.Big_Integer := BI.To_Big_Integer (2);
+   begin
+      for Exponent of Prime_Signature (N) loop
+         Result := Result * Prime ** To_Count (Exponent);
+         Prime := Pr.Next_Prime (Prime);
+      end loop;
+      return Result;
+   end Prime_Signature_Value;
+
    function Prime_Signature (N : BI.Big_Integer)
       return Math_Prime_Util.Vec.Int_Vector
    is

@@ -1,4 +1,5 @@
 with Ada.Environment_Variables;
+with Ada.Text_IO;
 with AUnit.Assertions;
 
 package body Prop_Support is
@@ -64,4 +65,48 @@ package body Prop_Support is
         (Condition, Suite & " seed" & Seed'Image & " case" &
          Case_Index'Image & ": " & Law);
    end Check;
+
+   Digit_Base : constant Big_Ints.Big_Integer :=
+     Math_Prime_Util.Big.To_Big (U64'Last) + 1;
+
+   function Big_Above
+     (Seed : in out U64; Words : Positive := 1) return Big_Ints.Big_Integer
+   is
+      Result : Big_Ints.Big_Integer := 1;
+      Drawn : Natural := 0;
+   begin
+      while Drawn < Words loop
+         Result := Result * Digit_Base +
+           Math_Prime_Util.Big.To_Big (Next_U64 (Seed));
+         Drawn := Drawn + 1;
+      end loop;
+      return Result;
+   end Big_Above;
+
+   function Big_Below
+     (Seed : in out U64; Bound : Big_Ints.Big_Integer)
+      return Big_Ints.Big_Integer
+   is
+      Words : Positive := 1;
+      Span : Big_Ints.Big_Integer := Digit_Base;
+   begin
+      while Span <= Bound loop
+         Span := Span * Digit_Base;
+         Words := Words + 1;
+      end loop;
+      return Big_Above (Seed, Words + 1) mod Bound;
+   end Big_Below;
+
+   procedure Report_Time
+     (Suite, Law : String; Start : Ada.Calendar.Time)
+   is
+      Seconds : constant Duration := Ada.Calendar."-" (Ada.Calendar.Clock,
+                                                       Start);
+   begin
+      Ada.Text_IO.Put_Line
+        ("timing " & Suite & " " & Law & " seconds=" & Seconds'Image);
+      AUnit.Assertions.Assert
+        (Seconds < Time_Limit, Suite & " " & Law & " stays under" &
+         Time_Limit'Image & " seconds");
+   end Report_Time;
 end Prop_Support;

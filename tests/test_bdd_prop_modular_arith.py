@@ -9,6 +9,8 @@ import pytest
 bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
 bdd.scenarios("features/prop_modular_arith.feature")
 ROOT = Path(__file__).resolve().parents[1]
+# First commit of this row, before any of its own work.
+START = "1f149f86b7212c258c87d3ef350daf4be073780f"
 
 
 @pytest.fixture(scope="module")
@@ -60,11 +62,13 @@ def registration(result):
     for family in ("Modular", "Arith"):
         for line in (f"with Prop_{family};\n", f"      Result.Add_Test (Prop_{family}.Suite);\n"):
             assert actual.count(line) == 1
-            actual = actual.replace(line, "")
-    assert actual == subprocess.check_output(
-        ["git", "show", f"1f149f86b7212c258c87d3ef350daf4be073780f:{path}"],
-        cwd=ROOT, text=True, timeout=5,
-    )
+    # Every line of the file at the start commit stays: later rows add other suites and
+    # moved or merged some lines, so only a lost start line is a fault (order and repeats are not checked).
+    start = subprocess.check_output(
+        ["git", "show", f"{START}:{path}"], cwd=ROOT, text=True, timeout=5)
+    kept = set(actual.splitlines())
+    for line in start.splitlines():
+        assert line in kept, f"all_suites.adb lost a line: {line}"
 
 
 bdd.then("both seeded suites expose nine laws within one minute")(registration)

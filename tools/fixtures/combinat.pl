@@ -172,6 +172,17 @@ sub gen_combinat {
              [numtoperm(14,8467582)], [0,1,2], [2,1,0], [1,0,2], [1,2,0], [1,1], [0,2]) {
     emit($fh, 'permtonum', [@$p], sub { permtonum([@$p]) });
   }
+
+  # Native range rows (MPUADA-NATIVE-COMBINAT-COMPLEXITY-AND-CONGRUENT-RANGE), written last so the
+  # line numbers of the rows above stay. integer_complexity at 2*10**8 (above the old Ada limit).
+  emit($fh, 'integer_complexity', [$_], sub { integer_complexity($_) }) for (200000000);
+  # is_congruent_number above 2**32-1: square-free inputs that the filters of congruent_numbers.c
+  # decide (p = 3 mod 8, 2p with p = 5 mod 8, p = 1 mod 8 by the square root of 2, 3p = 5 mod 8,
+  # 2 * five primes = 6 mod 8, five primes of 3 mod 8), inputs s * k**2 whose square-free part s
+  # goes to the Tunnell count (41, 34, 3*11*19*43*59*67, 3*19*43*59*67*83), and 2**64-1.
+  emit($fh, 'is_congruent_number', [$_], sub { $B->(is_congruent_number($_)) })
+    for (4294967371, 4294967386, 4294967497, 12884901933, 6999387238, 33142561883,
+         176099033129, 146033344546, 5222264817, 7237535841, "18446744073709551615");
 }
 
 1;

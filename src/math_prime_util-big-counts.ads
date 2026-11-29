@@ -21,6 +21,15 @@ package Math_Prime_Util.Big.Counts with SPARK_Mode => Off is
    --  zero gives False, 0 and 1 give True. K must be at least 3.
    function Is_Polygonal (N, K : BI.Big_Integer) return Boolean
      with Pre => K >= 3;
+   --  PP.pm: is_polygonal with index. Root is the nonnegative index on
+   --  success, zero on failure. K below three violates the contract.
+   function Is_Polygonal
+     (N, K : BI.Big_Integer; Root : out BI.Big_Integer) return Boolean
+     with Pre => K >= 3,
+          Post => Root >= 0 and then
+            (if Is_Polygonal'Result then
+               ((K - 2) * Root * Root - (K - 4) * Root) / 2 = N
+             else Root = 0);
    --  PP.pm: nth_prime. Undefined for N = 0. Indices above the native
    --  limit walk next_prime and must be within Nth_Prime_Chain_Limit of it.
    function Nth_Prime (N : BI.Big_Integer) return Optional_Big

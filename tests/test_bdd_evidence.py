@@ -4,7 +4,11 @@ import re
 import subprocess
 import sys
 from pytest_bdd import given, scenarios, then, when
-from test_bdd_mutation_finder import mutation_checks, run_checks, checks_pass
+from mutation_steps import run_checks
+
+# Public entry point discovered dynamically by pytest.
+__all__ = ["pytest_plugins"]
+pytest_plugins = ("mutation_steps",)
 scenarios("features/benchmark_evidence.feature",
           "features/mutation_evidence.feature",
           "features/tooling_validation.feature")

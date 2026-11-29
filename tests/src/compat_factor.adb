@@ -9,7 +9,6 @@ with Fixture_Support;
 with Math_Prime_Util.Factor;
 with Math_Prime_Util.Int;
 with Math_Prime_Util.Primality;
-with Wide_Runner;
 
 package body Compat_Factor is
    use AUnit.Test_Cases;
@@ -243,7 +242,7 @@ package body Compat_Factor is
 
    --  Skipped: line 9700, trial_factor of 553402322211286548450,
    --  and any other row whose argument does not fit U64.
-   --  The native API has no bigint tier. ERROR rows still run.
+   --  Replayed by compat_big_native_wide_2 for wide inputs. ERROR rows run.
    --  New API fixture skips: inputs outside native unsigned U64.
    --  Above U64:
    --  1635, 1636, 1637, 1638, 1640, 1641, 1811, 1812, 1813, 1814, 1816,
@@ -505,8 +504,7 @@ package body Compat_Factor is
    begin
       AUnit.Assertions.Assert (T.Name /= null, "named test case");
       --  Bigint_Wide: factor.tsv 1639, 1815, 1831 have an argument above
-      --  2**64-1; MPUADA-BIG-WIDE-ROWS-OF-FACTOR-FAMILIES-AND-ITER replays
-      --  them.
+      --  2**64-1; replayed by compat_big_native_wide_2.
       for C of Cases loop
          if not Parse_U64 (To_String (C.Args (1)), A) then
             Skipped := Skipped + 1;
@@ -535,11 +533,6 @@ package body Compat_Factor is
         ("replay compat_factor replayed=" & Trim (U64 (Replayed))
          & " skipped=" & Trim (U64 (Skipped)));
    end Check_Signature_Scalar;
-   procedure Test_Wide (T : in out Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      Wide_Runner;
-   end Test_Wide;
 
    overriding procedure Register_Tests (T : in out Factor_Case) is
    begin
@@ -563,8 +556,6 @@ package body Compat_Factor is
         (T, Test_Is_Omega_Prime'Access, "is_omega_prime");
       Registration.Register_Routine
         (T, Test_Cheb_Factor'Access, "cheb_factor");
-      Registration.Register_Routine
-        (T, Test_Wide'Access, "factor128 arithmetic boundaries");
       Registration.Register_Routine
         (T, Check_Fixtures'Access, "ecm_factor fixtures");
       Registration.Register_Routine

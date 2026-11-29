@@ -2,7 +2,10 @@
 # Merge gate: everything a head must pass before it merges into the dev branch.
 # Library build in the development profile (style checks, contracts on, warnings),
 # release build, tests build and run, status tests, generation and freshness check, and the unit
-# tests of tools/prove.sh and tools/cover.sh (run with stand-in tools). The gate does not call
+# tests of tools/prove.sh and tools/cover.sh (run with stand-in tools), and the pytest-bdd step
+# (the pytest files of tests/ against the built tests crate; the step prints one line and does
+# not run when python3 cannot import pytest and pytest_bdd, or when a pytest test started this
+# gate; it installs and downloads nothing). The gate does not call
 # tools/prove.sh or tools/cover.sh: a verification script joins the gate only after its
 # standalone run with the real tool is green, and GNATprove and GNATcoverage are not installed.
 # Exit 0 = green; the first red step stops the run.
@@ -12,6 +15,10 @@
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.." || exit 2
 set -e
+# MPUADA_GATE_RUNNING marks a running gate. A gate that a pytest test starts finds it set, and its
+# pytest-bdd step does not start pytest again.
+gate_nested="${MPUADA_GATE_RUNNING:-}"
+export MPUADA_GATE_RUNNING=1
 step() { echo "== gate: $*"; }
 . ./tools/gate_verdict.sh
 step bdd-check-tests; nice -n 10 python3 -I tools/test_check_bdd.py
@@ -67,4 +74,22 @@ step prove-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_prove.py
 step cover-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_cover.py
+step pytest-bdd
+if [ -n "$gate_nested" ]; then
+  echo "pytest-bdd skipped: this gate was started by a pytest test"
+elif ! python3 -c "import pytest, pytest_bdd" >/dev/null 2>&1; then
+  echo "pytest-bdd skipped: python3 cannot import pytest and pytest_bdd"
+else
+  pytest_base=$(mktemp -d "${TMPDIR:-/tmp}/mpuada-pytest.XXXXXX") || exit 2
+  pytest_start=$(date +%s)
+  rc=0
+  PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -m pytest tests -q -rfEs -p no:cacheprovider \
+    --tb=short --basetemp="$pytest_base/run" || rc=$?
+  rm -rf "$pytest_base"
+  echo "pytest-bdd seconds: $(( $(date +%s) - pytest_start ))"
+  if [ "$rc" -ne 0 ]; then
+    echo "== gate: red: pytest exit $rc"
+    exit 1
+  fi
+fi
 echo "== gate: green"

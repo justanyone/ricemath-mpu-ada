@@ -119,6 +119,58 @@ package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
      with Pre => Is_Seeded (G) and then Bits in 2 .. 64,
           Post => Value >= 2 ** (Bits - 1)
             and then (if Bits < 64 then Value < 2 ** Bits);
+   --  Checked forms of the size-limited generators above. A size outside
+   --  the native range gives Value.Defined = False and leaves the generator
+   --  state unchanged; a size in range gives the value of the unchecked
+   --  procedure for the same generator state.
+   procedure Random_Nbit_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 2 .. 64)
+            and then Is_Seeded (G);
+   procedure Random_Ndigit_Prime_Checked
+     (G : in out Generator; Digit_Count : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Digit_Count in 1 .. 19)
+            and then Is_Seeded (G);
+   procedure Random_Safe_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 3 .. 64)
+            and then Is_Seeded (G);
+   procedure Random_Semiprime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 4 .. 64)
+            and then Is_Seeded (G);
+   procedure Random_Unrestricted_Semiprime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 3 .. 64)
+            and then Is_Seeded (G);
+   procedure Random_Maurer_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 2 .. 64)
+            and then Is_Seeded (G);
+   procedure Random_Proven_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 2 .. 64)
+            and then Is_Seeded (G);
+   procedure Random_Shawe_Taylor_Prime_Checked
+     (G : in out Generator; Bits : Natural;
+      Value : out Int.Optional_U64)
+     with Pre => Is_Seeded (G),
+          Post => Value.Defined = (Bits in 2 .. 64)
+            and then Is_Seeded (G);
    --  A native certificate is the prime itself: deterministic Is_Prime
    --  verifies it without a probabilistic assumption or a bigint proof chain.
    type Prime_Certificate is record

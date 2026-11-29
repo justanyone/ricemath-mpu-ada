@@ -459,6 +459,7 @@ package body Compat_Wide is
                Selected := Selected + 1;
                Replay_Row (C, Wide);
             elsif Wide then
+               --  Replayed through Big by compat_big_native_wide_2.
                Skip (C, True, "function " & To_String (C.Func) &
                  " is not decided by the factor list alone");
             end if;
