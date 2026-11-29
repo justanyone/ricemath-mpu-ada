@@ -43,6 +43,7 @@ package body Compat_Digits is
       --  digits.tsv Signed_Or_Above_U64: signed or wider-than-native
       --  arguments to logint/powint cannot be passed to the U64 APIs.
       --  This class has 95 rows: 77 powint and 18 logint.
+      --  Replayed by compat_big_native_wide through Big.Arith.
       --  Native power overflow is checked as undefined, not skipped.
       for C of Load ("digits") loop
          if C.Func = "logint" or else C.Func = "powint" then
