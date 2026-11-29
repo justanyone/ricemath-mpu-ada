@@ -161,6 +161,31 @@ package body Math_Prime_Util.Big.Predicates is
       elsif K <= 1 then
          return True;
       end if;
+      --  PP.pm is_powerful: every prime divisor must occur at least K
+      --  times. Such a prime is at most the K-th root. For a small root,
+      --  trial division decides this without factoring a large cofactor.
+      declare
+         Root : constant Big := Ar.Rootint (N, K);
+         Remaining : Big := N;
+         Divisor : Big := 2;
+         Exponent : Big;
+      begin
+         if Root <= 1_000 then
+            while Divisor <= Root loop
+               Exponent := 0;
+               while Remaining mod Divisor = 0 loop
+                  Remaining := Remaining / Divisor;
+                  Exponent := Exponent + 1;
+               end loop;
+               if Exponent > 0 and then Exponent < K then
+                  return False;
+               end if;
+               Divisor := Divisor + 1;
+            end loop;
+            --  Any leftover prime exceeds Root, so its K-th power is > N.
+            return Remaining = 1;
+         end if;
+      end;
       for Item of Fa.Factor_Exp (N) loop
          if BI.To_Big_Integer (Item.Exponent) < K then
             return False;

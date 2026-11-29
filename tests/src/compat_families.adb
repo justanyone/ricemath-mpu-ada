@@ -229,7 +229,7 @@ package body Compat_Families is
      (Ada.Strings.Fixed.Trim (U128'Image (N), Ada.Strings.Both));
 
    --  Native_Input_Only: skip named bigint inputs in is_powerful,
-   --  powerful_count and powerfree_part; these belong to the bigint tier.
+   --  powerful_count and powerfree_part; replayed by compat_big_native_wide_2.
    --  Native_Result_Only: nth_powerful(11938036,3) exceeds U64; assert
    --  undefined below instead of comparing MPU's bigint fallback.
    procedure Replay_Powers (Func : String) is
