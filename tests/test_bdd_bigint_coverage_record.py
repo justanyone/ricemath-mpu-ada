@@ -1,0 +1,108 @@
+"""BDD checks for docs/bigint-coverage.md part 1; standard library only, no Ada build."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+
+ROOT = Path(__file__).resolve().parent.parent
+GROUPS = ("Configuration", "Real_Result", "Native_Range", "Collection_Index", "Native_Only")
+bdd.scenarios("features/bigint_coverage_record.feature")
+
+
+def record_text():
+    """Return the text of the record."""
+    return (ROOT / "docs" / "bigint-coverage.md").read_text(encoding="utf-8")
+
+
+def record_rows():
+    """Return the cells of each export line, with backticks removed."""
+    return [[cell.strip().strip("`") for cell in line.strip("| \n").split(" | ")]
+            for line in record_text().splitlines() if line.startswith("| `")]
+
+
+def export_list():
+    """Return the export names that sort before "m", read as the top of the record says."""
+    util = (ROOT / "reference/mpu/lib/Math/Prime/Util.pm").read_text(encoding="utf-8")
+    main = re.search(r"our @EXPORT_OK =\s*qw\((.*?)\);", util, re.S).group(1).split()
+    appended = re.search(r"push @EXPORT_OK, \(qw/(.*?)/\);", util).group(1).split()
+    return sorted({n for n in main + appended if n[0].lower() < "m"},
+                  key=lambda name: (name.lower(), name))
+
+
+def declared(full_name):
+    """Return True when the function or procedure is declared in its package file."""
+    package, _, name = full_name.rpartition(".")
+    path = ROOT / "src" / ("math_prime_util-" + "-".join(package.split(".")[1:]).lower() + ".ads")
+    spec = path.read_text(encoding="utf-8").lower() if path.is_file() else ""
+    return re.search(r"\b(function|procedure)\s+" + re.escape(name.lower()) + r"\b", spec) is not None
+
+
+def fixture_files(name):
+    """Return the fixture file names that have a row whose first field is the name."""
+    return {path.name for path in (ROOT / "tests" / "fixtures").glob("*.tsv")
+            if any(line.split("\t")[0] == name
+                   for line in path.read_text(encoding="utf-8").splitlines())}
+
+
+def top_names_source():
+    """Check that the top names the list file and both variables."""
+    top = record_text().split("| MPU export |")[0]
+    for word in ("reference/mpu/lib/Math/Prime/Util.pm", "@EXPORT_OK", "push @EXPORT_OK"):
+        assert word in top, word
+
+
+def top_defines_groups():
+    """Check that the top defines each reason group once as a list item."""
+    top = record_text().split("| MPU export |")[0]
+    for group in GROUPS:
+        assert len(re.findall(r"^- \*\*" + group + r"\*\*:", top, re.M)) == 1, group
+
+
+def lines_equal_exports():
+    """Check one line for each export of the list, in order, and no other line."""
+    names = [row[0] for row in record_rows()]
+    assert len(names) > 150
+    assert names == export_list()
+
+
+def functions_declared():
+    """Check that each native and each Big function of each line is declared."""
+    bad = [row[0] for row in record_rows()
+           if not declared(row[1]) or (not row[2].startswith("reason: ") and not declared(row[2]))]
+    assert bad == []
+
+
+def reason_groups():
+    """Check that each line without a Big function names one group."""
+    bad = [row[0] for row in record_rows()
+           if row[2].startswith("reason: ") and row[2][len("reason: "):] not in GROUPS]
+    assert bad == []
+
+
+def fixtures_have_rows():
+    """Check that the fixture cell equals the files that have rows of the export."""
+    bad = [row[0] for row in record_rows()
+           if (set() if row[3] == "none" else set(row[3].replace("`", "").split(", ")))
+           != fixture_files(row[0])]
+    assert bad == []
+
+
+# Justification: the record file is the subject of every scenario.
+bdd.given("the coverage record docs/bigint-coverage.md", target_fixture="record")(record_text)
+# Justification: read the export list the way the top of the record says.
+bdd.given("the export list read from reference/mpu/lib/Math/Prime/Util.pm", target_fixture="exports")(export_list)
+# Justification: criterion 1, the source of the list.
+bdd.then("its top names the export list file and the two variables that give the list")(top_names_source)
+# Justification: criterion 1, the reason groups.
+bdd.then("its top defines the five reason groups")(top_defines_groups)
+# Justification: criterion 2, the lines equal the export list before "m".
+bdd.then('the export lines equal the exports that sort before "m" in lower-case order')(lines_equal_exports)
+# Justification: criterion 3, each Ada name is declared.
+bdd.then("each Ada function of each line is declared in a file src/*.ads")(functions_declared)
+# Justification: criterion 3, a line without a Big form names a group.
+bdd.then("each line without a Big function names one reason group of the top")(reason_groups)
+# Justification: criterion 3, the fixture files have rows of the export.
+bdd.then("each fixture file of each line has rows of the export")(fixtures_have_rows)
