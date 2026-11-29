@@ -5,6 +5,7 @@ with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Fixture_Support;
+with Math_Prime_Util.Big;
 with Math_Prime_Util.Lucas;
 
 package body Compat_Lucas is
@@ -14,6 +15,10 @@ package body Compat_Lucas is
    use Math_Prime_Util;
    use Math_Prime_Util.Lucas;
    use type U64;
+   use type I64;
+   use type I128;
+   package BI renames Math_Prime_Util.Big.BI;
+   use type BI.Big_Integer;
    type Lucas_Case is new Test_Case with null record;
    type Lucas_Case_Access is access all Lucas_Case;
    overriding function Name (T : Lucas_Case) return AUnit.Message_String;
@@ -171,8 +176,128 @@ package body Compat_Lucas is
       Replay ("lucas_number");
    end Test_Lucas_Number;
 
+   --  Independent exact term: the recurrence T (J) = P * T (J - 1) -
+   --  Q * T (J - 2) in Big_Integer arithmetic, from U (0) = 0, U (1) = 1
+   --  or V (0) = 2, V (1) = P.
+   function Recurrence
+     (P, Q : I64; K : U64; Want_U : Boolean) return BI.Big_Integer;
+   function Recurrence
+     (P, Q : I64; K : U64; Want_U : Boolean) return BI.Big_Integer
+   is
+      Pb : constant BI.Big_Integer := Big.To_Big (I128 (P));
+      Qb : constant BI.Big_Integer := Big.To_Big (I128 (Q));
+      A : BI.Big_Integer := (if Want_U then 0 else 2);
+      B : BI.Big_Integer := (if Want_U then 1 else Pb);
+      C : BI.Big_Integer;
+   begin
+      if K = 0 then
+         return A;
+      end if;
+      for J in 2 .. K loop
+         C := Pb * B - Qb * A;
+         A := B;
+         B := C;
+      end loop;
+      return B;
+   end Recurrence;
+   --  Assert that one term is defined exactly when the recurrence value is
+   --  in the native range -(2**64 - 1) .. 2**64 - 1, and equal to it then.
+   procedure Check_Term
+     (Actual : Optional_Integer; Expected : BI.Big_Integer; Label : String);
+   procedure Check_Term
+     (Actual : Optional_Integer; Expected : BI.Big_Integer; Label : String)
+   is
+      In_Range : constant Boolean :=
+        abs Expected <= Big.To_Big (U64'Last);
+   begin
+      AUnit.Assertions.Assert
+        (Actual.Defined = In_Range,
+         Label & " defined" & Boolean'Image (Actual.Defined) &
+         " expected " & Big.Image (Expected));
+      if Actual.Defined then
+         AUnit.Assertions.Assert
+           (Big.To_Big (Actual.Value) = Expected,
+            Label & " got " & Image (Actual.Value) & " expected " &
+            Big.Image (Expected));
+      end if;
+   end Check_Term;
+   --  Check Lucasu, Lucasv and Lucasuv of P, Q and K against the recurrence.
+   procedure Check_Exact (P, Q : I64; K : U64);
+   procedure Check_Exact (P, Q : I64; K : U64) is
+      Label : constant String :=
+        " (" & I64'Image (P) & "," & I64'Image (Q) & "," & U64'Image (K) &
+        " )";
+      Eu : constant BI.Big_Integer := Recurrence (P, Q, K, True);
+      Ev : constant BI.Big_Integer := Recurrence (P, Q, K, False);
+      Pair : constant Integer_Pair := Lucasuv (P, Q, K);
+   begin
+      Check_Term (Lucasu (P, Q, K), Eu, "lucasu" & Label);
+      Check_Term (Lucasv (P, Q, K), Ev, "lucasv" & Label);
+      Check_Term (Pair.U, Eu, "lucasuv U" & Label);
+      Check_Term (Pair.V, Ev, "lucasuv V" & Label);
+   end Check_Exact;
+   --  review-a.md finding A2: a native intermediate (Q ** k in the ladder)
+   --  passed the 128-bit range and the exact native result was undefined.
+   procedure Test_Exact_After_Wide_Overflow (T : in out Test_Case'Class);
+   procedure Test_Exact_After_Wide_Overflow (T : in out Test_Case'Class) is
+      pragma Unreferenced (T);
+      Q40 : constant I64 := 2 ** 40;
+      type Parameter_Pair is record
+         P, Q : I64;
+      end record;
+      type Pair_Array is array (Positive range <>) of Parameter_Pair;
+      --  Periodic zeros (P = 0, P**2 = Q, 2 Q, 3 Q), a zero discriminant
+      --  (P**2 = 4 Q), growing sequences with large Q, and sequences with
+      --  negative P or Q.
+      Pairs : constant Pair_Array :=
+        [(2, 4), (0, Q40), (0, -Q40), (1, 2 ** 62), (2, 2), (3, 3),
+         (-3, 3), (-2, 4), (6, 18), (-4, 8), (2 ** 20, 2 ** 40),
+         (6, 9), (-(2 ** 20), 2 ** 38), (1, -(2 ** 62)), (5, -3),
+         (2 ** 31, 2 ** 62), (-(2 ** 31), 2 ** 61), (0, 2 ** 62 + 1)];
+      Big_K : constant U64 := 3 * 2 ** 40;
+      Prime : constant U64 := 18_446_744_073_709_551_557;
+   begin
+      --  The rows of the finding.
+      AUnit.Assertions.Assert (Lucasu (2, 4, 300).Defined,
+                               "lucasu (2, 4, 300) undefined");
+      AUnit.Assertions.Assert (not Lucasv (2, 4, 300).Defined,
+                               "lucasv (2, 4, 300) defined");
+      AUnit.Assertions.Assert (Lucasu (0, Q40, 8).Defined,
+                               "lucasu (0, 2**40, 8) undefined");
+      AUnit.Assertions.Assert (Lucasv (0, Q40, 9).Defined,
+                               "lucasv (0, 2**40, 9) undefined");
+      Check_Exact (2, 4, 300);
+      Check_Exact (0, Q40, 8);
+      Check_Exact (0, Q40, 9);
+      for I in Pairs'Range loop
+         for K in U64 range 0 .. 200 loop
+            Check_Exact (Pairs (I).P, Pairs (I).Q, K);
+         end loop;
+      end loop;
+      --  An index beyond the recurrence: the modular ladder is the
+      --  independent check of the zero terms.
+      AUnit.Assertions.Assert
+        (Lucasu (2, 4, Big_K).Defined
+         and then Lucasu (2, 4, Big_K).Value = 0
+         and then Lucasumod (2, 4, Big_K, Prime) = 0
+         and then Lucasumod (2, 4, Big_K, 1_000_003) = 0,
+         "lucasu (2, 4, 3 * 2**40)");
+      AUnit.Assertions.Assert
+        (not Lucasv (2, 4, Big_K).Defined, "lucasv (2, 4, 3 * 2**40)");
+      AUnit.Assertions.Assert
+        (Lucasv (0, Q40, Big_K + 1).Defined
+         and then Lucasv (0, Q40, Big_K + 1).Value = 0
+         and then Lucasvmod (0, Q40, Big_K + 1, Prime) = 0,
+         "lucasv (0, 2**40, 3 * 2**40 + 1)");
+      AUnit.Assertions.Assert
+        (not Lucasu (0, Q40, Big_K + 1).Defined,
+         "lucasu (0, 2**40, 3 * 2**40 + 1)");
+   end Test_Exact_After_Wide_Overflow;
    overriding procedure Register_Tests (T : in out Lucas_Case) is
    begin
+      Registration.Register_Routine
+        (T, Test_Exact_After_Wide_Overflow'Access,
+         "exact after wide overflow");
       Registration.Register_Routine
         (T, Test_Lucasu'Access, "lucasu");
       Registration.Register_Routine

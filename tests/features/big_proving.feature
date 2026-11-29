@@ -8,7 +8,7 @@ Feature: Big-integer primality proving and certificate verification
   Scenario: Certificate kinds and statuses
     When the Big proving suite runs
     Then every certificate kind of the fixture is proven and every failing status occurs
-    And the certificates of an ECPP kind report Unsupported
+    And the certificates of an ECPP kind are replayed and none is skipped
   Scenario: Complete proving fixture replay
     When the Big proving suite runs
     Then the compatibility unit accounts for all 273 rows of bigint_proving.tsv without a cap
