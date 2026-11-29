@@ -9,6 +9,7 @@ import subprocess
 import time
 import test_bdd_big_foundation as foundation
 from pytest_bdd import given, scenarios, then, when
+from bdd_steps import run_selected
 
 
 pytestmark = pytest.mark.skipif(
@@ -38,11 +39,7 @@ OWN_FILES = (
 # Justification: register the existing foundation Given step without duplicating it.
 given("the checked Big foundation runner", target_fixture="runner")(foundation.runner)
 def run_case(runner, name):
-    return subprocess.run(
-        ["nice", "-n", "10", str(runner), name],
-        cwd=foundation.ROOT / "tests", capture_output=True, text=True,
-        timeout=119, check=False,
-    )
+    return run_selected(runner, name)
 # Justification: run only the Big family counts test case of the shared runner.
 @when("the Big family counts suite runs", target_fixture="completed")
 def run_family_counts(runner):
