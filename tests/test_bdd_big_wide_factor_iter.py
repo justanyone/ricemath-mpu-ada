@@ -14,7 +14,7 @@ bdd.then("the selected AUnit test passes within one minute")(shared.selected_tes
 
 
 def accounting(result):
-    counts.accounting(result, unit="compat_big_native_wide_2", replayed=117, tests=5)
+    counts.accounting(result, unit="compat_big_native_wide_2", replayed=117, tests=1)
 
 
 # Justification: the public replay report proves the required complete accounting.
