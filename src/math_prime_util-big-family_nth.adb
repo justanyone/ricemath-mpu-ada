@@ -660,9 +660,9 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       declare
          Kn : constant Natural := Nat (K);
          Native : Int.Optional_U64;
-         Rest : Big;
-         Low : Big := Two_64;
-         Width : Big := Two ** 32;
+         function Count (X : Big) return Optional_Big is
+           (Defined_Value (Fc.Powerful_Count (K, 1, X)));
+         function Search is new Least_Reaching (Count);
       begin
          if Fits_U64 (N) then
             Native := Nf.Nth_Powerful (To_U64 (N), U64 (Kn));
@@ -674,31 +674,17 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
          --  list the powerful integers in doubling windows from 2**64.
          --  The native count includes one; no integer above one reaches
          --  U64 when K is above 63.
-         Rest := N - (if Kn > 63 then 1
-                      else To_Big (Nf.Powerful_Count (U64'Last, U64 (Kn))));
-         if Rest > Powerful_List_Limit then
-            Unsupported ("nth_powerful: index too far above U64");
-         end if;
-         loop
-            declare
-               High : constant Big := Low + Width - 1;
-            begin
-               if not Powerful_Range_Supported (Low, High, K) then
-                  Unsupported ("nth_powerful: roots above the limit");
-               end if;
-               declare
-                  Found : constant Vc.Int_Vector :=
-                    Powerful_Numbers (Low, High, K);
-               begin
-                  if Length_Of (Found) >= Rest then
-                     return Defined_Value (Found.Element (Nat (Rest)));
-                  end if;
-                  Rest := Rest - Length_Of (Found);
-               end;
-               Low := High + 1;
-               Width := Width * 2;
-            end;
-         end loop;
+         declare
+            Result : constant Optional_Big := Search (Two_64, N);
+         begin
+            if not Result.Defined then
+               Unsupported ("nth_powerful: roots above the limit");
+            end if;
+            if not Powerful_Range_Supported (Result.Value, Result.Value, K) then
+               Unsupported ("nth_powerful: roots above the limit");
+            end if;
+            return Result;
+         end;
       end;
    end Nth_Powerful;
 end Math_Prime_Util.Big.Family_Nth;
