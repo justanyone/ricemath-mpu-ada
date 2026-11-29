@@ -8,6 +8,8 @@ Feature: Test timing uses a hang guard
       | limit   | verdict  |
       | 5.0     | rejected |
       | 59.999  | rejected |
+      | 59      | rejected |
+      | 60      | accepted |
       | 0.0     | rejected |
       | 60.0    | accepted |
       | 120.0   | accepted |
