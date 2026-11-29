@@ -169,13 +169,14 @@ def accounting(completed):
     wide = modular.wide_counts()
     root = roots.counts()
     expected = (
-        623 + 18 + wide["arith"] + wide["owner"]
+        623 - modular.BINOMIAL_SKIPS + 18 + wide["arith"] + wide["owner"]
         + root["modular"] - roots.NAMED_SKIPS + root["helpers"] + root["wide"]
         + counts["groups_modular"] + counts["groups_helpers"]
         + counts["groups_wide"])
     lines = [x for x in output.splitlines() if x.startswith("replay ")]
+    skipped = roots.NAMED_SKIPS + modular.BINOMIAL_SKIPS
     assert lines == [f"replay compat_big_modular replayed={expected} "
-                     f"skipped={roots.NAMED_SKIPS}"], lines
+                     f"skipped={skipped}"], lines
 
 
 # Justification: criterion 4 bounds the unit run to one minute and prints the time.

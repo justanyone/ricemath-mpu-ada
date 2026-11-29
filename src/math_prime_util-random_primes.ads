@@ -150,5 +150,25 @@ package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
      with Pre => Is_Seeded (G) and then Bits in 2 .. 64,
           Post => Certificate.N = Value
             and then Verify_Certificate (Certificate);
+   --  The 512-bit FIPS 186-4 seed of RandomPrimes.pm _ST_Random_prime and
+   --  one SHA-256 digest of it. Exported for the bigint levels of
+   --  Math_Prime_Util.Big.Random, which continue the same seed.
+   subtype Seed_Bytes is Byte_Array (0 .. 63);
+   subtype Digest is Byte_Array (0 .. 31);
+   --  Digest::SHA::sha256 of the 64 seed bytes.
+   function Seed_Hash (Seed : Seed_Bytes) return Digest
+     with Pre => True;
+   --  RandomPrimes.pm: _seed_plus_one, big-endian, wrapping at 512 bits.
+   procedure Seed_Plus_One (Seed : in out Seed_Bytes)
+     with Pre => True;
+   --  RandomPrimes.pm: _ST_Random_prime for Bits in 2 .. 64. Value is the
+   --  prime; Seed and Counter advance as FIPS 186-4 does, so a caller can
+   --  build the next level on them. Generation_Error at the retry limit.
+   procedure Shawe_Taylor_Seeded
+     (Bits : Natural; Seed : in out Seed_Bytes;
+      Counter : in out Natural; Value : out U64)
+     with Pre => Bits in 2 .. 64,
+          Post => Value >= 2 ** (Bits - 1)
+            and then (if Bits < 64 then Value < 2 ** Bits);
    Generation_Error : exception;
 end Math_Prime_Util.Random_Primes;

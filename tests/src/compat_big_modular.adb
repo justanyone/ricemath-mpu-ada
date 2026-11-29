@@ -1,5 +1,6 @@
 with Ada.Assertions;
 with Ada.Calendar;
+with Ada.Exceptions;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -33,7 +34,9 @@ package body Compat_Big_Modular is
    --  Selected data rows: the eleven foundational functions of
    --  bigint_modular.tsv and bigint_modhelpers.tsv, and the seven wide
    --  functions of modular.tsv. Counts are asserted against the files.
-   Expected_Modular_Rows : constant := 623;
+   --  bigint_modular.tsv holds 623 such rows; 34 of them are the named
+   --  binomialmod skips below and the other 589 are replayed.
+   Expected_Modular_Rows : constant := 589;
    Expected_Helper_Rows : constant := 18;
    Expected_Arith_Rows : constant := 3_568;
    Expected_Owner_Rows : constant := 2_667;
@@ -51,6 +54,11 @@ package body Compat_Big_Modular is
    --  rootmod and allsqrtmod of a modulus with the factor 2**65 in
    --  bigint_modular.tsv; the unit asserts the correct roots instead.
    Expected_Root_Skips : constant := 4;
+   --  The binomialmod rows of bigint_modular.tsv that PP.pm cannot compute
+   --  (entry 8 of docs/upstream-findings.md: Math::BigInt bnok fails for a
+   --  bigint N with K of 100 or more, so the oracle is ERROR). The unit
+   --  asserts the exact binomial reduced modulo m instead.
+   Expected_Binomial_Skips : constant := 34;
    --  Composite moduli of 40 digits or more with a sqrtmod or rootmod row.
    Expected_Composite_Sqrt_Rows : constant := 36;
    Expected_Composite_Root_Rows : constant := 46;
@@ -78,7 +86,8 @@ package body Compat_Big_Modular is
      + Expected_Arith_Rows + Expected_Owner_Rows
      + Expected_Root_Modular_Rows + Expected_Root_Helper_Rows
      + Expected_Root_Wide_Rows + Expected_Group_Modular_Rows
-     + Expected_Group_Helper_Rows + Expected_Group_Wide_Rows;
+     + Expected_Group_Helper_Rows + Expected_Group_Wide_Rows
+     + Expected_Binomial_Skips;
    --  Measured on trillian the replay takes seconds; the bound only guards
    --  against a hang and is no performance claim.
    Time_Limit : constant := 60.0;
@@ -300,6 +309,105 @@ package body Compat_Big_Modular is
          end loop;
       end;
    end Check_Skipped_Root;
+   --  Named skips: the binomialmod rows of bigint_modular.tsv whose oracle
+   --  value is ERROR, entry 8 of docs/upstream-findings.md.
+   function Is_Binomial_Skip (C : Fixture_Support.Case_Record) return Boolean
+   is (To_String (C.Func) = "binomialmod" and then C.Error);
+   --  C (N, K) modulo |M| for 0 < K < N by a route that differs from the
+   --  package: the factors of the numerator are multiplied modulo |M| * L,
+   --  where L is the part of the index factorial that is made of primes of
+   --  |M|; that product is divided exactly by L, and the rest of the
+   --  factorial is inverted modulo |M|. No number grows beyond |M| * L.
+   function Reference_Binomial (N, K, M : BI.Big_Integer)
+      return BI.Big_Integer
+   is
+      Md : constant BI.Big_Integer := abs M;
+      Index : constant BI.Big_Integer := BI.Min (K, N - K);
+      Count : constant Natural := Natural (BI.To_Integer (Index));
+      Top : constant BI.Big_Integer := N - Index;
+      Primes : Int_Vector;
+      Rest : BI.Big_Integer := Md;
+      L : BI.Big_Integer := 1;
+      U : BI.Big_Integer := 1;
+      Prod : BI.Big_Integer := 1;
+   begin
+      for P in 2 .. Count loop
+         if Rest mod BI.To_Big_Integer (P) = 0 then
+            Primes.Append (BI.To_Big_Integer (P));
+            while Rest mod BI.To_Big_Integer (P) = 0 loop
+               Rest := Rest / BI.To_Big_Integer (P);
+            end loop;
+         end if;
+      end loop;
+      for I in 1 .. Natural (Primes.Length) loop
+         declare
+            P : constant Natural :=
+              Natural (BI.To_Integer (Primes.Element (I)));
+            Q : Natural := Count;
+            V : Natural := 0;
+         begin
+            while Q > 0 loop
+               Q := Q / P;
+               V := V + Q;
+            end loop;
+            L := L * Primes.Element (I) ** V;
+         end;
+      end loop;
+      for I in 1 .. Count loop
+         Prod := Prod * (Top + BI.To_Big_Integer (I)) mod (Md * L);
+         declare
+            X : BI.Big_Integer := BI.To_Big_Integer (I);
+         begin
+            for J in 1 .. Natural (Primes.Length) loop
+               while X mod Primes.Element (J) = 0 loop
+                  X := X / Primes.Element (J);
+               end loop;
+            end loop;
+            U := U * X mod Md;
+         end;
+      end loop;
+      Assert (Prod mod L = 0, "the reference product is divisible by L");
+      return (Prod / L) * Ar.Invmod (U mod Md, Md).Value mod Md;
+   end Reference_Binomial;
+   --  Lucas theorem: C (N, K) modulo the prime P, from the base P digits.
+   function Lucas_Binomial (N, K : BI.Big_Integer; P : Natural)
+      return BI.Big_Integer
+   is
+      PB : constant BI.Big_Integer := BI.To_Big_Integer (P);
+      A : BI.Big_Integer := N;
+      B : BI.Big_Integer := K;
+      R : BI.Big_Integer := 1;
+   begin
+      while B > 0 loop
+         R := R * Ar.Binomial (A mod PB, B mod PB) mod PB;
+         A := A / PB;
+         B := B / PB;
+      end loop;
+      return R;
+   end Lucas_Binomial;
+   --  Assert the value of a binomialmod row that PP.pm cannot compute: the
+   --  exact binomial reduced modulo m (the reference above), and the
+   --  residue modulo each prime below 100 that divides m (Lucas theorem).
+   procedure Check_Skipped_Binomial (C : Fixture_Support.Case_Record) is
+      N : constant BI.Big_Integer := Big_Arg (C, 1);
+      K : constant BI.Big_Integer := Big_Arg (C, 2);
+      M : constant BI.Big_Integer := Big_Arg (C, 3);
+      R : constant Optional_Big := Mo.Binomialmod (N, K, M);
+   begin
+      Assert (N > To_Big (U64'Last) and then K >= 100 and then K < N - 1,
+              "a skipped binomialmod row has N above U64 and K from 100");
+      Assert (R.Defined and then R.Value = Reference_Binomial (N, K, M),
+              "skipped binomialmod row has the exact binomial modulo m");
+      for P in 2 .. 97 loop
+         if M mod BI.To_Big_Integer (P) = 0
+           and then Pr.Is_Prime (BI.To_Big_Integer (P)) /= 0
+         then
+            Assert (R.Value mod BI.To_Big_Integer (P)
+                    = Lucas_Binomial (N, K, P),
+                    "skipped binomialmod row agrees with Lucas theorem");
+         end if;
+      end loop;
+   end Check_Skipped_Binomial;
    --  True when the row goes to Big.Arith (addmod, mulmod, powmod, divmod);
    --  the other wide functions belong to Big.Modular.
    function Owned_By_Arith (F : String) return Boolean is
@@ -361,7 +469,7 @@ package body Compat_Big_Modular is
         Fixture_Support.Load ("bigint_modhelpers");
       Wide_Rows : constant Fixture_Support.Case_Vectors.Vector :=
         Fixture_Support.Load ("modular");
-      Skipped : Natural := 0;
+      Skipped, Binomial_Skipped : Natural := 0;
       Modular, Helpers, Arith_Wide, Owner_Wide, Excluded : Natural := 0;
       Root_Modular, Root_Helpers, Root_Wide, Root_Excluded : Natural := 0;
       Composite_Sqrt, Composite_Root : Natural := 0;
@@ -427,7 +535,16 @@ package body Compat_Big_Modular is
    begin
       Assert (T.Name /= null, "named modular replay");
       for C of Modular_Rows loop
-         if Is_Foundation (To_String (C.Func)) then
+         if Is_Foundation (To_String (C.Func)) and then Is_Binomial_Skip (C)
+         then
+            Check_Skipped_Binomial (C);
+            Binomial_Skipped := Binomial_Skipped + 1;
+            Ada.Text_IO.Put_Line
+              ("named skip bigint_modular.tsv:" & Nat_Image (C.Line_Number)
+               & " binomialmod finding 8 of docs/upstream-findings.md:"
+               & " Math::BigInt bnok fails in PP.pm; the exact binomial"
+               & " modulo m is asserted");
+         elsif Is_Foundation (To_String (C.Func)) then
             Check_Row ("bigint_modular.tsv", C, Foundation_Compute (C));
             Modular := Modular + 1;
          elsif Is_Root_Function (To_String (C.Func)) then
@@ -510,7 +627,8 @@ package body Compat_Big_Modular is
         ("rows composite40 sqrtmod=" & Nat_Image (Composite_Sqrt)
          & " rootmod=" & Nat_Image (Composite_Root) & " skipped=0");
       Ada.Text_IO.Put_Line
-        ("skips foundation none; roots named " & Nat_Image (Skipped)
+        ("skips foundation binomialmod named " & Nat_Image (Binomial_Skipped)
+         & " (finding 8); roots named " & Nat_Image (Skipped)
          & " (finding 19: bigint_modular.tsv lines 294 295 438 439)");
       Ada.Text_IO.Put_Line
         ("rows groups bigint_modular=" & Nat_Image (Group_Modular)
@@ -540,6 +658,8 @@ package body Compat_Big_Modular is
               and then Znlog_20 = Expected_Composite_Znlog_20
               and then Znorder_20 = Expected_Composite_Znorder_20,
               "the composite znlog and znorder rows are all replayed");
+      Assert (Binomial_Skipped = Expected_Binomial_Skips,
+              "the binomialmod rows of finding 8 are the named skips");
       Assert (Modular = Expected_Modular_Rows,
               "all assigned rows of bigint_modular.tsv are selected");
       Assert (Helpers = Expected_Helper_Rows,
@@ -566,7 +686,7 @@ package body Compat_Big_Modular is
       Report ("compat_big_modular", Modular + Helpers + Arith_Wide
               + Owner_Wide + Root_Modular + Root_Helpers + Root_Wide
               + Group_Modular + Group_Helpers + Group_Wide,
-              Skipped, Expected_Rows);
+              Skipped + Binomial_Skipped, Expected_Rows);
    end Replay;
    function Native_Image (R : Math_Prime_Util.Int.Optional_U64) return String
    is (if R.Defined then Image (To_Big (R.Value)) else "undef");
@@ -614,6 +734,171 @@ package body Compat_Big_Modular is
       end loop;
    end Cross_Check_Small;
    --  Values outside the fixtures: signed and zero moduli, ranges, errors.
+   --  Rootmod: faults 1 and 2 of row MPUADA-BIG-MODULAR-ROOTMOD-AND-
+   --  BINOMIALMOD-FAULTS. A root is proven by raising it to the power K;
+   --  a missing root is proven by the power test of the group of units.
+   Failures : Natural := 0;
+   procedure Expect (Condition : Boolean; Message : String) is
+   begin
+      if not Condition then
+         Failures := Failures + 1;
+         Ada.Text_IO.Put_Line ("FAIL " & Message);
+      end if;
+   end Expect;
+   procedure Check_Root_Faults is
+      procedure Try
+        (A, K, N : BI.Big_Integer; R : out Optional_Big;
+         Raised : out Boolean) is
+      begin
+         R := Mo.Rootmod (A, K, N);
+         Raised := False;
+      exception
+         when E : others =>
+            Ada.Text_IO.Put_Line
+              ("rootmod (" & Image (A) & ", " & Image (K) & ", " & Image (N)
+               & ") raised " & Ada.Exceptions.Exception_Name (E) & ": "
+               & Ada.Exceptions.Exception_Message (E));
+            R := Undefined;
+            Raised := True;
+      end Try;
+      --  Rootmod has no root and raises nothing.
+      function No_Root (A, K, N : BI.Big_Integer) return Boolean is
+         R : Optional_Big;
+         Raised : Boolean;
+      begin
+         Try (A, K, N, R, Raised);
+         return not Raised and then not R.Defined;
+      end No_Root;
+      --  Rootmod has a root, it raises nothing, and R**K = A modulo N.
+      function Has_Root (A, K, N : BI.Big_Integer) return Boolean is
+         R : Optional_Big;
+         Raised : Boolean;
+      begin
+         Try (A, K, N, R, Raised);
+         return not Raised and then R.Defined
+           and then R.Value < N
+           and then Ar.Powmod (R.Value, K, N).Value = A mod N;
+      end Has_Root;
+      --  The first prime of 100 bits with Q**2 dividing P - 1.
+      function Prime_With_Square (Q : Natural) return BI.Big_Integer is
+         P : BI.Big_Integer := Pr.Next_Prime (BI.To_Big_Integer (2) ** 99);
+      begin
+         while (P - 1) mod BI.To_Big_Integer (Q * Q) /= 0 loop
+            P := Pr.Next_Prime (P);
+         end loop;
+         return P;
+      end Prime_With_Square;
+      --  The first A that is no Q-th power modulo the prime P, where Q
+      --  divides P - 1: A**((P - 1) / Q) is not one (Euler's criterion).
+      function Non_Power (P : BI.Big_Integer; Q : Natural)
+         return BI.Big_Integer
+      is
+         A : BI.Big_Integer := 2;
+      begin
+         while Ar.Powmod (A, (P - 1) / BI.To_Big_Integer (Q), P).Value = 1
+         loop
+            A := A + 1;
+         end loop;
+         return A;
+      end Non_Power;
+      P2 : constant BI.Big_Integer := Prime_With_Square (2);
+      P3 : constant BI.Big_Integer := Prime_With_Square (3);
+      A2 : constant BI.Big_Integer := Non_Power (P2, 2);
+      A3 : constant BI.Big_Integer := Non_Power (P3, 3);
+      Big_P : constant BI.Big_Integer := 1_000_003;
+      Cube : constant BI.Big_Integer := BI.To_Big_Integer (100) ** 3;
+      Seven : constant BI.Big_Integer := 7;
+   begin
+      Ada.Text_IO.Put_Line ("rootmod fault 1 primes " & Image (P2) & " "
+                            & Image (P3));
+      --  Fault 1: a non-residue gave the second call of the prime loop a
+      --  zero, and the inverse of zero raised Constraint_Error.
+      Expect (No_Root (2, 4, 13), "rootmod (2, 4, 13) has no root");
+      Expect (Pr.Is_Prime (P2) /= 0 and then Pr.Is_Prime (P3) /= 0
+              and then (P2 - 1) mod 4 = 0 and then (P3 - 1) mod 9 = 0,
+              "the searched primes have the wanted square divisor");
+      Expect (No_Root (A2, 8, P2), "no 8th root of a non-square, 100 bits");
+      Expect (No_Root (A3, 9, P3), "no 9th root of a non-cube, 100 bits");
+      Expect (Has_Root (3, 4, 13), "rootmod (3, 4, 13) has a root");
+      --  Fault 2: a modulus with more than 1_000_000 roots.
+      Expect (Pr.Is_Prime (Big_P) /= 0, "1000003 is prime");
+      Expect (Mo.Sqrtmod (13 * Big_P ** 2, Big_P ** 3).Defined,
+              "sqrtmod has a root of 13 * p**2 modulo p**3");
+      Expect (Has_Root (13 * Big_P ** 2, 2, Big_P ** 3),
+              "rootmod over p**3 does not list all roots");
+      --  More than a million roots for K = 3 and K = 6: p**7 with A a
+      --  multiple of p**3 or p**6, so the reduction by p**K, the lift and
+      --  the root modulo p all run without the list of roots.
+      Expect (Has_Root ((13 * Big_P) ** 3, 3, Big_P ** 7),
+              "cube root modulo p**7 of a multiple of p**3");
+      Expect (Has_Root ((13 * Big_P) ** 6, 6, Big_P ** 7),
+              "sixth root modulo p**7 of a multiple of p**6");
+      --  Other prime power moduli reach the Hensel lift: a cube modulo
+      --  7**4, a 7th power modulo 7**3 (K is the prime), a multiple of
+      --  7**3, a composite K, and a number that is no cube.
+      Expect (Has_Root (Cube, 3, Seven ** 4), "cube root modulo 7**4");
+      Expect (Has_Root (BI.To_Big_Integer (3) ** 7, 7, Seven ** 3),
+              "7th root modulo 7**3");
+      Expect (Has_Root (BI.To_Big_Integer (14) ** 3, 3, Seven ** 5),
+              "cube root of a multiple of 7**3");
+      Expect (Has_Root (BI.To_Big_Integer (4) ** 6, 6, Seven ** 3),
+              "sixth root modulo 7**3");
+      Expect (No_Root (3, 3, Seven ** 3), "3 is no cube modulo 7**3");
+   end Check_Root_Faults;
+   --  Binomialmod: fault 3. Where the binomial itself fits the Ada big
+   --  integer limit (6432 bits) Big.Arith.Binomial is the oracle; where it
+   --  does not, the reference of the named skips is.
+   procedure Check_Binomial_Faults is
+      function Safe_Binomial (N, K, M : BI.Big_Integer) return Optional_Big is
+      begin
+         return Mo.Binomialmod (N, K, M);
+      exception
+         when E : others =>
+            Ada.Text_IO.Put_Line
+              ("binomialmod (" & Image (N) & ", " & Image (K) & ", "
+               & Image (M) & ") raised " & Ada.Exceptions.Exception_Name (E)
+               & ": " & Ada.Exceptions.Exception_Message (E));
+            return Undefined;
+      end Safe_Binomial;
+      Two64 : constant BI.Big_Integer := BI.To_Big_Integer (2) ** 64;
+      Two70 : constant BI.Big_Integer := BI.To_Big_Integer (2) ** 70;
+      Moduli : constant array (1 .. 4) of BI.Big_Integer :=
+        [7, 1_000, 1_000_000_007, 4_611_686_018_427_387_847];
+      Indexes : constant array (1 .. 4) of BI.Big_Integer :=
+        [100, 101, Two64 - 100, Two64 - 101];
+   begin
+      for I in Moduli'Range loop
+         for J in Indexes'Range loop
+            declare
+               R : constant Optional_Big :=
+                 Safe_Binomial (Two64, Indexes (J), Moduli (I));
+            begin
+               Expect (R.Defined
+                       and then R.Value
+                         = Ar.Binomial (Two64, Indexes (J)) mod Moduli (I),
+                       "binomialmod equals Big.Arith.Binomial reduced");
+            end;
+         end loop;
+      end loop;
+      --  The criterion value C (2**70, 200) modulo 7: C (2**70, 200) has
+      --  about 12750 bits, more than Big.Arith.Binomial can hold.
+      Expect (Safe_Binomial (Two70, 200, 7).Defined
+              and then Safe_Binomial (Two70, 200, 7).Value
+                = Reference_Binomial (Two70, 200, 7),
+              "binomialmod (2**70, 200, 7)");
+      Expect (Safe_Binomial (Two70, Two70 - 200, 7).Defined
+              and then Safe_Binomial (Two70, Two70 - 200, 7).Value
+                = Reference_Binomial (Two70, 200, 7),
+              "binomialmod reflects K to N - K");
+      begin
+         Expect (not Mo.Binomialmod (BI.To_Big_Integer (2) ** 200,
+                                     BI.To_Big_Integer (2) ** 100, 7).Defined,
+                 "an index beyond U64 has no value");
+      exception
+         when Constraint_Error =>
+            null;
+      end;
+   end Check_Binomial_Faults;
    procedure Edges (T : in out Test_Case'Class) is
       function V (Text : String) return BI.Big_Integer renames Value;
       function Is_Val (R : Optional_Big; Expected : Integer) return Boolean is
@@ -634,8 +919,6 @@ package body Compat_Big_Modular is
         (Mo.Factorialmod (-1, 7));
       function Unreachable return Optional_Big is
         (Mo.Factorialmod (2_000_000, 10_000_019));
-      function Big_Binomial return Optional_Big is
-        (Mo.Binomialmod (V ("100000000000000000000"), 200, 7));
       function Big_Binomial_Index return Optional_Big is
         (Mo.Binomialmod (-5, V ("100000000000000000000"), 7));
       Pairs_2 : constant Mo.Congruence_List := [(2, 3), (3, 5)];
@@ -663,6 +946,10 @@ package body Compat_Big_Modular is
       end Round_Trip;
    begin
       Assert (T.Name /= null, "named modular edges");
+      Failures := 0;
+      Check_Root_Faults;
+      Check_Binomial_Faults;
+      Assert (Failures = 0, "rootmod and binomialmod faults, see FAIL");
       --  Negmod, Submod, Muladdmod, Mulsubmod: signed and zero moduli.
       Assert (Is_Val (Mo.Negmod (5, -7), 2), "negmod of a negative modulus");
       Assert (Is_Val (Mo.Negmod (-5, 7), 5), "negmod of a negative value");
@@ -728,8 +1015,11 @@ package body Compat_Big_Modular is
       Assert (Is_Val (Mo.Binomialmod (-5, -7, 7), 1), "K below negative N");
       Assert (Is_Val (Mo.Binomialmod (10, 10, 7), 1), "K equal to N");
       Assert (Is_Val (Mo.Binomialmod (10, 0, 7), 1), "K of zero");
-      Assert (Outcome (Big_Binomial'Access) = "ERROR",
-              "a bigint binomial with large K is refused");
+      Assert (Mo.Binomialmod (V ("100000000000000000000"), 200, 7).Defined
+              and then Mo.Binomialmod (V ("100000000000000000000"), 200, 7)
+                .Value = Reference_Binomial
+                  (V ("100000000000000000000"), 200, 7),
+              "a bigint binomial with large K has its value");
       Assert (Outcome (Big_Binomial_Index'Access) = "ERROR",
               "a negative N with an index beyond U64 is refused");
       --  Lucas residues.
