@@ -8,17 +8,20 @@ import subprocess
 import time
 from pathlib import Path
 
+import pytest
+
+bdd = pytest.importorskip("pytest_bdd", reason="BDD scenarios require pytest-bdd")
+
 from bdd_steps import powers_runner, run_selected
-from pytest_bdd import given, scenarios, then, when
 
 ROOT = Path(__file__).resolve().parents[1]
-scenarios("features/big_goldbach.feature")
+bdd.scenarios("features/big_goldbach.feature")
 UNIT = ROOT / "tests/src/compat_big_goldbach.adb"
 SPEC = ROOT / "src/math_prime_util-big-goldbach.ads"
 FIXTURES = ROOT / "tests/fixtures"
 OPERATIONS = ("Goldbach_Pair_Count", "Goldbach_Pairs")
 # Justification: reuse the shared checked runner locator for this family.
-given("the checked Big foundation runner", target_fixture="runner")(powers_runner)
+bdd.given("the checked Big foundation runner", target_fixture="runner")(powers_runner)
 
 
 # Justification: run only the Big goldbach test case of the shared runner.
@@ -130,20 +133,20 @@ def no_forbidden():
         assert not pattern.search(text), name
 
 
-when("the Big goldbach suite runs", target_fixture="completed")(run_case)
-when("the goldbach change scope is inspected", target_fixture="scope")(inspect_scope)
-then(
+bdd.when("the Big goldbach suite runs", target_fixture="completed")(run_case)
+bdd.when("the goldbach change scope is inspected", target_fixture="scope")(inspect_scope)
+bdd.then(
     "the specification declares the pair count and the pairs operations with native Ada names"
 )(declared)
-then("the Big goldbach suite passes with the fixture results", target_fixture="passed")(
+bdd.then("the Big goldbach suite passes with the fixture results", target_fixture="passed")(
     suite_passes
 )
-then("one replay line shows replayed=78 skipped=0 and they sum to 78")(accounting)
-then("the rows of bigint_goldbach.tsv equal the rows the unit expects")(selected_counts)
-then("the Big goldbach unit passes within one minute")(within_minute)
-then(
+bdd.then("one replay line shows replayed=78 skipped=0 and they sum to 78")(accounting)
+bdd.then("the rows of bigint_goldbach.tsv equal the rows the unit expects")(selected_counts)
+bdd.then("the Big goldbach unit passes within one minute")(within_minute)
+bdd.then(
     "the foundation files and the goldbach suite registration keep their authorized scope"
 )(scope_files)
-then(
+bdd.then(
     "no dependency, warning suppression or foreign big number library text is added by the goldbach files"
 )(no_forbidden)
