@@ -44,6 +44,7 @@ with Compat_Vec;
 with Prop_Vec;
 with Prop_Modular;
 with Prop_Arith;
+with Readme_Example;
 
 package body All_Suites is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -97,6 +98,7 @@ package body All_Suites is
       Result.Add_Test (Compat_Proving.Suite);
       Result.Add_Test (Compat_Bit_Positions.Suite);
       Result.Add_Test (Compat_Wide.Suite);
+      Result.Add_Test (Readme_Example.Suite);
       return Result;
    end Suite;
 end All_Suites;

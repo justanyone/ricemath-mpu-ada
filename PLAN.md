@@ -2,8 +2,9 @@
 
 Status: plan v1, 2026-10-19. Nothing below is built yet. This plan copies the structure of the finished Rust port
 (`justanyone/math-prime-util`, its PLAN.md, `tools/gate.sh`, `.github/workflows/ci.yml`, `docs/mutation-testing.md`)
-and changes what Ada needs changed. Items marked **VERIFY** are facts I could not confirm on this host (no Ada
-toolchain is installed yet); phase 0 confirms each one before anything depends on it.
+and changes what Ada needs changed. Items marked **VERIFY** are facts that are still open; the ones that a command
+in this repository answers were replaced by the fact and the command (2026-11-28). The open ones are listed in
+section 2 under "Open items for the owner and for a connected host".
 
 ## 1. What is being ported
 
@@ -24,8 +25,8 @@ Vendor MPU 0.75 read-only under `reference/mpu/` (plain copy, not a submodule: o
 | License | `GPL-1.0-or-later OR Artistic-1.0-Perl` (LICENSE already copied from the Rust port) | A port of MPU's C is a derivative; same terms as MPU and the Rust port. Alire's `licenses` field takes an SPDX expression: **VERIFY** it accepts this one; fallback is `Artistic-1.0-Perl` plus a note. |
 | Crate name | `math_prime_util` (Alire names are lowercase with underscores) | Matches the Perl and Rust names. Open question for the owner: `ricemath_mpu` would match the repo name. Names are first come, first served on the index, so decide before the first publish. |
 | Ada package root | `Math_Prime_Util` with child packages (section 5) | Ada convention: hierarchical children, Ada_Case, one spec/body pair per unit. |
-| Language level | Ada 2022 (`-gnat2022`), GNAT FSF 13+ from Alire | Needs `Ada.Numerics.Big_Numbers.Big_Integers` (added in Ada 2022) for the bigint tier. **VERIFY** the Alire GNAT version. |
-| Integers | `Interfaces.Unsigned_64` (named `U64`) native tier; 128-bit tier via GNAT's `Interfaces.Unsigned_128` or a hand-written pair type | **VERIFY** which exists in the Alire GNAT. Tests must pass either way. |
+| Language level | Ada 2022 (`-gnat2022`), GNAT FSF 13+ from Alire | Needs `Ada.Numerics.Big_Numbers.Big_Integers` (added in Ada 2022) for the bigint tier. The Alire GNAT is `gnat_native` 16.1.0 (`alr -n toolchain`; `alr -n exec -- gnat --version | head -1` prints `GNAT 16.1.0`), and the crate builds with it at `Ada2022` (`alr -n build --development`). |
+| Integers | `Interfaces.Unsigned_64` (named `U64`) native tier; 128-bit tier via GNAT's `Interfaces.Unsigned_128` or a hand-written pair type | `Interfaces.Unsigned_128` exists in the Alire GNAT 16.1.0 and is the type of `U128` (`grep -n Unsigned_128 src/math_prime_util.ads`); no pair type is needed. |
 | Bigint | Phase 9+, behind a separate Alire crate/variant: `Big_Integers` from the standard library first; a GMP binding only if the benchmark demands it | Mirrors Rust: native first, bigint additive. |
 | API shape | Ada-idiomatic with MPU names kept in Ada_Case: functions return values; MPU `croak` becomes a documented exception in `Math_Prime_Util.Errors` (and a `Pre` aspect where the caller can check); MPU `undef` becomes a discriminated `Option` type or a `Boolean` out parameter. The `for*` family becomes generic procedures with an access-to-subprogram or generic formal procedure, plus cursor-style iterators (Ada 2012 iterator aspects). | Rust used Result/Option/iterators; these are the Ada equivalents. |
 | Perf bar | Native path within 1.5x of MPU's C (GNAT compiles through GCC, so 1.2x as in Rust is the goal, 1.5x the gate). Slower functions become issues, not blocks. | GCC backend makes parity realistic. |
@@ -35,9 +36,19 @@ Vendor MPU 0.75 read-only under `reference/mpu/` (plain copy, not a submodule: o
 **Phase 0 verification, 2026-10-20 (jeltz):** Alire 2.1.1 (`alr`), `gnat_native` 16.1.0 and `gprbuild` 26.0.1 install
 user-level with `alr -n toolchain --select gnat_native gprbuild`; `Interfaces.Unsigned_128` exists in GNAT 16.1.0;
 Alire crates found: `aunit` 26.0.0, `gnatcov` 26.2.1, `gnatformat` 26.0.0, `gnatprove`, `gnatdoc`; no `gnatcheck`
-crate. Still VERIFY: gnatprove/gnatcov command lines, `alr publish` details, licence expression acceptance, oldest
-supported GNAT, setup-alire action version. Crate description limit is 72 characters.
+crate. Crate description limit is 72 characters. The `setup-alire` action at `@v5` works in CI:
+`.github/workflows/ci.yml` uses `alire-project/setup-alire@v5`, and `gh run list --limit 3` shows the CI runs on
+`dev-mpuada-001` as `completed success` (2026-11-28). Still open: the gnatprove and gnatcov command lines (the findings
+below), and the items under "Open items for the owner and for a connected host".
 Finding 2026-11-28 (trillian, offline): `gnatprove` and `gnatcov` are not installed and could not be installed offline (neither is in the Alire cache); the scripts `tools/prove.sh` and `tools/cover.sh` exist and exit 2 with `tool missing: <tool>`; `tools/gate.sh` does not call them; the real run is open until the tool is installed (see docs/verification.md).
+Finding 2026-11-28 (trillian, offline, GNATdoc): `command -v gnatdoc` prints nothing (exit 1); `ls ~/.local/share/alire/releases` lists only `aunit_26.0.0_b882e96a`; `alr -n exec -- sh -c 'command -v gnatdoc'` fails (exit 1); `alr -n search gnatdoc` lists the index entries `gnatdoc` 26.0.0, `gnatdoc_bin` 26.0.0 and `libgnatdoc` 26.0.0 (exit 0, no prompt) but none is installed or in the Alire cache, so GNATdoc does not run offline. `tools/docs.sh` exists and exits 2 with `tool missing: gnatdoc`; `tools/gate.sh` has no docs step and `math_prime_util.gpr` has no `Documentation` package yet; add both after a standalone run of `tools/docs.sh` with the real tool is green. Its GNATdoc command line is unverified.
+
+**Open items for the owner and for a connected host** (each needs a decision or a tool that this host does not have):
+- Licence acceptance: whether the Alire index accepts `GPL-1.0-or-later OR Artistic-1.0-Perl` (see the License row above).
+- Publish details: the exact `alr publish` flow of the installed `alr`, and the key that keeps `reference/` out of the release archive (see section 3).
+- GNATprove, GNATcoverage and GNATdoc: install them on a box (owner step); then run `tools/prove.sh`, `tools/cover.sh` and `tools/docs.sh` and add them to the gate.
+- The `gnatcov` command lines in `tools/cover.sh` (section 7, item 5) and the oldest supported GNAT (`[[depends-on]] gnat` is not set in `alire.toml`).
+- Publishing itself (token, tag `v0.1.0`, `alr publish`) is an owner-run step.
 
 ## 3. How Ada distributes libraries (CPAN / PyPI equivalent) and how to publish
 
@@ -83,7 +94,7 @@ pipeline; `0.x` while the API moves; `1.0.0` when STATUS.md shows 428/428 and th
   `alire.lock`, and a toolchain chosen per user with `alr toolchain --select`. Use `alr exec -- <cmd>` so every
   command runs with the crate's environment.
 - Install through Alire (never system-wide): `gnat_native`, `gprbuild`, plus the crates `aunit` (unit tests),
-  `gnatcov`/GNATcoverage and `gnatprove` (**VERIFY** crate names: `alr search gnatcov gnatprove gnatformat`).
+  `gnatcov`/GNATcoverage and `gnatprove` (crate names confirmed with `alr -n search gnatprove`, `alr -n search gnatcov`, `alr -n search gnatformat` and `alr -n search gnatdoc`; all four are in the index).
   Finding 2026-11-28: the index lists `gnatprove` 16.1.0, `gnatcov` 26.2.1 and `gnatcov_bin` 26.2.1; the tools are not installed and neither could be installed offline. The scripts exist, exit 2 with `tool missing: <tool>`, the gate does not call them, and the real run is open until the tool is installed.
 - Pin the minimum supported compiler (the MSRV equivalent) in `alire.toml` `[[depends-on]] gnat = ">=13"` and have
   CI build with that oldest version as well as the newest.
@@ -180,7 +191,7 @@ The pytest-bdd wrappers were removed because the gate cannot run them offline an
    in Alire 2.1.1. Index availability is not an installed offline executable.
    Formatter and gnatcheck enforcement awaits tools installed on a connected host; no silent skips
    are added to the gate.
-7. **Mutation testing.** No mature Ada mutation tool exists (**VERIFY** before assuming). Plan: a small script
+7. **Mutation testing.** The index lists one Ada mutation tool, `mutant` 0.1.0 (`alr -n search mutant`, "AdaMutant"); it is a 0.1.0 release and was not evaluated, so this project uses its own script (a real run is in `docs/mutation-testing.md`). Plan: a small script
    `tools/mutate.py` that applies operator swaps (`+`/`-`, `<`/`<=`, `and`/`or`, constants ±1) to one package at
    a time, rebuilds, runs that package's tests, and records survivors in `docs/mutation-testing.md` with the
    same triage as the Rust file. Run nightly on changed packages; not a merge gate.
@@ -189,7 +200,7 @@ Also: cross-implementation check against MPU's pure-Perl results (already inside
 equivalent (every public spec carries an example block that `tools/doc_examples.py` extracts into a test), and
 a task-safety test (several Ada tasks hammering the sieve cache).
 
-CI matrix (GitHub Actions, `alire-project/setup-alire` action **VERIFY**): `{oldest supported GNAT, newest}` ×
+CI matrix (GitHub Actions, `alire-project/setup-alire@v5`, works): `{oldest supported GNAT, newest}` ×
 `{linux x86_64, macOS, windows}`; linux job adds gnatprove, gnatcov and sanitizers; nightly adds mutation and the
 full benchmark. Push CI runs on `main` and `dev-*` and on pull requests, as in the Rust repo.
 
