@@ -3,3 +3,4 @@ Preserve the requested replay and complete 416-export coverage record while redu
 Run focused BDD checks and the declared project gate; record any tool limitations.
 Confirmed the mandatory inventory alone needs 416 rows, above the 400-line patch budget; removing export rows would violate the task. Fixed shared-step registration and regex narrowing; next run focused checks.
 Ruff defaults, Pyright, and Vulture pass on the repaired bridge. System pytest skips because pytest-bdd is missing; the project gate is building. Next locate the existing test interpreter and run focused replay.
+The focused Ada replay confirms 464 replayed / 42 skipped and 354 bit-exact failures. mw-test accepts the Python filename but runs zero AUnit tests, so it is not evidence of BDD success. pytest-bdd is absent; no network installation is permitted.
