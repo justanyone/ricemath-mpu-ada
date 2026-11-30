@@ -7,7 +7,7 @@ Feature: Big-integer counts with complete fixture replay
     And the Big counts suite checks undefined results and contract errors
   Scenario: Complete Counts fixture replay
     When the Big counts suite runs
-    Then one replay line shows replayed=227 skipped=0 and they sum to 227
+    Then one replay line shows replayed=251 skipped=0 and they sum to 251
     And the rows of bigint_counts.tsv equal the rows the unit expects
   Scenario: Exact approximation and bound results
     When the Big counts suite runs
@@ -25,3 +25,6 @@ Feature: Big-integer counts with complete fixture replay
     When the counts change scope is inspected
     Then the foundation and earlier family files and the counts suite registration keep their authorized scope
     And the counts files read no logfile and touch no service state
+  Scenario: Bounds preserve integer digits above the default scale
+    When the Big counts suite runs
+    Then all eight bounds with at least 100 input digits match their fixtures within one minute

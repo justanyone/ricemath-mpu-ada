@@ -30,6 +30,9 @@ sub gen_bigint_counts {
              _cnt_pow(10, 25), Math::BigInt->new('110099999999999999999999999'),
              Math::BigInt->new('110100000000000000000000000'), _cnt_pow(10, 27), _cnt_pow(2, 100),
              _cnt_pow(10, 30), _cnt_pow(10, 33), _cnt_pow(2, 127), _cnt_pow(10, 40), _cnt_pow(2, 200));
+  push @big, Math::BigInt->new('1' . ('0' x 103)),
+             Math::BigInt->new('1' . ('0' x 120)), _cnt_pow(2, 350),
+             Math::BigInt->new('1' . ('0' x 200));
   # nth-prime indices between MPU_MAXPRIMEIDX and 2^64 take the Perl path too.
   my @nth = (Math::BigInt->new('425656284035217744'), Math::BigInt->new('425656284035217745'),
              _cnt_pow(10, 19), _cnt_pow(2, 64) - 1, @big);

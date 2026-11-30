@@ -22,10 +22,10 @@ package body Compat_Big_Counts is
    --  Data rows of bigint_counts.tsv, all replayed, none skipped: the
    --  Math::BigFloat 40-digit noise and the 15-digit double of PP.pm are
    --  reproduced by the private fixed-point and double code.
-   Expected_Rows : constant := 227;
+   Expected_Rows : constant := 251;
    --  The prime_count_approx rows with X of 100 digits and more (10**99 up
    --  to 10**300), where the working scale grows past 100 decimal places.
-   Expected_Wide_Rows : constant := 8;
+   Expected_Wide_Rows : constant := 12;
    type Counts_Case is new Test_Case with null record;
    overriding function Name (T : Counts_Case) return AUnit.Message_String;
    overriding procedure Register_Tests (T : in out Counts_Case);
@@ -69,7 +69,7 @@ package body Compat_Big_Counts is
       when Constraint_Error | Ada.Assertions.Assertion_Error =>
          return "ERROR";
    end Compute;
-   --  No fixture row is skipped: every one of the 227 rows is replayed and
+   --  No fixture row is skipped: every one of the 251 rows is replayed and
    --  compared with its oracle, and the whole replay is timed. Each
    --  prime_count_approx row from 10**99 up (100 digits) is timed alone: the
    --  design budget is 10 seconds a call (a comment and a printed measure);
@@ -81,6 +81,7 @@ package body Compat_Big_Counts is
       Skipped : constant Natural := 0;
       Replayed : Natural := 0;
       Wide : Natural := 0;
+      Wide_Bounds : Natural := 0;
       Start : constant Test_Timing.Stopwatch := Test_Timing.Start_Watch;
       Seconds : Duration;
    begin
@@ -100,7 +101,7 @@ package body Compat_Big_Counts is
                Actual := To_Unbounded_String (Compute (C));
                Call_Seconds := Test_Timing.Wall_Seconds (Call_Start);
                Ada.Text_IO.Put_Line
-                 ("timing prime_count_approx digits="
+                  ("timing prime_count_approx digits="
                   & Natural'Image (Digit_Total)
                   & " seconds=" & Duration'Image (Call_Seconds));
                Check_Row ("bigint_counts.tsv", C, To_String (Actual));
@@ -112,6 +113,26 @@ package body Compat_Big_Counts is
                        < Test_Timing.Limit_Seconds,
                        "one wide approx call stays under a minute");
                Wide := Wide + 1;
+            elsif Digit_Total >= 100 and then
+              (To_String (C.Func) = "prime_count_lower" or else
+               To_String (C.Func) = "prime_count_upper")
+            then
+               Call_Start := Test_Timing.Start_Watch;
+               Actual := To_Unbounded_String (Compute (C));
+               Call_Seconds := Test_Timing.Wall_Seconds (Call_Start);
+               Check_Row ("bigint_counts.tsv", C, To_String (Actual));
+               Ada.Text_IO.Put_Line
+                 ("timing " & To_String (C.Func) & " digits="
+                  & Natural'Image (Digit_Total)
+                  & " seconds=" & Duration'Image (Call_Seconds));
+               Ada.Text_IO.Put_Line
+                 ("processor seconds="
+                  & Duration'Image
+                      (Test_Timing.Processor_Seconds (Call_Start)));
+               Assert (Test_Timing.Processor_Seconds (Call_Start)
+                       < Test_Timing.Limit_Seconds,
+                       "one wide bound call stays under a minute");
+               Wide_Bounds := Wide_Bounds + 1;
             else
                Check_Row ("bigint_counts.tsv", C, Compute (C));
             end if;
@@ -125,6 +146,8 @@ package body Compat_Big_Counts is
               "all rows of bigint_counts.tsv are selected");
       Assert (Wide = Expected_Wide_Rows,
               "all prime_count_approx rows from 10**99 up are timed");
+      Assert (Wide_Bounds = 8,
+              "all wide lower and upper fixture rows are replayed");
       Ada.Text_IO.Put_Line
         ("processor seconds="
          & Duration'Image (Test_Timing.Processor_Seconds (Start)));
@@ -150,6 +173,11 @@ package body Compat_Big_Counts is
       Limit : constant BI.Big_Integer := V ("425656284035217743");
       Big_X : constant BI.Big_Integer :=
         V ("1000000000000000000000000000");
+      type Big_Input_Array is array (Positive range <>) of BI.Big_Integer;
+      Large_Inputs : constant Big_Input_Array :=
+        [BI.To_Big_Integer (10) ** 26, BI.To_Big_Integer (10) ** 103,
+         BI.To_Big_Integer (10) ** 120, BI.To_Big_Integer (2) ** 350,
+         BI.To_Big_Integer (10) ** 200];
       function Bad_K return Boolean is
         (Cn.Is_Polygonal (V ("10"), V ("2")));
       function Bad_Count return Boolean is
@@ -161,6 +189,42 @@ package body Compat_Big_Counts is
            (Limit + BI.To_Big_Integer (Cn.Nth_Prime_Chain_Limit + 1)).Defined);
    begin
       Assert (T.Name /= null, "named counts edges");
+      --  Large bounds must bracket the approximation.
+      for X of Large_Inputs loop
+         declare
+            Lower_Start : constant Test_Timing.Stopwatch :=
+              Test_Timing.Start_Watch;
+            Lower : constant BI.Big_Integer := Cn.Prime_Count_Lower (X);
+            Lower_Seconds : constant Duration :=
+              Test_Timing.Processor_Seconds (Lower_Start);
+            Approx_Start : constant Test_Timing.Stopwatch :=
+              Test_Timing.Start_Watch;
+            Approx : constant BI.Big_Integer := Cn.Prime_Count_Approx (X);
+            Approx_Seconds : constant Duration :=
+              Test_Timing.Processor_Seconds (Approx_Start);
+            Upper_Start : constant Test_Timing.Stopwatch :=
+              Test_Timing.Start_Watch;
+            Upper : constant BI.Big_Integer := Cn.Prime_Count_Upper (X);
+            Upper_Seconds : constant Duration :=
+              Test_Timing.Processor_Seconds (Upper_Start);
+         begin
+            Ada.Text_IO.Put_Line
+              ("timing prime_count_lower processor seconds="
+               & Duration'Image (Lower_Seconds));
+            Ada.Text_IO.Put_Line
+              ("timing prime_count_approx processor seconds="
+               & Duration'Image (Approx_Seconds));
+            Ada.Text_IO.Put_Line
+              ("timing prime_count_upper processor seconds="
+               & Duration'Image (Upper_Seconds));
+            Assert (Lower_Seconds < Test_Timing.Limit_Seconds and then
+                    Approx_Seconds < Test_Timing.Limit_Seconds and then
+                    Upper_Seconds < Test_Timing.Limit_Seconds,
+                    "wide prime count calls stay under one minute");
+            Assert (Lower <= Approx, "lower count brackets approximation");
+            Assert (Approx <= Upper, "upper count brackets approximation");
+         end;
+      end loop;
       --  is_polygonal: small, signed and degenerate arguments.
       Assert (not Cn.Is_Polygonal (V ("-5"), V ("3")), "negative is false");
       Assert (Cn.Is_Polygonal (V ("0"), V ("3")), "0 is polygonal");

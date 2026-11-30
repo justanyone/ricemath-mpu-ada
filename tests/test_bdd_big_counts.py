@@ -72,15 +72,15 @@ def contracts(runner):
     assert "nth_prime 0 undefined" in source
     assert "k below 3 fails" in source
 # Justification: the single summary line carries the accounting of all rows.
-def accounting(completed, unit="compat_big_counts", replayed=227, skipped=0, tests=2):
+def accounting(completed, unit="compat_big_counts", replayed=251, skipped=0, tests=2):
     output = assert_passed(completed, tests=tests)
     lines = [x for x in output.splitlines() if x.startswith(f"replay {unit} ")]
     assert lines == [f"replay {unit} replayed={replayed} skipped={skipped}"], lines
 # Justification: the count of the unit must match the rows of the fixture.
 def selected_counts():
-    assert len(fixture_rows()) == 227
+    assert len(fixture_rows()) == 251
     source = UNIT.read_text()
-    assert "Expected_Rows : constant := 227;" in source
+    assert "Expected_Rows : constant := 251" in source
     assert 'Fixture_Support.Load ("bigint_counts")' in source
 # Justification: criterion 3 needs the six estimate functions replayed exactly.
 def six_functions(completed):
@@ -148,7 +148,7 @@ bdd.when("the Big counts suite runs", target_fixture="completed")(run_counts)
 bdd.when("the counts change scope is inspected", target_fixture="scope")(inspect_scope)
 bdd.then("the specification declares all eight counts operations with native Ada names")(declared)
 bdd.then("the Big counts suite checks undefined results and contract errors")(contracts)
-bdd.then("one replay line shows replayed=227 skipped=0 and they sum to 227")(accounting)
+bdd.then("one replay line shows replayed=251 skipped=0 and they sum to 251")(accounting)
 bdd.then("the rows of bigint_counts.tsv equal the rows the unit expects")(selected_counts)
 bdd.then("the six approximation and bound functions have 129 fixture rows and none is skipped")(six_functions)
 bdd.then("the private fixed-point package states its decimal scale")(scale_stated)
@@ -158,3 +158,16 @@ bdd.then("the counts compat unit passes within one minute")(within_minute)
 bdd.then("no dependency, warning suppression or foreign big-number library text is added by the counts files")(no_forbidden)
 bdd.then("the foundation and earlier family files and the counts suite registration keep their authorized scope")(scope_files)
 bdd.then("the counts files read no logfile and touch no service state")(no_service)
+
+
+# Justification: verify exact wide-bound replay and per-call timing together.
+@bdd.then("all eight bounds with at least 100 input digits match their fixtures within one minute")
+def wide_bounds(completed):
+    output = assert_passed(completed)
+    timings = re.findall(
+        r"timing prime_count_(?:lower|upper) digits=\s*(\d+) seconds=\s*([0-9.]+)",
+        output,
+    )
+    assert len(timings) == 8, output
+    assert all(int(digits) >= 100 and float(seconds) < 60
+               for digits, seconds in timings), output

@@ -19,7 +19,7 @@ package body Math_Prime_Util.Big.Counts is
    Two_53 : constant BI.Big_Integer := BI.To_Big_Integer (2) ** 53;
    --  PP.pm Mtoint on a Math::BigFloat: truncate toward zero.
    function Truncated (X : Fx.Number) return BI.Big_Integer is
-     (Fx.To_Int (X.Val));
+     (X.Val / (BI.To_Big_Integer (10) ** X.Scale));
    function Is_Polygonal (N, K : BI.Big_Integer) return Boolean is
       D : BI.Big_Integer;
    begin
@@ -302,7 +302,7 @@ package body Math_Prime_Util.Big.Counts is
    end Axler_Count;
    function Big_Count_Lower (X : BI.Big_Integer) return BI.Big_Integer;
    function Big_Count_Lower (X : BI.Big_Integer) return BI.Big_Integer is
-      Xn : Fx.Number := Fx.Make (Fx.From_Int (X));
+      Xn : Fx.Number := Fx.At_Scale (X, Fx.Scale_Digits);
       Fl1 : constant Fx.Number := Fx.Ln (Xn);
       Lix : Fx.Number;
       Sqx : Fx.Number;
@@ -319,19 +319,44 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-         R : constant Fx.Number := Fx.Num (1) / Fl1;
+         --  PP.pm prime_count_lower/upper multiply X by an unrounded
+         --  polynomial in a 40-digit reciprocal. Preserve its integer
+         --  digits even when X exceeds the default fixed-point scale.
+         Scale : constant Positive := Positive'Max
+           (Fx.Scale_Digits, Fx.Digit_Count (X) + Fx.Guard_Digits);
+         Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
       begin
-         return Truncated
-           (Axler_Count
-              (Xn, R,
-               Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R,
-               [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
-                Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1), Fx.Num (1)]));
+         if Scale = Fx.Scale_Digits then
+            declare
+               R : constant Fx.Number := Fx.Num (1) / Fl1;
+            begin
+               return Truncated
+                 (Axler_Count
+                    (Xw, R,
+                     Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R,
+                     [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
+                      Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1),
+                      Fx.Num (1)]));
+            end;
+         end if;
+         declare
+            Lw : constant Fx.Number := Fx.Make
+              (Fl1.Val * (BI.To_Big_Integer (10) **
+                 (Scale - Fx.Scale_Digits)), Scale => Scale);
+            R : constant Fx.Number := Fx.Num (1) / Lw;
+            Lower_Inner : constant Fx.Number :=
+              Fx.Num ("719.26998") + Fx.Num ("5034.88986") * R;
+            Coeffs : constant Fx.Number_Array :=
+              [Fx.Num ("119.87833"), Fx.Num ("23.975666"),
+               Fx.Num ("5.975666"), Fx.Num (2), Fx.Num (1), Fx.Num (1)];
+         begin
+            return Truncated (Axler_Count (Xw, R, Lower_Inner, Coeffs));
+         end;
       end;
    end Big_Count_Lower;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer;
    function Big_Count_Upper (X : BI.Big_Integer) return BI.Big_Integer is
-      Xn : Fx.Number := Fx.Make (Fx.From_Int (X));
+      Xn : Fx.Number := Fx.At_Scale (X, Fx.Scale_Digits);
       Fl1 : constant Fx.Number := Fx.Ln (Xn);
       Lix : Fx.Number;
       Sqx : Fx.Number;
@@ -347,11 +372,28 @@ package body Math_Prime_Util.Big.Counts is
                                * Fx.Num (8)));
       end if;
       declare
-         R : constant Fx.Number := Fx.Num (1) / Fl1;
+         --  PP.pm prime_count_lower/upper multiply X by an unrounded
+         --  polynomial in a 40-digit reciprocal. Preserve its integer
+         --  digits even when X exceeds the default fixed-point scale.
+         Scale : constant Positive := Positive'Max
+           (Fx.Scale_Digits, Fx.Digit_Count (X) + Fx.Guard_Digits);
+         Xw : constant Fx.Number := Fx.At_Scale (X, Scale);
+         Lw : constant Fx.Number := Fx.Make
+           (Fl1.Val * (BI.To_Big_Integer (10) ** (Scale - Fx.Scale_Digits)),
+            Scale => Scale);
+         R : constant Fx.Number := Fx.Num (1) / Lw;
       begin
+         if Scale = Fx.Scale_Digits then
+            return Truncated
+              (Axler_Count
+                 (Xw, R, Fx.Num ("720.73002") + Fx.Num (6098) * R,
+                  [Fx.Num ("120.12167"), Fx.Num ("24.024334"),
+                   Fx.Num ("6.024334"), Fx.Num (2), Fx.Num (1),
+                   Fx.Num (1)]));
+         end if;
          return Truncated
            (Axler_Count
-              (Xn, R,
+              (Xw, R,
                Fx.Num ("720.73002") + Fx.Num (6098) * R,
                [Fx.Num ("120.12167"), Fx.Num ("24.024334"),
                 Fx.Num ("6.024334"), Fx.Num (2), Fx.Num (1), Fx.Num (1)]));

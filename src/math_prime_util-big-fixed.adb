@@ -145,39 +145,60 @@ package body Math_Prime_Util.Big.Fixed is
      (if X.Acc = 0 then Y.Acc
       elsif Y.Acc = 0 then X.Acc
       else Natural'Min (X.Acc, Y.Acc));
-   function Rounded (F : Fixed; Acc : Natural) return Number is
-     (if Acc = 0 then Make (F) else Make (Round_Sig (F, Acc), Acc));
+   function At_Scale (N : BI.Big_Integer; Scale : Positive) return Number is
+     (Make (N * Scale_Unit (Scale), Scale => Scale));
+   function Op_Scale (X, Y : Number) return Positive is
+     (Positive'Max (X.Scale, Y.Scale));
+   function Rescale (F : Fixed; From, To : Positive) return Fixed is
+     (if From = To then F
+      elsif From < To then F * (Ten ** (To - From))
+      else F / (Ten ** (From - To)));
+   function Rounded
+     (F : Fixed; Acc : Natural; Scale : Positive) return Number is
+     (if Acc = 0 then Make (F, Scale => Scale)
+      else Make (Round_Sig (F, Acc), Acc, Scale));
    function "+" (X, Y : Number) return Number is
-     (Rounded (X.Val + Y.Val, Min_Acc (X, Y)));
+     (Rounded (Rescale (X.Val, X.Scale, Op_Scale (X, Y))
+               + Rescale (Y.Val, Y.Scale, Op_Scale (X, Y)),
+               Min_Acc (X, Y), Op_Scale (X, Y)));
    function "-" (X, Y : Number) return Number is
-     (Rounded (X.Val - Y.Val, Min_Acc (X, Y)));
+     (Rounded (Rescale (X.Val, X.Scale, Op_Scale (X, Y))
+               - Rescale (Y.Val, Y.Scale, Op_Scale (X, Y)),
+               Min_Acc (X, Y), Op_Scale (X, Y)));
    function "*" (X, Y : Number) return Number is
-     (Rounded (Mul (X.Val, Y.Val), Min_Acc (X, Y)));
+      S : constant Positive := Op_Scale (X, Y);
+   begin
+      return Rounded
+        (Mul (Rescale (X.Val, X.Scale, S),
+              Rescale (Y.Val, Y.Scale, S), S), Min_Acc (X, Y), S);
+   end "*";
    function "/" (X, Y : Number) return Number is
       A : constant Natural := Min_Acc (X, Y);
-      Q : constant Fixed := Div (X.Val, Y.Val);
+      S : constant Positive := Op_Scale (X, Y);
+      Q : constant Fixed := Div (Rescale (X.Val, X.Scale, S),
+                                 Rescale (Y.Val, Y.Scale, S), S);
    begin
       if A = 0 then
-         return Make (Round_Sig (Q, Default_Digits));
+         return Make (Round_Sig (Q, Default_Digits), Scale => S);
       end if;
-      return Make (Round_Sig (Q, A), A);
+      return Make (Round_Sig (Q, A), A, S);
    end "/";
    function Sqrt (X : Number) return Number is
-      S : constant Fixed := Sqrt (X.Val);
+      S : constant Fixed := Sqrt (X.Val * Scale_Unit (X.Scale) / Unit);
    begin
       if X.Acc = 0 then
-         return Make (Round_Sig (S, Default_Digits));
+         return Make (Round_Sig (S, Default_Digits), Scale => X.Scale);
       end if;
-      return Make (Round_Sig (S, X.Acc), X.Acc);
+      return Make (Round_Sig (S, X.Acc), X.Acc, X.Scale);
    end Sqrt;
    function Ln (X : Number; Acc : Natural := 0) return Number is
       A : constant Natural := (if Acc /= 0 then Acc else X.Acc);
-      L : constant Fixed := Ln (X.Val);
+      L : constant Fixed := Ln (X.Val, X.Scale);
    begin
       if A = 0 then
-         return Make (Round_Sig (L, Default_Digits));
+         return Make (Round_Sig (L, Default_Digits), Scale => X.Scale);
       end if;
-      return Make (Round_Sig (L, A), A);
+      return Make (Round_Sig (L, A), A, X.Scale);
    end Ln;
    procedure Li_Asymptotic (X : in out Number; Result : out Number) is
       Base : constant Natural :=
