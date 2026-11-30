@@ -58,8 +58,13 @@ package Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
           Post => (if N = 0 then not Nth_Omega_Prime'Result.Defined);
    --  PP.pm: nth_powerful. The N-th K-powerful integer (every prime
    --  exponent reaches K, default two); undefined for N of zero. K of one
-   --  or less, and N of one, return N. K is at most Powerful_K_Limit and a
-   --  value above U64 must be within Powerful_Range_Supported.
+   --  or less, and N of one, return N. K is at most Powerful_K_Limit. Above
+   --  U64 the value is found from an estimate of the count (it grows as
+   --  X**(1/K)), one to a few exact counts past 2**64 - 1, and listed
+   --  windows; there is no limit on the index past the native count.
+   --  Constraint_Error is raised when the window that holds the value is
+   --  not supported by Powerful_Range_Supported, and at once when N is
+   --  above a proved bound of the count of the whole supported range.
    function Nth_Powerful
      (N : BI.Big_Integer; K : BI.Big_Integer := 2) return Optional_Big
      with Pre => N >= 0 and then K >= 0 and then K <= Powerful_K_Limit,

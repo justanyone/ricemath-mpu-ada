@@ -9,7 +9,6 @@ import time
 
 import pytest
 
-
 bdd = pytest.importorskip("pytest_bdd", reason="BDD checks require pytest-bdd")
 foundation = importlib.import_module("test_bdd_big_foundation")
 bdd.scenarios("features/big_family_nth.feature")
@@ -75,7 +74,7 @@ def run_case(runner, name):
     return done, time.monotonic() - start
 
 
-def assert_passed(completed, tests=4):
+def assert_passed(completed, tests=5):
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
     assert f"Total Tests Run:   {tests}" in output, output

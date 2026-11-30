@@ -40,8 +40,6 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       raise Constraint_Error with Why;
    end Unsupported;
    function Defined_Value (X : Big) return Optional_Big is (True, X);
-   function Length_Of (V : Vc.Int_Vector) return Big is
-     (BI.To_Big_Integer (Integer (V.Length)));
    --  Marks of the squarefree table, one bit each.
    type Mark_Array is array (Positive range <>) of Boolean with Pack;
    --  Largest index of nth_prime above the native limit that is walked.
@@ -606,6 +604,87 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       Sorting.Sort (Result);
       return Result;
    end Powerful_Walk;
+   --  Count a supported above-U64 range with the same nested-root
+   --  decomposition as Powerful_Walk, retaining no generated values.
+   function Powerful_Walk_Count
+     (Lo, Hi : Big; K : Natural) return Big
+     with Pre => Lo >= 0 and then Hi >= Lo and then K >= 2;
+   function Powerful_Walk_Count
+     (Lo, Hi : Big; K : Natural) return Big
+   is
+      Lo_F : constant Real := To_Real (Lo);
+      Hi_F : constant Real := To_Real (Hi);
+      Table_Size : constant Natural := Nat (Ar.Rootint (Hi, Small (K + 1)));
+      Free : Mark_Array (1 .. Table_Size) := [others => True];
+      Total : Big := 0;
+      function Slack (E : Real) return Real;
+      function Slack (E : Real) return Real is (1.0E-3 + E * 1.0E-12);
+      function Root_Of (M : Big; Mf : Real; R : Natural) return Big;
+      function Root_Of (M : Big; Mf : Real; R : Natural) return Big is
+         Est : constant Real := (Hi_F / Mf) ** (1.0 / Real (R));
+      begin
+         if abs (Est - Real'Rounding (Est)) < Slack (Est) then
+            return Ar.Rootint (Hi / M, Small (R));
+         end if;
+         return Small (Natural (Real'Floor (Est)));
+      end Root_Of;
+      function Possible (Mf : Real; R : Natural) return Boolean;
+      function Possible (Mf : Real; R : Natural) return Boolean is
+         A_Hi : constant Real := (Hi_F / Mf) ** (1.0 / Real (R));
+         A_Lo : constant Real :=
+           (if Lo_F <= Mf then 0.0 else (Lo_F / Mf) ** (1.0 / Real (R)));
+      begin
+         return Real'Floor (A_Hi + Slack (A_Hi))
+           >= Real'Ceiling (A_Lo - Slack (A_Hi));
+      end Possible;
+      procedure Walk (M : Big; Mf : Real; R : Natural);
+      procedure Walk (M : Big; Mf : Real; R : Natural) is
+         Beg : Big := 1;
+         Ende : Big;
+      begin
+         if R <= K then
+            if not Possible (Mf, R) then
+               return;
+            end if;
+            Ende := Ar.Rootint (Hi / M, Small (R));
+            if Lo > M then
+               declare
+                  Lom : constant Big := (Lo + M - 1) / M;
+               begin
+                  if Lom < Two ** R then
+                     Beg := 2;
+                  else
+                     Beg := Ar.Rootint (Lom, Small (R));
+                     if Beg ** R /= Lom then
+                        Beg := Beg + 1;
+                     end if;
+                  end if;
+               end;
+            end if;
+            if Ende >= Beg then
+               Total := Total + Ende - Beg + 1;
+            end if;
+            return;
+         end if;
+         Ende := Root_Of (M, Mf, R);
+         for V in 1 .. Nat (Ende) loop
+            if Free (V)
+              and then (M = 1 or else Ar.Gcd (M, Small (V)) = 1)
+            then
+               Walk (M * Small (V) ** R, Mf * Real (V) ** R, R - 1);
+            end if;
+         end loop;
+      end Walk;
+   begin
+      for P in 2 .. Table_Size loop
+         exit when P > Table_Size / P;
+         for J in 1 .. Table_Size / (P * P) loop
+            Free (J * P * P) := False;
+         end loop;
+      end loop;
+      Walk (1, 1.0, 2 * K - 1);
+      return Total;
+   end Powerful_Walk_Count;
    function Powerful_Numbers
      (Low, High : BI.Big_Integer; K : BI.Big_Integer := 2)
       return Math_Prime_Util.Vec.Int_Vector
@@ -645,6 +724,131 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
    function Powerful_Numbers (High : BI.Big_Integer)
       return Math_Prime_Util.Vec.Int_Vector is
      (Powerful_Numbers (1, High, 2));
+   --  Most values that one window of Powerful_Above_U64 is sized to hold.
+   Powerful_Window_Values : constant := 65_536;
+   --  Largest factor by which one estimate moves away from its start.
+   Powerful_Growth_Limit : constant Real := 4_294_967_296.0;
+   --  An integer near a nonnegative X: exact below 2**30, and within a
+   --  relative error of 2**(-30) above; only estimates use it.
+   function From_Real (X : Real) return Big
+     with Pre => X >= 0.0;
+   function From_Real (X : Real) return Big is
+     (if X < 1_073_741_824.0 then Small (Natural (Real'Floor (X)))
+      else From_Real (X / 1_073_741_824.0) * Two ** 30);
+   --  The N-th K-powerful integer where it is above U64. Low is a point
+   --  with the exact count Count of K-powerful integers in 1 .. Low (first
+   --  2**64 - 1 and the native count). The count grows as X**(1/K), so the
+   --  point with the count Target is near Low * (Target / Count)**K. While
+   --  more than Powerful_Window_Values integers remain, a step goes to the
+   --  estimate for an index a margin below N and counts Low + 1 .. Estimate
+   --  exactly; the step is halved toward Low while that count reaches N.
+   --  Then windows above Low, sized by the same estimate, are listed one at
+   --  a time (each list is released after use) until one holds the index.
+   --  Constraint_Error where the window that holds the value is not within
+   --  Powerful_Range_Supported.
+   --  An upper bound of the count of K-powerful integers in 1 .. X, where
+   --  X = (Powerful_Root_Limit + 1)**(K + 1) - 1 is the largest High that
+   --  Powerful_Range_Supported accepts. A K-powerful N up to X is r**K * s
+   --  with r = rad (N) at most R = X**(1/K), at most T primes in r (the
+   --  primorial of T is at most R), and s a product of those primes with
+   --  at most L = log2 (X) factors. So the count is at most
+   --  R * Binomial (L + T, T); R and L are rounded up.
+   function Powerful_Count_Bound (K : Natural) return Big
+     with Pre => K >= 2;
+   function Powerful_Count_Bound (K : Natural) return Big is
+      type Prime_Table is array (1 .. 16) of Positive;
+      Primes : constant Prime_Table :=
+        [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53];
+      --  2**24 is above Powerful_Root_Limit + 1.
+      L : constant Big := Small (24 * (K + 1));
+      Root : constant Big := From_Real
+        (Exp (Real (K + 1) / Real (K)
+              * Log (Real (Powerful_Root_Limit + 1)))) + 1;
+      Primorial : Big := 1;
+      Choose : Big := 1;
+      T : Natural := 0;
+   begin
+      for P of Primes loop
+         exit when Primorial * Small (P) > Root;
+         Primorial := Primorial * Small (P);
+         T := T + 1;
+         Choose := Choose * (L + Small (T)) / Small (T);
+      end loop;
+      return Root * Choose;
+   end Powerful_Count_Bound;
+   function Powerful_Above_U64 (N : Big; K : Natural) return Big
+     with Pre => K >= 2 and then N > 3;
+   function Powerful_Above_U64 (N : Big; K : Natural) return Big is
+      Kb : constant Big := Small (K);
+      Low : Big := Two_64 - 1;
+      --  The native count includes one; no integer above one reaches U64
+      --  when K is above 63.
+      Count : Big :=
+        (if K > 63 then 1 else To_Big (Nf.Powerful_Count (U64'Last, U64 (K))));
+      Rest, Est, High : Big;
+      Total : Big := 0;
+      Moved : Boolean;
+      --  A point above Low whose count is near Target (above Count).
+      function Estimate (Target : Big) return Big;
+      function Estimate (Target : Big) return Big is
+         Ratio : constant Real := To_Real (Target) / To_Real (Count);
+         Factor : constant Real :=
+           (if Real (K) * Log (Ratio) >= Log (Powerful_Growth_Limit)
+            then Powerful_Growth_Limit else Ratio ** K);
+      begin
+         return Low + Larger
+           (From_Real (To_Real (Low) * Real'Max (Factor - 1.0, 0.0)), 1);
+      end Estimate;
+   begin
+      --  No supported window holds a value whose index is above the bound;
+      --  the search past that bound would not end in time.
+      if N > Powerful_Count_Bound (K) then
+         Unsupported ("nth_powerful: index above the supported range");
+      end if;
+      loop
+         Rest := N - Count;
+         Moved := False;
+         if Rest > Powerful_Window_Values then
+            Est := Estimate (N - Rest / 32 - 1_024);
+            while Est > Low loop
+               if Powerful_Range_Supported (Low + 1, Est, Kb) then
+                  Total := Count + Powerful_Walk_Count (Low + 1, Est, K);
+                  exit when Total < N;
+               end if;
+               Est := Low + (Est - Low) / 2;
+            end loop;
+            if Est > Low then
+               Low := Est;
+               Count := Total;
+               Moved := True;
+            end if;
+         end if;
+         if not Moved then
+            Rest := (if Rest > Powerful_Window_Values
+                     then Small (Powerful_Window_Values) else Rest);
+            High := Estimate (Count + Rest + Rest / 4 + 16);
+            while not Powerful_Range_Supported (Low + 1, High, Kb)
+              and then High - Low > 1
+            loop
+               High := Low + (High - Low) / 2;
+            end loop;
+            if not Powerful_Range_Supported (Low + 1, High, Kb) then
+               Unsupported ("nth_powerful: roots above the limit");
+            end if;
+            declare
+               Found : constant Vc.Int_Vector :=
+                 Powerful_Numbers (Low + 1, High, Kb);
+               Size : constant Big := Small (Natural (Found.Length));
+            begin
+               if Size >= N - Count then
+                  return Found.Element (Nat (N - Count));
+               end if;
+               Count := Count + Size;
+               Low := High;
+            end;
+         end if;
+      end loop;
+   end Powerful_Above_U64;
    function Nth_Powerful
      (N : BI.Big_Integer; K : BI.Big_Integer := 2) return Optional_Big is
    begin
@@ -660,9 +864,6 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
       declare
          Kn : constant Natural := Nat (K);
          Native : Int.Optional_U64;
-         Rest : Big;
-         Low : Big := Two_64;
-         Width : Big := Two ** 32;
       begin
          if Fits_U64 (N) then
             Native := Nf.Nth_Powerful (To_U64 (N), U64 (Kn));
@@ -670,35 +871,7 @@ package body Math_Prime_Util.Big.Family_Nth with SPARK_Mode => Off is
                return Defined_Value (To_Big (Native.Value));
             end if;
          end if;
-         --  The value is above U64: count past the native values, then
-         --  list the powerful integers in doubling windows from 2**64.
-         --  The native count includes one; no integer above one reaches
-         --  U64 when K is above 63.
-         Rest := N - (if Kn > 63 then 1
-                      else To_Big (Nf.Powerful_Count (U64'Last, U64 (Kn))));
-         if Rest > Powerful_List_Limit then
-            Unsupported ("nth_powerful: index too far above U64");
-         end if;
-         loop
-            declare
-               High : constant Big := Low + Width - 1;
-            begin
-               if not Powerful_Range_Supported (Low, High, K) then
-                  Unsupported ("nth_powerful: roots above the limit");
-               end if;
-               declare
-                  Found : constant Vc.Int_Vector :=
-                    Powerful_Numbers (Low, High, K);
-               begin
-                  if Length_Of (Found) >= Rest then
-                     return Defined_Value (Found.Element (Nat (Rest)));
-                  end if;
-                  Rest := Rest - Length_Of (Found);
-               end;
-               Low := High + 1;
-               Width := Width * 2;
-            end;
-         end loop;
+         return Defined_Value (Powerful_Above_U64 (N, Kn));
       end;
    end Nth_Powerful;
 end Math_Prime_Util.Big.Family_Nth;
