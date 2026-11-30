@@ -5,6 +5,7 @@ with Compat_Ranges;
 with Compat_Range_Helpers;
 with Compat_Top_Lucky;
 with Test_Timing_Tests;
+with Part_Filter_Tests;
 with Compat_Bits;
 with Compat_Big_Arith;
 with Prop_Big_Arith;
@@ -128,6 +129,7 @@ package body All_Suites is
       Result.Add_Test (Test_Fixture_Support.Suite);
       Result.Add_Test (Compat_Top_Lucky.Suite);
       Result.Add_Test (Test_Timing_Tests.Suite);
+      Result.Add_Test (Part_Filter_Tests.Suite);
       Result.Add_Test (Compat_Iter.Suite);
       Result.Add_Test (Compat_Iter_Ranges.Suite);
       Result.Add_Test (Compat_Int.Suite);

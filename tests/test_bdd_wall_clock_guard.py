@@ -24,7 +24,7 @@ def gate_tree(limit):
         (root / "tests/src/nested").mkdir(parents=True)
         shutil.copy2(ROOT / "tools/gate.sh", root / "tools/gate.sh")
         (root / "tools/gate_verdict.sh").write_text("")
-        for name in ("test_check_bdd.py", "check_bdd.py"):
+        for name in ("test_check_bdd.py", "check_bdd.py", "test_gate_parts.py"):
             (root / "tools" / name).write_text("")
         # A sentinel stops accepted sources at the first build, without Alire.
         gate = root / "tools/gate.sh"
