@@ -5,7 +5,7 @@ version = "0.1.0-dev"
 authors = ["Kevin J. Rice"]
 maintainers = ["Kevin J. Rice <justanyone@gmail.com>"]
 maintainers-logins = ["justanyone"]
-licenses = "GPL-1.0-or-later OR Artistic-1.0-Perl"
+licenses = "MIT"
 
 executables = ["test_runner"]
 
