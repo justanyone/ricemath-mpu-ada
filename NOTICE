@@ -5,11 +5,12 @@ Copyright (c) 2026 Kevin J. Rice and contributors (the Ada code).
 This work is a derivative of Math::Prime::Util (MPU) 0.75,
 Copyright (c) 2011-2026 Dana Jacobsen <dana@acm.org>,
 https://github.com/danaj/Math-Prime-Util (commit 581c217bb530c4343edec182df72036623c9ceea).
-It is distributed under the same terms as MPU and Perl itself: the GNU General
-Public License, version 1 or (at your option) any later version, or the
-Artistic License (Perl, version 1). See LICENSE. You may choose either license.
+This derivative Ada port is distributed under the MIT License with Dana
+Jacobsen's permission dated 2026-11-22, as reported by the owner. See
+docs/LICENSE-MIT and docs/licence-permission.md. The owner holds the permission
+record. The upstream reference copy retains its original terms.
 
-Statement of changes (Artistic License, section 3): MPU's C and Perl
+Statement of changes: MPU's C and Perl
 algorithms were translated into Ada, with changes to types, error handling and
 structure. All changes are recorded in the git history of this repository.
 
@@ -29,6 +30,6 @@ differences and review limits are listed in
 [docs/upstream-findings.md](docs/upstream-findings.md).
 
 The cipher replay in tests/src/compat_random.adb uses the plaintext test
-vector from reference/mpu/t/35-cipher.t under the MPU terms above.
+vector from reference/mpu/t/35-cipher.t under the MPU terms in reference/mpu/LICENSE.
 
 MPU is not affiliated with this port and has not endorsed it.
