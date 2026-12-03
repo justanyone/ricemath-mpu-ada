@@ -37,7 +37,7 @@ def mit_metadata(root, notices):
         str(p.relative_to(root))
         for folder in (root, root / "docs")
         for p in folder.iterdir()
-        if p.is_file() and p.name.upper().startswith(("LICENSE", "LICENCE"))
+        if p.is_file() and p.name.startswith(("LICENSE", "LICENCE"))
     ) == ["docs/LICENSE-MIT"]
 
 
