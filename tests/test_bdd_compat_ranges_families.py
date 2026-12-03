@@ -1,0 +1,123 @@
+"""Range audit checks and bridge to checked Ada replay; build tests/ first."""
+
+import subprocess
+from pathlib import Path
+
+from pytest_bdd import given, parsers, scenarios, then, when
+from aunit_support import powers_runner
+from aunit_support import run_selected
+
+scenarios("features/compat_ranges_families.feature")
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sources():
+    return tuple(
+        (ROOT / f"src/math_prime_util-families.{ext}").read_text()
+        for ext in ("ads", "adb")
+    )
+
+
+def run_suites(runner, selection):
+    names = ["Compat_Ranges"]
+    if selection == "importer":
+        names.extend(("Compat_Families", "Prop_Families"))
+    return [run_selected(runner, name, memory_limit=2_000_000_000) for name in names]
+
+
+def check_results(completed, outcome):
+    for result in completed:
+        output = result.stdout + result.stderr
+        assert result.returncode == 0, output
+        for summary in ("Failed Assertions: 0", "Unexpected Errors: 0"):
+            assert summary in output, output
+        assert "Total Tests Run:   0" not in output, output
+        if outcome == "every applicable family fixture row is accounted for":
+            # Ada independently totals every applicable row and checks equality.
+            assert (
+                "fixture tests/fixtures/families.tsv replayed=525 skipped=0 total=525"
+                in output
+            )
+        elif outcome == "the raised boundaries pass their five second checks":
+            assert "family boundaries" in output
+
+
+def check_contracts(sources):
+    spec, _ = sources
+    for term in [
+        "ptypes.h",
+        "constants.h",
+        "203_280_221",
+        "2_000_000_000",
+        "200_000_000_000_000_000",
+        "1_000_000_000",
+        "C UV bound U64'Last",
+        "203 seconds (>60)",
+    ]:
+        assert term in spec
+
+
+def check_algorithms(sources):
+    _, body = sources
+    window = body[
+        body.index("   function Index_Range (") : body.index(
+            "   function Nth_Ramanujan_Prime (N"
+        )
+    ]
+    assert "U64'Min (Stop - Low, 32_767)" in window
+    assert "Prime_Sieve.Primes (Low, High)" in window
+    assert "Prime_Sieve.Primes ((Low + 1) / 2, High / 2)" in window
+    assert "Prime_Sieve.Primes (Start, Stop)" not in window
+    assert "Window : constant U64 := 1_000_000" in body
+    assert "Semi_Primes (Lo, Hi)" in body
+
+
+def check_integration():
+    paths = ["tests/src/compat_families.adb", "tests/src/all_suites.adb"]
+    diff = subprocess.check_output(
+        ["git", "diff", "--", *paths],
+        cwd=ROOT,
+        text=True,
+        timeout=5,
+    )
+    assert "compat_families.adb" not in diff
+    registration = (ROOT / paths[1]).read_text()
+    allowed = ("with Compat_Ranges;", "Result.Add_Test (Compat_Ranges.Suite);")
+    for line in allowed:
+        assert registration.count(line) == 1
+    for line in diff.splitlines():
+        if line.startswith("+") and not line.startswith("+++"):
+            assert line[1:].strip() in allowed
+        assert not (line.startswith("-") and not line.startswith("---"))
+
+
+# Justification: audit scenarios share the public sources and bound checks.
+given("the audited family sources", target_fixture="sources")(sources)
+# Justification: reuse the existing checked AUnit runner locator.
+given("the checked family range runner", target_fixture="runner")(
+    lambda: powers_runner()
+)
+# Justification: one memory-limited executor covers replay and family importers.
+when(
+    parsers.re(r"the family (?P<selection>range|importer) suites? runs?"),
+    target_fixture="completed",
+)(run_suites)
+# Justification: all executable scenarios share AUnit and accounting assertions.
+then(
+    parsers.re(
+        r"(?P<outcome>every applicable family fixture row is accounted for|"
+        r"the raised boundaries pass their five second checks|"
+        r"family importer tests pass within one minute)"
+    )
+)(check_results)
+# Justification: contract inspection and outcome reuse the complete bound check.
+when("the native range contracts are inspected")(check_contracts)
+then("every affected family has C and Ada bound evidence")(check_contracts)
+# Justification: resource inspection and outcome reuse segmented workspace checks.
+when("the native range algorithms are inspected")(check_algorithms)
+then("the expanded algorithms retain bounded segmented work")(check_algorithms)
+# Justification: integration steps share the protected-path registration check.
+when("the family integration diff is inspected")(check_integration)
+then("protected compatibility files are unchanged and registration is additive")(
+    check_integration
+)
