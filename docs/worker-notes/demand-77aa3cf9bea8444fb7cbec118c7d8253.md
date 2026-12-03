@@ -4,3 +4,5 @@ Correct test formatting and ensure pytest-bdd step registrations are statically 
 Run focused checks and the declared project gate without changing library code or generated STATUS.md.
 Moved the licence into docs/ per the explicit post-check finding and updated README, NOTICE and BDD checks; explicit step registration resolves Vulture's false positives without suppressions.
 Ruff and Vulture pass. Pytest cannot collect BDD scenarios because pytest-bdd is absent; direct assertion execution caught the permission document being misclassified as a licence; corrected the licence filename check. Gate initially failed because Alire tried writing /run/user/1000; rerunning with TMPDIR under obj/.
+All four licence/permission assertion steps now pass directly, including the single docs/LICENSE-MIT check. TMPDIR alone did not redirect Alire's runtime file; retrying the gate with XDG_RUNTIME_DIR inside obj/ as well.
+XDG_RUNTIME_DIR fixed Alire's sandbox error; the gate is now compiling the development profile. No library source, generated STATUS.md or dependency manifest changes were needed.
