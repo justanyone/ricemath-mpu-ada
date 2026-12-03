@@ -7,3 +7,4 @@ Ruff and Vulture pass. Pytest cannot collect BDD scenarios because pytest-bdd is
 All four licence/permission assertion steps now pass directly, including the single docs/LICENSE-MIT check. TMPDIR alone did not redirect Alire's runtime file; retrying the gate with XDG_RUNTIME_DIR inside obj/ as well.
 XDG_RUNTIME_DIR fixed Alire's sandbox error; the gate is now compiling the development profile. No library source, generated STATUS.md or dependency manifest changes were needed.
 Final focused Ruff, formatting, Vulture and whitespace checks pass; the gate continues through development compilation with the runtime-directory workaround.
+- 2026-12-03T05:32:28Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: LICENSE, NOTICE, README.md, alire.toml, docs/LICENSE-MIT, docs/licence-permission.md, docs/worker-notes/demand-77aa3cf9bea8444fb7cbec118c7d8253.md, tests/alire.toml, tests/features/mit_licence.feature, tests/test_bdd_mit_licence.py.
