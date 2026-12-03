@@ -160,7 +160,7 @@ The performance goal is within 1.5x of the C; the table shows where it is not me
 ## Branches
 `main` holds releases. Work lands on `dev-mpuada-NNN` branches through pull requests.
 ## License
-MIT. See [LICENSE-MIT](LICENSE-MIT) and [NOTICE](NOTICE).
+MIT. See [LICENSE-MIT](docs/LICENSE-MIT) and [NOTICE](NOTICE).
 This port derives from Math::Prime::Util by Dana Jacobsen, with MIT licensing
 permitted by its author on 2026-11-22; see the [permission record](docs/licence-permission.md).
 The upstream reference copy retains its own licence.

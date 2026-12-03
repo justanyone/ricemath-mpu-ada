@@ -7,7 +7,7 @@ Copyright (c) 2011-2026 Dana Jacobsen <dana@acm.org>,
 https://github.com/danaj/Math-Prime-Util (commit 581c217bb530c4343edec182df72036623c9ceea).
 This derivative Ada port is distributed under the MIT License with Dana
 Jacobsen's permission dated 2026-11-22, as reported by the owner. See
-LICENSE-MIT and docs/licence-permission.md. The owner holds the permission
+docs/LICENSE-MIT and docs/licence-permission.md. The owner holds the permission
 record. The upstream reference copy retains its original terms.
 
 Statement of changes: MPU's C and Perl
