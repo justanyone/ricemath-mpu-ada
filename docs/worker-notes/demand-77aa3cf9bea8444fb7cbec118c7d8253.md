@@ -23,3 +23,5 @@ Continued waiting for the declared gate; all focused checks and development, rel
 Continued waiting for the declared gate; all focused checks and development, release and checked test builds have passed.
 Continued waiting for the declared gate; all focused checks and development, release and checked test builds have passed.
 Continued waiting for the declared gate; all focused checks and development, release and checked test builds have passed.
+Continued waiting for the declared gate; all focused checks and development, release and checked test builds have passed.
+Finished: gate green, 716 tests passed with zero failures/errors (four parts, 590 seconds); status, bigint coverage and prove/cover script tests passed. Gate's pytest phase was explicitly skipped because pytest-bdd is unavailable; the focused pytest attempt documented that absence, and all licence assertions passed directly. Ruff and Vulture are clean; root licence moved to docs/LICENSE-MIT and all task references updated.
