@@ -34,6 +34,8 @@ procedure Random_Demo is
    Value : U64;
 begin
    Random.Srand (Gen, 42, Value);
+   Random.Urandomr (Gen, 0, 0, Value);
+   Put_Line ("singleton range:" & U64'Image (Value));
    for Roll in 1 .. 3 loop
       Random.Urandomr (Gen, 1, 6, Value);
       Put_Line ("die roll" & Natural'Image (Roll) & " is between 1 and 6: "
@@ -45,6 +47,7 @@ end Random_Demo;
 Expected output (`examples/expected/random_demo.txt`):
 
 ```text
+singleton range: 0
 die roll 1 is between 1 and 6: TRUE
 die roll 2 is between 1 and 6: TRUE
 die roll 3 is between 1 and 6: TRUE

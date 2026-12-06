@@ -38,7 +38,7 @@ procedure Factoring is
 begin
    Put ("360 =");
    for I in 1 .. Factors_360.Count loop
-      Put (" " & U64'Image (Factors_360.Value (I)));
+      Put (U64'Image (Factors_360.Value (I)));
    end loop;
    New_Line;
    Put_Line ("factor count of 1:" & Natural'Image (Factors_1.Count));

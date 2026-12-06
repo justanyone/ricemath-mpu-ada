@@ -72,7 +72,7 @@ PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_cover.py
 # Guide examples: build the examples crate (its path dependency is this library), run each program
 # and compare its stdout byte for byte with examples/expected/<name>.txt. No network is used.
 step guide-examples
-(cd examples && nice -n 10 alr -n build --development)
+(cd examples && nice -n 10 alr -n build --development --profiles=math_prime_util=development)
 mkdir -p obj/guide-examples
 for name in getting_started primality sieve_and_counts factoring arithmetic_functions modular \
   combinatorics families iterators vectors_and_sets random_demo proving bigint errors_and_contracts; do
