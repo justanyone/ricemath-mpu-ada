@@ -11,13 +11,13 @@ procedure Vectors_And_Sets is
    Primes_10_20 : constant Sieve.Prime_Vectors.Vector := Sieve.Primes (10, 20);
 begin
    Put ("divisors of 12:");
-   for D of Divisors_12 loop
-      Put (U64'Image (D));
+   for I in 1 .. Natural (Divisors_12.Length) loop
+      Put (U64'Image (Divisors_12.Element (I)));
    end loop;
    New_Line;
    Put ("primes from 10 to 20:");
-   for P of Primes_10_20 loop
-      Put (U64'Image (P));
+   for I in 1 .. Natural (Primes_10_20.Length) loop
+      Put (U64'Image (Primes_To_10.Element (I)));
    end loop;
    New_Line;
    Put_Line ("number of primes from 10 to 20:"

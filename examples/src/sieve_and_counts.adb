@@ -12,8 +12,8 @@ procedure Sieve_And_Counts is
    Sum_To_100    : constant Int.Optional_U64 := Sieve.Sum_Primes (2, 100);
 begin
    Put_Line ("count of primes up to 10:" & Natural'Image (Natural (Primes_To_10.Length)));
-   for P of Primes_To_10 loop
-      Put_Line ("prime:" & U64'Image (P));
+   for I in 1 .. Natural (Primes_To_10.Length) loop
+      Put_Line ("prime:" & U64'Image (Primes_To_10.Element (I)));
    end loop;
    if Next_After_10.Defined then
       Put_Line ("next prime after 10:" & U64'Image (Next_After_10.Value));
