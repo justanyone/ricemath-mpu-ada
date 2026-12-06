@@ -1,0 +1,20 @@
+name = "mpuada_guide_examples"
+description = "Runnable examples for the math_prime_util guide"
+version = "0.1.0"
+
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <justanyone@gmail.com>"]
+maintainers-logins = ["justanyone"]
+licenses = "MIT"
+website = "https://github.com/justanyone/ricemath-mpu-ada"
+
+[[depends-on]]
+gnat = ">=16"
+math_prime_util = "*"
+
+[[pins]]
+math_prime_util = { path = ".." }
+
+[build-switches]
+"*".ada_version = "Ada2022"
+"*".compile_checks = "Errors"
