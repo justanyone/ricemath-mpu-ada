@@ -4,6 +4,7 @@ with Math_Prime_Util.Big.Primality;
 
 procedure Bigint is
    use Ada.Text_IO;
+   use type Math_Prime_Util.Big.Primality.Prime_Result;
 
    Mersenne_89 : constant Math_Prime_Util.Big.BI.Big_Integer :=
      Math_Prime_Util.Big.Value ("618970019642690137449562111");
