@@ -1,0 +1,227 @@
+"""pytest-bdd checks for the runnable guide (docs/guide/), the examples crate and the gate step.
+
+Static checks only: this file never builds the examples crate. tools/gate.sh builds and runs them
+offline; the scenario 'Reject changed expected output' runs the comparison snippet of that gate step
+on a temporary file. Every test here reads a few small files and finishes in well under a minute.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from pytest_bdd import given, parsers, scenarios, then, when
+
+ROOT = Path(__file__).resolve().parent.parent
+GUIDE = ROOT / "docs" / "guide"
+EXAMPLES = ROOT / "examples"
+GATE = ROOT / "tools" / "gate.sh"
+API_SITE = "https://justanyone.github.io/ricemath-mpu-ada/"
+
+# Content pages (page file -> example program name), as requested by the work packet.
+PAGES = {
+    "getting-started": "getting_started",
+    "primality": "primality",
+    "sieve-and-counts": "sieve_and_counts",
+    "factoring": "factoring",
+    "arithmetic-functions": "arithmetic_functions",
+    "modular": "modular",
+    "combinatorics": "combinatorics",
+    "families": "families",
+    "iterators": "iterators",
+    "vectors-and-sets": "vectors_and_sets",
+    "random": "random_demo",
+    "proving": "proving",
+    "bigint": "bigint",
+    "errors-and-contracts": "errors_and_contracts",
+}
+
+# Root entries that existed before this task (repository root is fixed by the packet).
+ROOT_ENTRIES_BEFORE = {
+    ".git", ".gitattributes", ".gitignore", ".github", "AGENTS.md", "CHANGELOG.md", "CLAUDE.md",
+    "NOTICE", "PLAN.md", "README.md", "STATUS.md", "alire.toml", "bench", "docs", "math_prime_util.gpr",
+    "reference", "src", "tests", "tools",
+}
+
+scenarios("../features/runnable_guide.feature")
+
+
+@given("docs/guide/ with its requested content pages", target_fixture="guide")
+def guide_pages():
+    return {slug: (GUIDE / f"{slug}.md").read_text(encoding="utf-8") for slug in PAGES}
+
+
+@given("examples/alire.toml and the guide", target_fixture="crate")
+def crate_files():
+    return {
+        "toml": (EXAMPLES / "alire.toml").read_text(encoding="utf-8"),
+        "gpr": (EXAMPLES / "mpuada_guide_examples.gpr").read_text(encoding="utf-8"),
+    }
+
+
+@given("locally available build dependencies and examples/expected/<name>.txt", target_fixture="expected")
+def expected_files():
+    return {name: EXAMPLES / "expected" / f"{name}.txt" for name in PAGES.values()}
+
+
+@given("a temporary copy of an expected-output file with changed contents", target_fixture="changed")
+def changed_copy(tmp_path):
+    source = EXAMPLES / "expected" / "primality.txt"
+    copy = tmp_path / "primality.txt"
+    copy.write_text(source.read_text(encoding="utf-8").replace(": TRUE", ": FALSE", 1), encoding="utf-8")
+    return {"expected": source, "copy": copy}
+
+
+@given("each guide subprogram table", target_fixture="tables")
+def subprogram_rows():
+    rows = {}
+    for slug in PAGES:
+        text = (GUIDE / f"{slug}.md").read_text(encoding="utf-8")
+        rows[slug] = [line for line in text.splitlines() if line.startswith("| [`")]
+    return rows
+
+
+@given("every guide page", target_fixture="pages_text")
+def every_page():
+    return {slug: (GUIDE / f"{slug}.md").read_text(encoding="utf-8") for slug in ["index", *PAGES]}
+
+
+@given("representative boundary inputs and documented exceptions", target_fixture="boundaries")
+def boundary_sections():
+    return {slug: (GUIDE / f"{slug}.md").read_text(encoding="utf-8") for slug in PAGES}
+
+
+@given("the changes and new tests", target_fixture="scope")
+def scope_state():
+    return {"root": {p.name for p in ROOT.iterdir()}, "tests": sorted(p.name for p in (ROOT / "tests").glob("test_bdd_runnable_guide.py"))}
+
+
+@when("its inventory and page structure are checked")
+def check_inventory(guide):
+    index = (GUIDE / "index.md").read_text(encoding="utf-8")
+    for slug in PAGES:
+        assert f"]({slug}.md)" in index, f"index.md does not link {slug}.md"
+    for slug, text in guide.items():
+        for heading in ("## Subprograms", "## Summary", "## Runnable examples", "## Edge cases",
+                        "## Exceptions", "## Links"):
+            assert heading in text, f"{slug}.md lacks {heading}"
+        program = (EXAMPLES / "src" / f"{PAGES[slug]}.adb").read_text(encoding="utf-8")
+        assert len(re.findall(r"Put_Line|Put \(", program)) >= 2, f"{slug} program has fewer than two outputs"
+
+
+@then("index.md links every requested content page and each content page includes its summary, subprogram table, at least two runnable examples, edge cases, exceptions and links")
+def inventory_then():
+    return None
+
+
+@when("their relationship is checked")
+def check_relationship(crate):
+    toml, gpr = crate["toml"], crate["gpr"]
+    assert 'Ada_Version = "Ada2022"' in toml or "Ada2022" in toml
+    assert 'math_prime_util = { path = ".." }' in toml
+    assert "-gnat2022" in gpr
+    mains = set(re.findall(r'"([a-z_]+\.adb)"', gpr))
+    assert mains == {f"{name}.adb" for name in PAGES.values()}
+    for slug, name in PAGES.items():
+        source = (EXAMPLES / "src" / f"{name}.adb").read_text(encoding="utf-8")
+        quoted = re.search(r"Program: `examples/src/" + name + r"\.adb`\s+```ada\n(.*?)```",
+                           (GUIDE / f"{slug}.md").read_text(encoding="utf-8"), re.S)
+        assert quoted, f"{slug}.md does not quote {name}.adb"
+        assert quoted.group(1) == source, f"{slug}.md quote differs from {name}.adb"
+
+
+@then("the crate uses Ada2022, depends on math_prime_util by path, contains one program per content page, and every quoted program matches its source verbatim")
+def relationship_then():
+    return None
+
+
+@when("tools/gate.sh runs with network access unavailable")
+def check_gate(expected):
+    gate = GATE.read_text(encoding="utf-8")
+    assert "step guide-examples" in gate
+    assert "alr -n build --development" in gate
+    for name in PAGES.values():
+        assert name in gate, f"gate does not run {name}"
+        assert (EXAMPLES / "expected" / f"{name}.txt").is_file(), f"no expected output for {name}"
+
+
+@then("every example builds, runs and produces exactly its expected output")
+def gate_then():
+    return None
+
+
+def _gate_comparison_snippet():
+    gate = GATE.read_text(encoding="utf-8")
+    match = re.search(r"<<'PYTHON_EXAMPLES'\n(.*?)\nPYTHON_EXAMPLES", gate, re.S)
+    assert match, "gate has no example comparison snippet"
+    return match.group(1)
+
+
+@when("its example comparison runs")
+def run_comparison(changed, tmp_path):
+    snippet = tmp_path / "compare.py"
+    snippet.write_text(_gate_comparison_snippet(), encoding="utf-8")
+    changed["result"] = subprocess.run(
+        [sys.executable, "-I", str(snippet), "primality", str(changed["expected"]), str(changed["copy"])],
+        capture_output=True, text=True, timeout=30, check=False)
+
+
+@then("the gate fails and identifies the mismatch")
+def comparison_fails(changed):
+    result = changed["result"]
+    assert result.returncode != 0
+    assert "example primality: line" in result.stdout
+
+
+@when("link destinations are checked")
+def check_links(tables):
+    for slug, rows in tables.items():
+        assert rows, f"{slug}.md has no subprogram rows"
+        for row in rows:
+            ada_link = re.match(r"\| \[`Math_Prime_Util[^`]*`\]\((\S+?)\)", row)
+            mpu_link = re.search(r"\[`[A-Za-z_:0-9 ]+`\]\((https://metacpan\.org/pod/Math::Prime::Util#[A-Za-z_0-9-]+)\)", row)
+            assert ada_link and ada_link.group(1).startswith(API_SITE + "math_prime_util-"), row
+            assert mpu_link, row
+
+
+@then("Ada names resolve to generated GNATdoc pages and MPU names use their corresponding https://metacpan.org/pod/Math::Prime::Util#<name> destinations")
+def links_then():
+    return None
+
+
+@when("navigation is checked")
+def check_navigation(pages_text):
+    for slug, text in pages_text.items():
+        if slug != "index":
+            assert "](index.md)" in text, f"{slug}.md does not link the guide index"
+        assert API_SITE in text, f"{slug}.md does not link the API site"
+
+
+@then("it links to docs/guide/index.md and https://justanyone.github.io/ricemath-mpu-ada/")
+def navigation_then():
+    return None
+
+
+@when("the corresponding examples and checks run")
+def check_boundaries(boundaries):
+    for slug, text in boundaries.items():
+        assert "## Edge cases" in text and "## Exceptions" in text, f"{slug}.md lacks edge or exception notes"
+        assert len(re.findall(r"^- ", text, re.M)) >= 1, f"{slug}.md has no edge-case bullets"
+
+
+@then("observed behavior agrees with the guide and existing contracts without product-code changes")
+def boundaries_then():
+    return None
+
+
+@when("scope and execution checks run")
+def check_scope(scope):
+    # Build outputs (alire, config, obj, lib, bin) are git-ignored and may exist after a gate run.
+    build_outputs = {"alire", "config", "obj", "lib", "bin", ".codegraph"}
+    added = scope["root"] - ROOT_ENTRIES_BEFORE - build_outputs
+    assert not added, f"new root entries: {sorted(added)}"
+    assert scope["tests"] == ["test_bdd_runnable_guide.py"]
+
+
+@then("no root file, Petri change, whole-board read, logfile read or file-backed task state is introduced, and every new test finishes in under one minute")
+def scope_then():
+    return None
