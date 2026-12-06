@@ -127,7 +127,7 @@ Every number below is the output of the named command, run on the final tree of 
 | Tests run and passed | 710 | `tools/gate.sh` (the line `tests-run total` of the tests-run step, the sum over its parts) |
 | Fixture files | 45 | `ls tests/fixtures/*.tsv \| wc -l` |
 | Fixture rows | 286980 | `grep -vh '^#' tests/fixtures/*.tsv \| grep -c .` |
-| STATUS.md functions done | 372 of 428 | `grep -c '^- \[x\] ' STATUS.md` |
+| STATUS.md functions done | 427 of 428 (1 `[-]`, not applicable: `is_higgs_prime`) | `python3 -I tools/status.py --check` (exit 0) |
 | SPARK proof | not measured | GNATprove is not installed; see [docs/verification.md](docs/verification.md) |
 | Statement and decision coverage | not measured | GNATcoverage is not installed; see [docs/verification.md](docs/verification.md) |
 
