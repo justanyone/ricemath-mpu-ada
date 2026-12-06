@@ -34,7 +34,7 @@ procedure Sieve_And_Counts is
 
    Primes_To_10 : constant Sieve.Prime_Vectors.Vector := Sieve.Primes (10);
    Next_After_10 : constant Int.Optional_U64 := Sieve.Next_Prime (10);
-   Sum_To_100    : constant Int.Optional_U64 := Sieve.Sum_Primes (100);
+   Sum_To_100    : constant Int.Optional_U64 := Sieve.Sum_Primes (2, 100);
 begin
    Put_Line ("count of primes up to 10:" & Natural'Image (Natural (Primes_To_10.Length)));
    for P of Primes_To_10 loop

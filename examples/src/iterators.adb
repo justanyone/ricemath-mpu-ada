@@ -11,9 +11,9 @@ procedure Iterators is
    Current : Int.Optional_U64;
 begin
    for Step in 1 .. 5 loop
-      Current := Iter.Value (Cursor);
+      Iter.Next (Cursor, Current);
       Put_Line ("prime #" & Natural'Image (Step) & ":" & U64'Image (Current.Value));
-      Iter.Next (Cursor);
    end loop;
-   Put_Line ("sixth prime:" & U64'Image (Iter.Value (Cursor).Value));
+   Iter.Next (Cursor, Current);
+   Put_Line ("sixth prime:" & U64'Image (Current.Value));
 end Iterators;

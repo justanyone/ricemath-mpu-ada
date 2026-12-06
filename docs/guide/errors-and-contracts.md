@@ -67,10 +67,11 @@ to_u64(2^64) raised Assertion_Error
 
 ## Exceptions
 
-- `Constraint_Error`: a conversion of a value that does not fit, or reading `Value` of an undefined result.
+- `Ada.Assertions.Assertion_Error`: narrowing a value that fails `Fits_U64` violates the conversion precondition with assertions enabled.
+- `Constraint_Error`: reading `Value` of an undefined discriminated result.
 - `Math_Prime_Util.Errors` exceptions are raised only for documented MPU `croak` cases; the programs in this
   guide do not trigger them.
-- The program catches `Constraint_Error` only in the block around the conversion. No `when others` handler is used.
+- The program catches `Ada.Assertions.Assertion_Error` only in the block around the conversion. No `when others` handler is used.
 
 ## Links
 

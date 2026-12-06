@@ -10,13 +10,12 @@ A prime cursor walks the primes in order without building a list. The program is
 | Ada name | MPU name | Description |
 | --- | --- | --- |
 | [`Math_Prime_Util.Iter.Prime_Iterator`](https://justanyone.github.io/ricemath-mpu-ada/math_prime_util-iter.html#prime_iterator) | [`prime_iterator`](https://metacpan.org/pod/Math::Prime::Util#prime_iterator) | Cursor positioned at the first prime at or after Start. |
-| [`Math_Prime_Util.Iter.Value`](https://justanyone.github.io/ricemath-mpu-ada/math_prime_util-iter.html#value) | [`prime_iterator`](https://metacpan.org/pod/Math::Prime::Util#prime_iterator) | Current prime under the cursor, optional. |
-| [`Math_Prime_Util.Iter.Next`](https://justanyone.github.io/ricemath-mpu-ada/math_prime_util-iter.html#next) | [`prime_iterator`](https://metacpan.org/pod/Math::Prime::Util#prime_iterator) | Moves the cursor to the next prime. |
+| [`Math_Prime_Util.Iter.Next`](https://justanyone.github.io/ricemath-mpu-ada/math_prime_util-iter.html#next) | [`prime_iterator`](https://metacpan.org/pod/Math::Prime::Util#prime_iterator) | Returns the current prime and advances the cursor. |
 
 ## Summary
 
-`Prime_Iterator (2)` starts at 2. Each `Next` moves to the following prime, and `Value` reads the current
-one. The cursor holds no list, so memory use does not grow with the range.
+`Prime_Iterator (2)` starts at 2. Each `Next (Cursor, Current)` returns the current
+prime through `Current`, then advances to the following prime. The cursor holds no list, so memory use does not grow with the range.
 
 ## Runnable examples
 
@@ -36,11 +35,11 @@ procedure Iterators is
    Current : Int.Optional_U64;
 begin
    for Step in 1 .. 5 loop
-      Current := Iter.Value (Cursor);
+      Iter.Next (Cursor, Current);
       Put_Line ("prime #" & Natural'Image (Step) & ":" & U64'Image (Current.Value));
-      Iter.Next (Cursor);
    end loop;
-   Put_Line ("sixth prime:" & U64'Image (Iter.Value (Cursor).Value));
+   Iter.Next (Cursor, Current);
+   Put_Line ("sixth prime:" & U64'Image (Current.Value));
 end Iterators;
 ```
 
@@ -58,7 +57,7 @@ sixth prime: 13
 ## Edge cases
 
 - Starting at 2 returns 2 first; starting at 3 skips 2.
-- Reading `Value` of a cursor past the last representable prime gives an undefined result.
+- Calling `Next` past the last representable prime gives an undefined result.
 
 ## Exceptions
 
