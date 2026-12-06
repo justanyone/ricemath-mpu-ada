@@ -69,6 +69,31 @@ step prove-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_prove.py
 step cover-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_cover.py
+# Guide examples: build the examples crate (its path dependency is this library), run each program
+# and compare its stdout byte for byte with examples/expected/<name>.txt. No network is used.
+step guide-examples
+(cd examples && nice -n 10 alr -n build --development)
+mkdir -p obj/guide-examples
+for name in getting_started primality sieve_and_counts factoring arithmetic_functions modular \
+  combinatorics families iterators vectors_and_sets random_demo proving bigint errors_and_contracts; do
+  examples/bin/"$name" > "obj/guide-examples/$name.txt" || { echo "== gate: red: example $name exit $?"; exit 1; }
+  PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I - "$name" "examples/expected/$name.txt" "obj/guide-examples/$name.txt" <<'PYTHON_EXAMPLES'
+import sys
+from pathlib import Path
+
+name, expected_path, actual_path = sys.argv[1:4]
+expected = Path(expected_path).read_bytes().splitlines()
+actual = Path(actual_path).read_bytes().splitlines()
+if expected != actual:
+    for number, (want, got) in enumerate(zip(expected, actual + [b""] * len(expected)), 1):
+        if want != got:
+            print(f"example {name}: line {number} differs: expected {want!r}, got {got!r}")
+            break
+    else:
+        print(f"example {name}: line count differs: expected {len(expected)}, got {len(actual)}")
+    sys.exit(1)
+PYTHON_EXAMPLES
+done
 step pytest-bdd
 if [ -n "$gate_nested" ]; then
   echo "pytest-bdd skipped: this gate was started by a pytest test"
