@@ -1,0 +1,29 @@
+with "math_prime_util.gpr";
+
+project Mpuada_Guide_Examples is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj";
+   for Exec_Dir use "bin";
+   for Create_Missing_Dirs use "True";
+   for Main use
+     ("getting_started.adb",
+      "primality.adb",
+      "sieve_and_counts.adb",
+      "factoring.adb",
+      "arithmetic_functions.adb",
+      "modular.adb",
+      "combinatorics.adb",
+      "families.adb",
+      "iterators.adb",
+      "vectors_and_sets.adb",
+      "random_demo.adb",
+      "proving.adb",
+      "bigint.adb",
+      "errors_and_contracts.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata");
+   end Compiler;
+
+end Mpuada_Guide_Examples;
