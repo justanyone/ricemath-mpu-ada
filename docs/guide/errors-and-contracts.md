@@ -15,8 +15,8 @@ in the development build. The program is `examples/src/errors_and_contracts.adb`
 
 ## Summary
 
-An undefined `Optional_U64` is a normal answer for an overflow. A conversion that does not fit raises
-`Constraint_Error`. Contracts (`Pre` and `Post`) are checked in the development build (`-gnata`).
+An undefined `Optional_U64` is a normal answer for an overflow. A conversion that does not fit violates
+its precondition and raises `Ada.Assertions.Assertion_Error` with assertions enabled. Contracts (`Pre` and `Post`) are checked in the development build (`-gnata`).
 
 ## Runnable examples
 
