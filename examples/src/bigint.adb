@@ -12,8 +12,8 @@ procedure Bigint is
      Math_Prime_Util.Big.Value ("100000000000000000000");
 begin
    Put_Line ("value: " & Math_Prime_Util.Big.Image (Mersenne_89));
-   Put_Line ("2^89-1 is prime: "
-             & Boolean'Image (Math_Prime_Util.Big.Primality.Is_Prime (Mersenne_89) = 2));
+   Put_Line ("2^89-1 is probable prime: "
+             & Boolean'Image (Math_Prime_Util.Big.Primality.Is_Prime (Mersenne_89) /= 0));
    Put_Line ("10^20 is prime: "
              & Boolean'Image (Math_Prime_Util.Big.Primality.Is_Prime (Ten_Pow_20) = 2));
    Put_Line ("10^20 + 1 is prime: "

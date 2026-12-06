@@ -16,8 +16,9 @@ Values beyond 128 bits use `Math_Prime_Util.Big`. Create them from text with `Va
 
 ## Summary
 
-`Big.Value` accepts decimal text. `Big.Primality.Is_Prime` returns the same 0/2 result code as the native
-`Is_Prime`, so the program compares it with 2.
+`Big.Value` accepts decimal text. `Big.Primality.Is_Prime` returns 0 for composite,
+2 for prime below 2^64, and 1 for a probable prime above that boundary. The program
+checks for a nonzero result for 2^89 - 1; that test does not produce a proof.
 
 ## Runnable examples
 
@@ -38,8 +39,8 @@ procedure Bigint is
      Math_Prime_Util.Big.Value ("100000000000000000000");
 begin
    Put_Line ("value: " & Math_Prime_Util.Big.Image (Mersenne_89));
-   Put_Line ("2^89-1 is prime: "
-             & Boolean'Image (Math_Prime_Util.Big.Primality.Is_Prime (Mersenne_89) = 2));
+   Put_Line ("2^89-1 is probable prime: "
+             & Boolean'Image (Math_Prime_Util.Big.Primality.Is_Prime (Mersenne_89) /= 0));
    Put_Line ("10^20 is prime: "
              & Boolean'Image (Math_Prime_Util.Big.Primality.Is_Prime (Ten_Pow_20) = 2));
    Put_Line ("10^20 + 1 is prime: "
@@ -52,7 +53,7 @@ Expected output (`examples/expected/bigint.txt`):
 
 ```text
 value: 618970019642690137449562111
-2^89-1 is prime: TRUE
+2^89-1 is probable prime: TRUE
 10^20 is prime: FALSE
 10^20 + 1 is prime: FALSE
 ```

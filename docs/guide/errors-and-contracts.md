@@ -23,6 +23,7 @@ An undefined `Optional_U64` is a normal answer for an overflow. A conversion tha
 Program: `examples/src/errors_and_contracts.adb`
 
 ```ada
+with Ada.Assertions;
 with Ada.Text_IO;
 with Math_Prime_Util;
 with Math_Prime_Util.Big;
@@ -44,8 +45,8 @@ begin
       Value := Big.To_U64 (Too_Big);
       Put_Line ("unexpected value:" & U64'Image (Value));
    exception
-      when Constraint_Error =>
-         Put_Line ("to_u64(2^64) raised Constraint_Error");
+      when Ada.Assertions.Assertion_Error =>
+         Put_Line ("to_u64(2^64) raised Assertion_Error");
    end;
 end Errors_And_Contracts;
 ```
@@ -56,7 +57,7 @@ Expected output (`examples/expected/errors_and_contracts.txt`):
 factorial(20) defined: TRUE
 factorial(21) defined: FALSE
 2^64 fits U64: FALSE
-to_u64(2^64) raised Constraint_Error
+to_u64(2^64) raised Assertion_Error
 ```
 
 ## Edge cases

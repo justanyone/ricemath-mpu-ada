@@ -1,4 +1,4 @@
 value: 618970019642690137449562111
-2^89-1 is prime: TRUE
+2^89-1 is probable prime: TRUE
 10^20 is prime: FALSE
 10^20 + 1 is prime: FALSE

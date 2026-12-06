@@ -1,3 +1,4 @@
+with Ada.Assertions;
 with Ada.Text_IO;
 with Math_Prime_Util;
 with Math_Prime_Util.Big;
@@ -19,7 +20,7 @@ begin
       Value := Big.To_U64 (Too_Big);
       Put_Line ("unexpected value:" & U64'Image (Value));
    exception
-      when Constraint_Error =>
-         Put_Line ("to_u64(2^64) raised Constraint_Error");
+      when Ada.Assertions.Assertion_Error =>
+         Put_Line ("to_u64(2^64) raised Assertion_Error");
    end;
 end Errors_And_Contracts;
