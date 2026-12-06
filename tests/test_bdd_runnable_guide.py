@@ -42,7 +42,7 @@ ROOT_ENTRIES_BEFORE = {
     "reference", "src", "tests", "tools",
 }
 
-scenarios("../features/runnable_guide.feature")
+scenarios("features/runnable_guide.feature")
 
 
 @given("docs/guide/ with its requested content pages", target_fixture="guide")
