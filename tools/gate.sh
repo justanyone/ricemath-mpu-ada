@@ -76,15 +76,17 @@ step guide-examples
 mkdir -p obj/guide-examples
 for name in getting_started primality sieve_and_counts factoring arithmetic_functions modular \
   combinatorics families iterators vectors_and_sets random_demo proving bigint errors_and_contracts; do
-  examples/bin/"$name" > "obj/guide-examples/$name.txt" || { echo "== gate: red: example $name exit $?"; exit 1; }
+  nice -n 10 examples/bin/"$name" > "obj/guide-examples/$name.txt" || { echo "== gate: red: example $name exit $?"; exit 1; }
   PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I - "$name" "examples/expected/$name.txt" "obj/guide-examples/$name.txt" <<'PYTHON_EXAMPLES'
 import sys
 from pathlib import Path
 
 name, expected_path, actual_path = sys.argv[1:4]
-expected = Path(expected_path).read_bytes().splitlines()
-actual = Path(actual_path).read_bytes().splitlines()
-if expected != actual:
+expected_bytes = Path(expected_path).read_bytes()
+actual_bytes = Path(actual_path).read_bytes()
+if expected_bytes != actual_bytes:
+    expected = expected_bytes.splitlines(keepends=True)
+    actual = actual_bytes.splitlines(keepends=True)
     for number, (want, got) in enumerate(zip(expected, actual + [b""] * len(expected)), 1):
         if want != got:
             print(f"example {name}: line {number} differs: expected {want!r}, got {got!r}")
