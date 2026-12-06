@@ -1,0 +1,5 @@
+is_prime(2): TRUE
+is_prime(1): FALSE
+is_prime(2^61-1): TRUE
+is_prime(2^61+1) code: 0
+is_prime(91) code: 0

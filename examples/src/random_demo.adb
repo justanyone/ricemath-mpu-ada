@@ -10,9 +10,9 @@ procedure Random_Demo is
    Value : U64;
 begin
    Random.Srand (Gen, 42, Value);
-   Put_Line ("seeded first value:" & U64'Image (Value));
    for Roll in 1 .. 3 loop
       Random.Urandomr (Gen, 1, 6, Value);
-      Put_Line ("die roll" & Natural'Image (Roll) & ":" & U64'Image (Value));
+      Put_Line ("die roll" & Natural'Image (Roll) & " is between 1 and 6: "
+                & Boolean'Image (Value in 1 .. 6));
    end loop;
 end Random_Demo;
