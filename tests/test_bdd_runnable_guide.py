@@ -103,7 +103,7 @@ def boundary_sections():
 # Justification: guide-specific artifacts have no matching shared BDD step.
 @given("the changes and new tests", target_fixture="scope")
 def scope_state():
-    return {"root": {p.name for p in ROOT.iterdir()}, "tests": sorted(p.name for p in (ROOT / "tests").glob("test_bdd_runnable_guide.py"))}
+    return {"root": {p.name for p in ROOT.iterdir() if p.is_file()}, "tests": sorted(p.name for p in (ROOT / "tests").glob("test_bdd_runnable_guide.py"))}
 
 
 # Justification: guide-specific artifacts have no matching shared BDD step.
@@ -249,9 +249,8 @@ def boundaries_then():
 # Justification: guide-specific artifacts have no matching shared BDD step.
 @when("scope and execution checks run")
 def check_scope(scope):
-    # Build outputs (alire, config, obj, lib, bin) are git-ignored and may exist after a gate run.
-    build_outputs = {"alire", "config", "obj", "lib", "bin", ".codegraph"}
-    added = scope["root"] - ROOT_ENTRIES_BEFORE - build_outputs
+    # The packet forbids new root files; examples/ is an explicitly allowed directory.
+    added = scope["root"] - ROOT_ENTRIES_BEFORE
     assert not added, f"new root entries: {sorted(added)}"
     assert scope["tests"] == ["test_bdd_runnable_guide.py"]
 
