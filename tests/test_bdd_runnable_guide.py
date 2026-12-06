@@ -1,7 +1,7 @@
 """pytest-bdd checks for the runnable guide (docs/guide/), the examples crate and the gate step.
 
-Static checks only: this file never builds the examples crate. tools/gate.sh builds and runs them
-offline; the scenario 'Reject changed expected output' runs the comparison snippet of that gate step
+This file never builds the examples crate. tools/gate.sh builds and runs them
+offline; the offline scenario also checks already-built executables; the scenario 'Reject changed expected output' runs the comparison snippet of that gate step
 on a temporary file. Every test here reads a few small files and finishes in well under a minute.
 """
 import re
@@ -157,7 +157,15 @@ def check_gate(expected):
     assert "alr -n build --development" in gate
     for name in PAGES.values():
         assert name in gate, f"gate does not run {name}"
-        assert (EXAMPLES / "expected" / f"{name}.txt").is_file(), f"no expected output for {name}"
+        assert expected[name].is_file(), f"no expected output for {name}"
+    for name, output in expected.items():
+        binary = EXAMPLES / "bin" / name
+        if not binary.is_file():
+            pytest.skip("Build examples/ with Alire before checking executable output")
+        result = subprocess.run(["nice", "-n", "10", str(binary)],
+                                capture_output=True, timeout=3, check=False)
+        assert result.returncode == 0, (name, result.stderr)
+        assert result.stdout == output.read_bytes(), f"example {name}: output mismatch"
 
 
 # Justification: guide-specific artifacts have no matching shared BDD step.
