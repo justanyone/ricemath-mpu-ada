@@ -39,7 +39,7 @@ begin
    New_Line;
    Put ("primes from 10 to 20:");
    for I in 1 .. Natural (Primes_10_20.Length) loop
-      Put (U64'Image (Primes_To_10.Element (I)));
+      Put (U64'Image (Primes_10_20.Element (I)));
    end loop;
    New_Line;
    Put_Line ("number of primes from 10 to 20:"
