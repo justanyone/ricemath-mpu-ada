@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-bdd = pytest.importorskip("pytest_bdd", reason="BDD checks require pytest-bdd")
+pytest.importorskip("pytest_bdd", reason="BDD checks require pytest-bdd")
 from pytest_bdd import given, scenarios, then, when
 
 ROOT = Path(__file__).resolve().parent.parent
