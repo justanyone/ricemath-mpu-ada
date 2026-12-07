@@ -1,0 +1,5 @@
+euler_phi(10): 4
+moebius(6): 1
+moebius(12): 0
+mertens(10):-1
+sigma(12): 28

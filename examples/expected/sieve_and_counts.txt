@@ -1,0 +1,7 @@
+count of primes up to 10: 4
+prime: 2
+prime: 3
+prime: 5
+prime: 7
+next prime after 10: 11
+sum of primes up to 100: 1060
