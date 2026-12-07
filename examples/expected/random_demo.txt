@@ -1,0 +1,4 @@
+singleton range: 0
+die roll 1 is between 1 and 6: TRUE
+die roll 2 is between 1 and 6: TRUE
+die roll 3 is between 1 and 6: TRUE
