@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
@@ -46,6 +47,15 @@ ROOT_ENTRIES_BEFORE = {
 }
 
 scenarios("features/runnable_guide.feature")
+
+
+@pytest.fixture
+def tmp_path():
+    """Keep comparison artifacts under the build directory, including plain pytest runs."""
+    build = ROOT / "obj"
+    build.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix="guide-comparison-", dir=build) as directory:
+        yield Path(directory)
 
 
 # Justification: guide-specific artifacts have no matching shared BDD step.
