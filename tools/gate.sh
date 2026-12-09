@@ -69,6 +69,9 @@ step prove-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_prove.py
 step cover-tests
 PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/test_cover.py
+# Offline link check: relative links and anchors of README.md and docs/ (no network).
+step link-check
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/check_links.py
 # Guide examples: build the examples crate (its path dependency is this library), run each program
 # and compare its stdout byte for byte with examples/expected/<name>.txt. No network is used.
 step guide-examples

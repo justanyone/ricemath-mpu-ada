@@ -24,6 +24,11 @@ MPU reference (Perl): [https://metacpan.org/pod/Math::Prime::Util](https://metac
 - [Big integers](bigint.md): values beyond 128 bits.
 - [Errors and contracts](errors-and-contracts.md): undefined results and checked conversions.
 
+## Contributing and migration
+
+- [Contributing](../CONTRIBUTING.md): the gate, the fixtures, and how to add a function.
+- [Migrating from Perl](../migrating-from-perl.md): naming rules, `undef` and `croak` mappings, and a side-by-side example.
+
 ## Examples crate
 
 The programs live in `examples/src/`, the crate is `examples/alire.toml`, and the expected outputs are in
