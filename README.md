@@ -153,6 +153,8 @@ The performance goal is within 1.5x of the C; the table shows where it is not me
 - [PLAN.md](PLAN.md): design, phases and the open items.
 - [CHANGELOG.md](CHANGELOG.md): what each release holds.
 - [AGENTS.md](AGENTS.md): the working rules, the gate and the test practices.
+- [docs/guide/index.md](docs/guide/index.md): the runnable guide, the entry point for the documentation pages.
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) and [docs/migrating-from-perl.md](docs/migrating-from-perl.md): contributing, and moving from Perl's Math::Prime::Util.
 - [docs/](docs/): [verification.md](docs/verification.md), [performance.md](docs/performance.md),
   [mutation-testing.md](docs/mutation-testing.md), [upstream-findings.md](docs/upstream-findings.md).
 - API docs: `tools/docs.sh` runs GNATdoc; GNATdoc is not installed on the development host, so no generated API
