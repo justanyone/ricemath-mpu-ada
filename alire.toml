@@ -1,5 +1,26 @@
 name = "math_prime_util"
 description = "Ada port of Math::Prime::Util: primes, factoring, number theory"
+long-description = """
+MPUADA is an Ada 2022 port of Math::Prime::Util: primality tests, sieves, prime counts, integer factoring
+and the number-theory functions around them.
+
+## Features
+
+- Primality, prime sieves and prime counts, with native `U64` and `U128` tiers and an unbounded `Big` tier.
+- Integer factoring, arithmetic functions, combinatorics, modular arithmetic and random primes.
+- Public subprograms carry `Pre` and `Post` contracts; results are checked against the MPU 0.75 fixtures.
+
+## Example
+
+```ada
+with Ada.Text_IO;  use Ada.Text_IO;
+with Math_Prime_Util.Primality;
+procedure Run is
+begin Put_Line (Boolean'Image (Math_Prime_Util.Primality.Is_Prime (97))); end Run;
+```
+
+Guide with runnable examples: [docs/guide/index.md](https://github.com/justanyone/ricemath-mpu-ada/blob/main/docs/guide/index.md)
+"""
 version = "0.1.0-dev"
 
 authors = ["Kevin J. Rice"]
