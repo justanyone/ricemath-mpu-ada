@@ -2,7 +2,9 @@
 # Offline release check: `tools/release_check.sh [tag]`. Run it on a clean checkout of the release commit.
 # Steps (the first red step stops the run, exit 1):
 #   metadata: alire.toml has name, description (at most 72 characters), version, licenses, authors,
-#             maintainers, maintainers-logins, website and tags, none of them empty
+#             maintainers, maintainers-logins, website and tags, none of them empty; long-description
+#             is under 16384 characters, has a Features section, a five-line example and the guide link;
+#             website is the GitHub repository
 #   tag:      when a tag is given it equals v<version> and, if the tag exists in this repository, points at HEAD
 #   worktree: git status shows no change and no untracked file
 #   build:    alr -n build --release
@@ -40,6 +42,20 @@ if bad:
     sys.exit("missing or empty: " + ", ".join(bad))
 if len(manifest["description"]) > 72:
     sys.exit("description has %d characters, the limit is 72" % len(manifest["description"]))
+long = manifest.get("long-description")
+if not isinstance(long, str) or not long.strip():
+    sys.exit("missing or empty: long-description")
+if len(long) >= 16384:
+    sys.exit("long-description has %d characters, the limit is under 16384" % len(long))
+if "## Features" not in long:
+    sys.exit("long-description has no Features section")
+if "docs/guide/index.md" not in long:
+    sys.exit("long-description has no guide link")
+blocks = long.split("```")
+if len(blocks) != 3 or len(blocks[1].split("\n", 1)[1].strip("\n").splitlines()) != 5:
+    sys.exit("long-description needs one five-line example in a code block")
+if not manifest["website"].startswith("https://github.com/"):
+    sys.exit("website must point to the GitHub repository")
 ' 2>&1 || red "manifest metadata"
 step tag
 if [ -n "$tag" ]; then

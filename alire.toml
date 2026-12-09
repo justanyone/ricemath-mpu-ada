@@ -16,7 +16,8 @@ and the number-theory functions around them.
 with Ada.Text_IO;  use Ada.Text_IO;
 with Math_Prime_Util.Primality;
 procedure Run is
-begin Put_Line (Boolean'Image (Math_Prime_Util.Primality.Is_Prime (97))); end Run;
+begin Put_Line (Boolean'Image (Math_Prime_Util.Primality.Is_Prime (97)));
+end Run;
 ```
 
 Guide with runnable examples: [docs/guide/index.md](https://github.com/justanyone/ricemath-mpu-ada/blob/main/docs/guide/index.md)
