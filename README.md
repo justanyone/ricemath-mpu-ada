@@ -44,7 +44,7 @@ The library uses Ada 2022 syntax in its specs, so the crate that uses it must co
 
 ### From a checkout
 
-The crate is not yet in the Alire index for every reader. Use a local checkout and `alr` with `--use=PATH`:
+The crate is not yet published to the Alire index. Use a local checkout and `alr` with `--use=PATH`:
 
 ```
 git clone https://github.com/justanyone/ricemath-mpu-ada

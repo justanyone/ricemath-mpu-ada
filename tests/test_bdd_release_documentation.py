@@ -293,7 +293,7 @@ def metadata_then(manifest, metadata_runs):
 @given("the integrated changes", target_fixture="scope")
 def integrated_scope():
     return {"root": {p.name for p in ROOT.iterdir() if p.is_file()},
-            "tests": sorted(p.name for p in (ROOT / "tests").glob("test_bdd_release*.py"))}
+            "tests": sorted(p.name for p in (ROOT / "tests").glob("test_bdd_release_documentation*.py"))}
 
 
 # Justification: no shared step runs the scope checks for this change.
