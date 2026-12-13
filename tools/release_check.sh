@@ -28,7 +28,7 @@ try:
 except (OSError, tomllib.TOMLDecodeError) as error:
     sys.exit("alire.toml unreadable: %s" % error)
 bad = []
-for key in ("name", "description", "version", "licenses", "website"):
+for key in ("name", "description", "long-description", "version", "licenses", "website"):
     value = manifest.get(key)
     if not isinstance(value, str) or not value.strip():
         bad.append(key)
@@ -40,6 +40,24 @@ if bad:
     sys.exit("missing or empty: " + ", ".join(bad))
 if len(manifest["description"]) > 72:
     sys.exit("description has %d characters, the limit is 72" % len(manifest["description"]))
+long = manifest["long-description"]
+if len(long) >= 16384:
+    sys.exit("long-description has %d characters, the limit is below 16384" % len(long))
+absent = [w for w in ("Features", "Example:", "docs/guide/index.md") if w not in long]
+if absent:
+    sys.exit("long-description lacks: " + ", ".join(absent))
+lines = long.splitlines()
+start = lines.index("Example:") + 1
+while start < len(lines) and not lines[start].strip():
+    start += 1
+block = []
+while start < len(lines) and lines[start].startswith("    ") and lines[start].strip():
+    block.append(lines[start])
+    start += 1
+if len(block) != 5:
+    sys.exit("long-description example has %d lines, it must have 5" % len(block))
+if not manifest["website"].startswith("https://github.com/"):
+    sys.exit("website must be the GitHub repository, got %s" % manifest["website"])
 ' 2>&1 || red "manifest metadata"
 step tag
 if [ -n "$tag" ]; then
