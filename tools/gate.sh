@@ -96,6 +96,9 @@ if expected_bytes != actual_bytes:
     sys.exit(1)
 PYTHON_EXAMPLES
 done
+# Offline link check: relative links and anchors of README.md and docs/ (no external URL is fetched).
+step check-links
+PYTHONDONTWRITEBYTECODE=1 nice -n 10 python3 -I tools/check_links.py
 step pytest-bdd
 if [ -n "$gate_nested" ]; then
   echo "pytest-bdd skipped: this gate was started by a pytest test"
