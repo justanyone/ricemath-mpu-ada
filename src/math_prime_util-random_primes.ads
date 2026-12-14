@@ -26,12 +26,15 @@ package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
    generic
       type Element_Type is private;
       type Element_Array is array (Natural range <>) of Element_Type;
+   --  Shuffle Values in place; G must be seeded; empty arrays consume no
+   --  bytes.
    procedure Shuffle (G : in out Generator; Values : in out Element_Array)
      with Pre => Is_Seeded (G);
    --  XS.xs / PP.pm: vecsample. Min(K,Values'Length) ordered elements.
    generic
       type Element_Type is private;
       type Element_Array is array (Natural range <>) of Element_Type;
+   --  Sample Min(K, Values'Length) elements in order; G must be seeded.
    procedure Vecsample
      (G : in out Generator; K : U64; Values : Element_Array;
       Sample : out Element_Array)
@@ -129,42 +132,49 @@ package Math_Prime_Util.Random_Primes with SPARK_Mode => On is
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Bits in 2 .. 64)
             and then Is_Seeded (G);
+   --  Decimal digit count 1 .. 19; otherwise undefined, with G unchanged.
    procedure Random_Ndigit_Prime_Checked
      (G : in out Generator; Digit_Count : Natural;
       Value : out Int.Optional_U64)
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Digit_Count in 1 .. 19)
             and then Is_Seeded (G);
+   --  Bit count 3 .. 64; otherwise undefined, with G unchanged.
    procedure Random_Safe_Prime_Checked
      (G : in out Generator; Bits : Natural;
       Value : out Int.Optional_U64)
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Bits in 3 .. 64)
             and then Is_Seeded (G);
+   --  Bit count 4 .. 64; otherwise undefined, with G unchanged.
    procedure Random_Semiprime_Checked
      (G : in out Generator; Bits : Natural;
       Value : out Int.Optional_U64)
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Bits in 4 .. 64)
             and then Is_Seeded (G);
+   --  Bit count 3 .. 64; otherwise undefined, with G unchanged.
    procedure Random_Unrestricted_Semiprime_Checked
      (G : in out Generator; Bits : Natural;
       Value : out Int.Optional_U64)
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Bits in 3 .. 64)
             and then Is_Seeded (G);
+   --  Bit count 2 .. 64; otherwise undefined, with G unchanged.
    procedure Random_Maurer_Prime_Checked
      (G : in out Generator; Bits : Natural;
       Value : out Int.Optional_U64)
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Bits in 2 .. 64)
             and then Is_Seeded (G);
+   --  Bit count 2 .. 64; otherwise undefined, with G unchanged.
    procedure Random_Proven_Prime_Checked
      (G : in out Generator; Bits : Natural;
       Value : out Int.Optional_U64)
      with Pre => Is_Seeded (G),
           Post => Value.Defined = (Bits in 2 .. 64)
             and then Is_Seeded (G);
+   --  Bit count 2 .. 64; otherwise undefined, with G unchanged.
    procedure Random_Shawe_Taylor_Prime_Checked
      (G : in out Generator; Bits : Natural;
       Value : out Int.Optional_U64)

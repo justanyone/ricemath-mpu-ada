@@ -96,6 +96,8 @@ package Math_Prime_Util.Arith with SPARK_Mode => On is
    --  cannot share the name Divisor_Sum with the function above.)
    generic
       with function F (D : U64) return U64;
+   --  Sum F over positive divisors; overflow is undefined; F errors
+   --  propagate.
    function Generic_Divisor_Sum (N : U64) return Optional_U64;
 
    --  factor.c: aliquot_sum. Sum of positive proper divisors, zero at 0/1.

@@ -84,6 +84,7 @@ package Math_Prime_Util.Big.Sequences with SPARK_Mode => Off is
    function Frobenius_Valid (Items : Int_Vector) return Boolean is
      (for all I in Items.First_Index .. Items.Last_Index =>
         Items.Element (I) >= 1);
+   --  Largest non-representable sum; see bounds and errors above.
    function Frobenius_Number (Items : Int_Vector) return Optional_Big
      with Pre => Frobenius_Valid (Items);
 end Math_Prime_Util.Big.Sequences;
