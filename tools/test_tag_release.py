@@ -28,6 +28,8 @@ CHANGELOG = """# Changelog
 [1.0.0]: https://example.invalid/releases/tag/v1.0.0
 """
 
+NO_SECTION = "# Changelog\n## [Unreleased]\n- Nothing.\n"
+
 
 def git(repo, *args):
     """Run git in the repository and return its stdout; a failing git call fails the test."""
@@ -35,20 +37,8 @@ def git(repo, *args):
                           check=True, timeout=30).stdout
 
 
-def commit_all(repo, message):
-    """Commit every change in the repository."""
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", message)
-
-
-def write_stub(repo, name, code):
-    """Write a gate stub that exits with the given code."""
-    stub = repo / "tools" / name
-    stub.write_text("#!/bin/sh\nexit %d\n" % code, encoding="utf-8")
-
-
-def make_repo(tmp_path, manifest_version="1.0.0"):
-    """Create a repository on main with a clean commit, the tool, green stubs and a 1.0.0 CHANGELOG section."""
+def make_repo(tmp_path, manifest_version="1.0.0", gate=0, check=0, changelog=CHANGELOG):
+    """Create a clean repository on main with the tool, stubs that exit with the given codes and a CHANGELOG."""
     repo = tmp_path / "repo"
     (repo / "tools").mkdir(parents=True)
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True, timeout=30)
@@ -56,13 +46,14 @@ def make_repo(tmp_path, manifest_version="1.0.0"):
     git(repo, "config", "user.email", "owner@example.invalid")
     git(repo, "config", "commit.gpgsign", "false")
     git(repo, "config", "tag.gpgsign", "false")
-    (repo / "alire.toml").write_text('name = "math_prime_util"\nversion = "%s"\n' % manifest_version,
+    (repo / "alire.toml").write_text(f'name = "math_prime_util"\nversion = "{manifest_version}"\n',
                                      encoding="utf-8")
-    (repo / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
+    (repo / "CHANGELOG.md").write_text(changelog, encoding="utf-8")
     shutil.copy(TAG_TOOL, repo / "tools" / "tag_release.sh")
-    write_stub(repo, "gate.sh", 0)
-    write_stub(repo, "release_check.sh", 0)
-    commit_all(repo, "Prepare the repository")
+    (repo / "tools" / "gate.sh").write_text(f"#!/bin/sh\nexit {gate}\n", encoding="utf-8")
+    (repo / "tools" / "release_check.sh").write_text(f"#!/bin/sh\nexit {check}\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "Prepare the repository")
     return repo
 
 
@@ -74,9 +65,10 @@ def run_tag(repo, version="1.0.0"):
                           capture_output=True, text=True, env=env, timeout=60, check=False)
 
 
-def tag_names(repo):
-    """Return the names of all tags in the repository."""
-    return git(repo, "tag", "-l").split()
+def repo_state(repo):
+    """Return HEAD and every tag with the object it points to, so a test can see whether anything moved."""
+    return (git(repo, "rev-parse", "HEAD").strip(),
+            git(repo, "for-each-ref", "--format=%(refname) %(objectname)", "refs/tags"))
 
 
 def test_tags_checked_head_with_changelog_section(tmp_path):
@@ -106,94 +98,34 @@ def test_push_commands_are_printed_and_not_run(tmp_path):
     assert git(repo, "remote").strip() == ""
 
 
-def test_refuses_when_tag_exists_and_moves_nothing(tmp_path):
-    repo = make_repo(tmp_path)
-    git(repo, "tag", "-a", "v1.0.0", "-m", "earlier")
-    tagged = git(repo, "rev-parse", "v1.0.0^{commit}").strip()
-    git(repo, "commit", "-q", "--allow-empty", "-m", "Later commit")
-    head = git(repo, "rev-parse", "HEAD").strip()
-    assert head != tagged
-    result = run_tag(repo)
+@pytest.mark.parametrize("case, version, expected", [
+    pytest.param("tag-exists", "1.0.0", "exists", id="tag-exists"),
+    pytest.param("mismatch", "1.0.0", "alire.toml version is '0.9.0'", id="version-mismatch"),
+    pytest.param("dirty", "1.0.0", "not clean", id="dirty-tree"),
+    pytest.param("not-main", "1.0.0", "not main", id="head-not-main"),
+    pytest.param("gate-red", "1.0.0", "gate.sh is red", id="gate-red"),
+    pytest.param("check-red", "1.0.0", "release_check.sh v1.0.0 is red", id="release-check-red"),
+    pytest.param("no-section", "1.0.0", "no [1.0.0] section", id="no-changelog-section"),
+    pytest.param("bad-version", "v1.0.0", "MAJOR.MINOR.PATCH", id="malformed-v-prefix"),
+    pytest.param("bad-version", "1.0", "MAJOR.MINOR.PATCH", id="malformed-two-parts"),
+    pytest.param("bad-version", "1.0.0-rc1", "MAJOR.MINOR.PATCH", id="malformed-prerelease"),
+    pytest.param("bad-version", "", "MAJOR.MINOR.PATCH", id="malformed-empty"),
+])
+def test_refuses_and_moves_nothing(tmp_path, case, version, expected):
+    repo = make_repo(tmp_path,
+                     manifest_version="0.9.0" if case == "mismatch" else "1.0.0",
+                     gate=1 if case == "gate-red" else 0,
+                     check=1 if case == "check-red" else 0,
+                     changelog=NO_SECTION if case == "no-section" else CHANGELOG)
+    if case == "tag-exists":
+        git(repo, "tag", "-a", "v1.0.0", "-m", "earlier")
+        git(repo, "commit", "-q", "--allow-empty", "-m", "Later commit")
+    elif case == "dirty":
+        (repo / "scratch.txt").write_text("not committed\n", encoding="utf-8")
+    elif case == "not-main":
+        git(repo, "checkout", "-q", "-b", "dev-mpuada-001")
+    before = repo_state(repo)
+    result = run_tag(repo, version)
     assert result.returncode != 0, result.stdout + result.stderr
-    assert "exists" in result.stderr
-    assert git(repo, "rev-parse", "v1.0.0^{commit}").strip() == tagged
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-def test_refuses_on_manifest_version_mismatch(tmp_path):
-    repo = make_repo(tmp_path, manifest_version="0.9.0")
-    head = git(repo, "rev-parse", "HEAD").strip()
-    result = run_tag(repo)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "alire.toml version is '0.9.0'" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-def test_refuses_on_dirty_tree(tmp_path):
-    repo = make_repo(tmp_path)
-    head = git(repo, "rev-parse", "HEAD").strip()
-    (repo / "scratch.txt").write_text("not committed\n", encoding="utf-8")
-    result = run_tag(repo)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "not clean" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-def test_refuses_when_head_is_not_main(tmp_path):
-    repo = make_repo(tmp_path)
-    git(repo, "checkout", "-q", "-b", "dev-mpuada-001")
-    head = git(repo, "rev-parse", "HEAD").strip()
-    result = run_tag(repo)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "not main" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-def test_refuses_when_gate_is_red(tmp_path):
-    repo = make_repo(tmp_path)
-    write_stub(repo, "gate.sh", 1)
-    commit_all(repo, "Red gate stub")
-    head = git(repo, "rev-parse", "HEAD").strip()
-    result = run_tag(repo)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "gate.sh is red" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-def test_refuses_when_release_check_is_red(tmp_path):
-    repo = make_repo(tmp_path)
-    write_stub(repo, "release_check.sh", 1)
-    commit_all(repo, "Red release check stub")
-    head = git(repo, "rev-parse", "HEAD").strip()
-    result = run_tag(repo)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "release_check.sh v1.0.0 is red" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-def test_refuses_without_a_changelog_section(tmp_path):
-    repo = make_repo(tmp_path)
-    (repo / "CHANGELOG.md").write_text("# Changelog\n## [Unreleased]\n- Nothing.\n", encoding="utf-8")
-    commit_all(repo, "Drop the 1.0.0 section")
-    head = git(repo, "rev-parse", "HEAD").strip()
-    result = run_tag(repo)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "no [1.0.0] section" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
-
-
-@pytest.mark.parametrize("argument", ["v1.0.0", "1.0", "1.0.0-rc1", ""])
-def test_refuses_a_malformed_version_argument(tmp_path, argument):
-    repo = make_repo(tmp_path)
-    head = git(repo, "rev-parse", "HEAD").strip()
-    result = run_tag(repo, argument)
-    assert result.returncode != 0, result.stdout + result.stderr
-    assert "MAJOR.MINOR.PATCH" in result.stderr
-    assert tag_names(repo) == []
-    assert git(repo, "rev-parse", "HEAD").strip() == head
+    assert expected in result.stderr
+    assert repo_state(repo) == before
