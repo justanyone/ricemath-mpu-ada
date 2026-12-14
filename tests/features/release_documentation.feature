@@ -43,3 +43,8 @@ Feature: Release documentation, metadata and offline link validation
     Given the public Ada package specifications
     When their adjacent public subprogram comments are checked
     Then no public subprogram is undocumented
+
+  Scenario: Select the Alire compiler environment for API documentation
+    Given the public Ada package specifications
+    When GNATdoc requires the Alire compiler environment
+    Then the documentation script succeeds with zero undocumented subprograms
