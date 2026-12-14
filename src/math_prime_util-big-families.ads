@@ -25,6 +25,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
    function Primes (Low, High : BI.Big_Integer) return Int_Vector
      with Pre => Low >= 0 and then High >= 0,
           Post => (for all P of Primes'Result => P >= Low and then P <= High);
+   --  Primes in 0 .. High; High must be non-negative.
    function Primes (High : BI.Big_Integer) return Int_Vector
      with Pre => High >= 0,
           Post => (for all P of Primes'Result => P <= High);
@@ -35,6 +36,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
      with Pre => Low >= 0 and then High >= 0,
           Post => (for all P of Twin_Primes'Result =>
                      P >= Low and then P <= High);
+   --  Smaller twin-pair members in 0 .. High; High must be non-negative.
    function Twin_Primes (High : BI.Big_Integer) return Int_Vector
      with Pre => High >= 0,
           Post => (for all P of Twin_Primes'Result => P <= High);
@@ -45,6 +47,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
      with Pre => Low >= 0 and then High >= 0,
           Post => (for all P of Prime_Powers'Result =>
                      P >= Low and then P <= High);
+   --  Prime powers in 0 .. High; High must be non-negative.
    function Prime_Powers (High : BI.Big_Integer) return Int_Vector
      with Pre => High >= 0,
           Post => (for all P of Prime_Powers'Result => P <= High);
@@ -55,6 +58,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
      with Pre => Low >= 0 and then High >= 0,
           Post => (for all P of Semi_Primes'Result =>
                      P >= Low and then P <= High);
+   --  Products of two primes in 0 .. High; High must be non-negative.
    function Semi_Primes (High : BI.Big_Integer) return Int_Vector
      with Pre => High >= 0,
           Post => (for all P of Semi_Primes'Result => P <= High);
@@ -65,6 +69,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
      with Pre => K >= 0 and then Low >= 0 and then High >= 0,
           Post => (for all P of Almost_Primes'Result =>
                      P >= Low and then P <= High);
+   --  Integers in 0 .. High with K factors; K and High must be non-negative.
    function Almost_Primes (K, High : BI.Big_Integer) return Int_Vector
      with Pre => K >= 0 and then High >= 0,
           Post => (for all P of Almost_Primes'Result => P <= High);
@@ -75,6 +80,8 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
      with Pre => K >= 0 and then Low >= 0 and then High >= 0,
           Post => (for all P of Omega_Primes'Result =>
                      P >= Low and then P <= High);
+   --  Integers in 0 .. High with K distinct prime factors; non-negative
+   --  inputs.
    function Omega_Primes (K, High : BI.Big_Integer) return Int_Vector
      with Pre => K >= 0 and then High >= 0,
           Post => (for all P of Omega_Primes'Result => P <= High);
@@ -110,6 +117,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
    --  ones are the odd powers of negative numbers.
    function Next_Perfect_Power (N : BI.Big_Integer) return BI.Big_Integer
      with Post => Next_Perfect_Power'Result > N;
+   --  Nearest perfect power below N, including odd powers of negative bases.
    function Prev_Perfect_Power (N : BI.Big_Integer) return BI.Big_Integer
      with Post => Prev_Perfect_Power'Result < N;
 
@@ -118,6 +126,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
    --  smallest, Prev_Prime_Power is undefined.
    function Next_Prime_Power (N : BI.Big_Integer) return BI.Big_Integer
      with Post => Next_Prime_Power'Result > abs N;
+   --  Nearest prime power below abs N; undefined when abs N <= 2.
    function Prev_Prime_Power (N : BI.Big_Integer) return Optional_Big
      with Post => (if abs N <= 2 then not Prev_Prime_Power'Result.Defined
                    else Prev_Prime_Power'Result.Defined
@@ -142,6 +151,7 @@ package Math_Prime_Util.Big.Families with SPARK_Mode => Off is
      (Low, High : BI.Big_Integer;
       File : Ada.Text_IO.File_Type := Ada.Text_IO.Standard_Output)
      with Pre => Low >= 0 and then High >= 0;
+   --  Print primes through High, one per line; Text_IO errors propagate.
    procedure Print_Primes
      (High : BI.Big_Integer;
       File : Ada.Text_IO.File_Type := Ada.Text_IO.Standard_Output)

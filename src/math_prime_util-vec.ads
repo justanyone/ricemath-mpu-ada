@@ -34,24 +34,28 @@ package Math_Prime_Util.Vec with SPARK_Mode => Off is
    --  reference/mpu/XS.xs vecnone, alias vecany. True if any match.
    generic
       with function Predicate (Value : BI.Big_Integer) return Boolean;
+   --  True if any integer matches Predicate; callback errors propagate.
    function Vecany (Items : Int_Vector) return Boolean
      with Post => (if Items.Is_Empty then not Vecany'Result);
 
    --  reference/mpu/XS.xs vecnone, alias vecall. True if all match.
    generic
       with function Predicate (Value : BI.Big_Integer) return Boolean;
+   --  True if all integers match Predicate; callback errors propagate.
    function Vecall (Items : Int_Vector) return Boolean
      with Post => (if Items.Is_Empty then Vecall'Result);
 
    --  reference/mpu/XS.xs vecnone. True if no element matches.
    generic
       with function Predicate (Value : BI.Big_Integer) return Boolean;
+   --  True if no integer matches Predicate; callback errors propagate.
    function Vecnone (Items : Int_Vector) return Boolean
      with Post => (if Items.Is_Empty then Vecnone'Result);
 
    --  reference/mpu/XS.xs vecnone, alias vecnotall. True if any fail.
    generic
       with function Predicate (Value : BI.Big_Integer) return Boolean;
+   --  True if any integer fails Predicate; callback errors propagate.
    function Vecnotall (Items : Int_Vector) return Boolean
      with Post => (if Items.Is_Empty then not Vecnotall'Result);
 
@@ -59,6 +63,7 @@ package Math_Prime_Util.Vec with SPARK_Mode => Off is
    --  Found is False for MPU undef; Value is then set to zero.
    generic
       with function Predicate (Value : BI.Big_Integer) return Boolean;
+   --  First matching integer; Found is False and Value zero if none matches.
    procedure Vecfirst
      (Items : Int_Vector; Value : out BI.Big_Integer; Found : out Boolean)
      with Post => (if Items.Is_Empty then not Found)
@@ -68,6 +73,7 @@ package Math_Prime_Util.Vec with SPARK_Mode => Off is
    --  matching index, or -1 if no element matches (including empty input).
    generic
       with function Predicate (Value : BI.Big_Integer) return Boolean;
+   --  Zero-based first matching index, or -1; callback errors propagate.
    function Vecfirstidx (Items : Int_Vector) return Integer
      with Post => Vecfirstidx'Result >= -1
        and then (if Items.Is_Empty then Vecfirstidx'Result = -1
@@ -227,6 +233,7 @@ package Math_Prime_Util.Vec with SPARK_Mode => Off is
    --  Exceptions of Block propagate to the caller.
    generic
       with function Block (A, B : BI.Big_Integer) return BI.Big_Integer;
+   --  Sorted unique Block results over both sets; callback errors propagate.
    function Setbinop_Big
      (Left : Int_Vector; Right : access constant Int_Vector := null)
       return Int_Vector;

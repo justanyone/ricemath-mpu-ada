@@ -5,16 +5,15 @@
 # (a subprogram in a public package spec whose declaration has no comment line directly above it).
 # Exit 0 = GNATdoc ran without a warning; 1 = GNATdoc failed or printed a warning;
 # 2 = GNATdoc is not installed (prints "tool missing: gnatdoc"; no download).
-# The GNATdoc command line below is unverified: GNATdoc is not installed on the development host
-# (see PLAN.md section 2), so this script was run with a stand-in tool only. tools/gate.sh does not
-# call it: a script joins the gate only after its standalone run with the real tool is green.
+# Prefer the Alire environment so a GNATdoc on PATH can find the pinned compiler.
+# tools/gate.sh does not call this script; documentation is checked separately.
 export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.." || exit 2
-if command -v gnatdoc >/dev/null 2>&1; then
-  run=""
-elif command -v alr >/dev/null 2>&1 \
+if command -v alr >/dev/null 2>&1 \
   && alr -n exec -- sh -c 'command -v gnatdoc' >/dev/null 2>&1; then
   run="alr -n exec --"
+elif command -v gnatdoc >/dev/null 2>&1; then
+  run=""
 else
   echo "tool missing: gnatdoc"
   exit 2

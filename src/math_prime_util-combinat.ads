@@ -210,6 +210,7 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  are ported unchanged, and a fresh table for 2 * 10**8 is measured
    --  and printed by the test "native integer_complexity 2e8".
    Integer_Complexity_Limit : constant U64 := 2 ** 28 - 32_768;
+   --  Minimum number of ones using addition and multiplication; bounded N.
    function Integer_Complexity (N : U64) return U64
      with Pre => N >= 1 and then N <= Integer_Complexity_Limit,
           Post => Integer_Complexity'Result >= 1;
@@ -275,6 +276,7 @@ package Math_Prime_Util.Combinat with SPARK_Mode => On is
    --  is below 13 or a filter decides it, else -1 (unknown, Tunnell's
    --  count decides). N = 0 gives 0.
    subtype Congruent_Filter_Result is Integer range -1 .. 1;
+   --  Apply the congruent-number filter described above; N is an integer.
    function Is_Congruent_Number_Filter (N : U64)
      return Congruent_Filter_Result
      with Pre => True;
