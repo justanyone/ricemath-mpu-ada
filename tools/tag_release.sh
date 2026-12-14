@@ -54,7 +54,7 @@ with open(out, "w", encoding="utf-8") as handle:
 if ! git diff --quiet -- CHANGELOG.md; then
   git add CHANGELOG.md && git commit -q -m "Release $version" || { rm -f "$notes"; fail "release commit failed"; }
 fi
-git tag -a "$tag" -F "$notes" || { rm -f "$notes"; fail "tagging $tag failed"; }
+git tag -a --cleanup=verbatim "$tag" -F "$notes" || { rm -f "$notes"; fail "tagging $tag failed"; }
 rm -f "$notes"
 echo "tag_release: created annotated tag $tag on $(git rev-parse --short HEAD) (not pushed)."
 echo "Push when ready. This script does not run these:"
