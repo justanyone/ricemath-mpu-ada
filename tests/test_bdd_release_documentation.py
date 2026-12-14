@@ -258,7 +258,7 @@ def run_metadata_variants(manifest):
     text = manifest["text"]
     variants = {
         "overlong": re.sub(r'(?m)^description = ".*"', 'description = "' + "x" * 73 + '"', text),
-        "missing": re.sub(r'(?s)long-description = """.*?"""\n', "", text),
+        "missing": re.sub(r"(?s)long-description = (\"\"\"|''').*?\1\n", "", text),
         "short-example": text.replace("    end Run;", "    end Run;\n    -- extra", 1),
         "website": re.sub(r'(?m)^website = .*', 'website = "https://example.org/x"', text),
     }
