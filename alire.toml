@@ -20,7 +20,7 @@ Example:
 
 Guide: https://github.com/justanyone/ricemath-mpu-ada/blob/main/docs/guide/index.md
 '''
-version = "0.1.0-dev"
+version = "1.0.0"
 
 authors = ["Kevin J. Rice"]
 maintainers = ["Kevin J. Rice <justanyone@gmail.com>"]

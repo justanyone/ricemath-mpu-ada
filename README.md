@@ -362,7 +362,10 @@ Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for the gate, the fixtures and
 The working rules are in [AGENTS.md](AGENTS.md), the design in [PLAN.md](PLAN.md), and the sibling implementation
 is the Rust port at [github.com/justanyone/math-prime-util](https://github.com/justanyone/math-prime-util).
 
-`main` holds releases. Work lands on `dev-mpuada-NNN` branches through pull requests.
+### Branches
+
+`main` holds releases. Work lands on `dev-mpuada-NNN` branches through pull requests. Tags and the publishing steps
+are in [docs/releasing.md](docs/releasing.md).
 
 ## License
 
