@@ -38,3 +38,8 @@ Feature: Release documentation, metadata and offline link validation
     Given the integrated changes
     When scope checks run
     Then no root file is added, no Petri change is introduced, and the release documentation module is the only new test module
+
+  Scenario: Document public subprograms with comment-only changes
+    Given the public Ada package specifications
+    When their adjacent public subprogram comments are checked
+    Then no public subprogram is undocumented

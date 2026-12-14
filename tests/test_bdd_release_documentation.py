@@ -309,3 +309,32 @@ def scope_then(scope):
     assert not added, f"new root files: {sorted(added)}"
     assert not any("petri" in name.lower() for name in scope["root"])
     assert scope["tests"] == ["test_bdd_release_documentation.py"], scope["tests"]
+
+
+# Justification: release documentation must cover each public spec declaration, including generics.
+@given("the public Ada package specifications", target_fixture="public_specs")
+def public_specs():
+    return sorted((ROOT / "src").glob("*.ads"))
+
+
+# Justification: reproduce the public-comment inventory used by tools/docs.sh without building documentation.
+@when("their adjacent public subprogram comments are checked", target_fixture="undocumented")
+def undocumented(public_specs):
+    missing = []
+    for path in public_specs:
+        text = path.read_text(encoding="utf-8")
+        if re.search(r"^private package ", text, re.MULTILINE):
+            continue
+        previous = ""
+        for number, line in enumerate(text.splitlines(), 1):
+            if re.match(r"\s*(function|procedure) ", line) and not previous.lstrip().startswith("--"):
+                missing.append(f"{path.name}:{number}")
+            if line.strip():
+                previous = line
+    return missing
+
+
+# Justification: no shared step asserts complete public Ada comment coverage.
+@then("no public subprogram is undocumented")
+def all_public_documented(undocumented):
+    assert not undocumented, "undocumented public subprograms: " + ", ".join(undocumented)
