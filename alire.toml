@@ -1,6 +1,6 @@
 name = "math_prime_util"
 description = "Ada port of Math::Prime::Util: primes, factoring, number theory"
-long-description = """
+long-description = '''
 Ada port of Math::Prime::Util (MPU) 0.75: primality tests, sieves and prime counts, integer factoring,
 and the number-theory toolbox around them. Function names are in Ada_Case, results are checked against
 oracle fixtures recorded from MPU 0.75, and the public subprograms carry Pre and Post contracts.
@@ -19,7 +19,7 @@ Example:
     end Run;
 
 Guide: https://github.com/justanyone/ricemath-mpu-ada/blob/main/docs/guide/index.md
-"""
+'''
 version = "0.1.0-dev"
 
 authors = ["Kevin J. Rice"]
