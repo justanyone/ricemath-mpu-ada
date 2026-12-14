@@ -12,10 +12,10 @@ Full directions: PLAN.md section 3. Tick each when done.
 - [x] Install Alire (`alr`) and a GNAT toolchain; `alr version` works
 - [x] `alr init --lib math_prime_util` done; `alire.toml` has description, licenses, authors, maintainers, maintainers-logins, website, tags
 - [x] `alr build` clean with the release profile; `alr test` green
-- [ ] GitHub personal access token (scope `repo`) created and ready for `alr publish`
-- [ ] Tag `v1.0.0` pushed to GitHub; `alire.toml` version equals the tag
-- [ ] `alr publish` run; draft PR against alire-project/alire-index opened
-- [ ] Index CI green; PR marked ready; maintainers merge
+- [ ] GitHub personal access token (classic, scope `public_repo`, in `GH_TOKEN`) created and ready for `alr publish`; see docs/releasing.md
+- [ ] Tag `v1.0.0` pushed to GitHub; `alire.toml` version equals the tag; made by `tools/tag_release.sh`; see docs/releasing.md
+- [ ] `alr publish` run; draft PR against alire-project/alire-index opened; see docs/releasing.md
+- [ ] Index CI green; PR marked ready; maintainers merge; see docs/releasing.md
 - [ ] Crate visible at https://alire.ada.dev/crates/math_prime_util.html and `alr get math_prime_util` works from a clean directory
 
 ## Functions
