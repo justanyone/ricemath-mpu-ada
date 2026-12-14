@@ -1,0 +1,29 @@
+# Milestone MPUADA-MS-RELEASE-adad0f0a: Release: the next version
+
+- MPUADA-FULL-EXPORT-COVERAGE | Milestone: mpuada ports every Math::Prime::Util 0.75 export | 16e7b5c3b76955bcf3fe3694406b7aece47b3e63
+  - MPUADA-BIT-POSITION-OPERATIONS | Add the bit position functions bitset, bitclear, bitflip, bittest, bitscan0 and bitscan1 | none (closed without a recorded merge)
+  - MPUADA-BITWISE-LOGIC-OPERATIONS | Add the bitwise logic functions bitand, bitor, bitxor, bitnot and bitandnot | c6b8902fb29560b5bbed403377b47d79134ee974
+  - MPUADA-FACTOR-CLASS-PREDICATES-AND-SMOOTH-COUNTS | Port the factor-class predicates and smooth counts: is_carmichael, is_quasi_carmichael, is_cyclic, is_perfect_number, is_practical, is_smooth, is_rough, smooth_count, rough_count | e285001aa87bd04de92cbc1984272cf2d81fac90
+    - MPUADA-FACTOR | Port factor.c: trial, Pollard rho/Brent, p-1, p+1, SQUFOF, HOLF, Lehman, Fermat, factor(), divisors | d50033a5acce8e7aa4138f812ac5122adb805f9f
+      - MPUADA-INT | Port the integer core: Math_Prime_Util.Int (mulmod, gcd, sqrtint, logint, rootint, powmod, invmod, is_power, is_square) | 65ad15c01554cbb5c574f00cbaaff5f08607711d
+        - MPUADA-FIXTURE-LOADER | Fixture loader for AUnit compat tests: tests/src/fixture_support | 7fb1fafd869a718f634d9582ff8d692c99b7433a
+      - MPUADA-PRIMALITY | Port primality.c: Miller-Rabin, BPSW, Lucas and Frobenius pseudoprime tests, is_prime | d8255b8d19396cc0a0d067a46f3594980b359cec
+        - MPUADA-SIEVE | Port sieve.c: segmented wheel sieve, primes(), next_prime, prev_prime, sieve_range, prime cache | a7acb883df571a5c6ce6b2e920ffbb457fbefaf9
+  - MPUADA-FACTOR-COUNTS-AND-PREDICATES | Port the remaining factor-based counts and predicates: factor_exp, prime_omega, prime_bigomega, prime_signature, is_square_free, is_semiprime, is_almost_prime, is_omega_prime, cheb_factor | none (closed without a recorded merge)
+  - MPUADA-INT-VALUATION-AND-FAMILY-PREDICATES | Port valuation, remove_factors, remove_factors_exp, floor_sum, next_chen_prime, is_gaussian_prime and is_sum_of_squares | 3120b211b645487ddd4a6099c261af0fe952469b
+  - MPUADA-ITER-COMBINATORIAL-AND-ITERATOR-OBJECT | Port forcomp, forderange, formultiperm, forsetproduct, prime_iterator_object and print_primes | 895c1c0c4334c085563dfdd7076a47804ae7de83
+  - MPUADA-ITER-FILTERED-RANGES | Port the filtered range loops: foroddcomposites, forsemiprimes, foralmostprimes, forsquarefree, forsquarefreeint, fordivisors | db5574a5defd584715d0a7147cfcae6a09efca9e
+    - MPUADA-ITERATORS | Iterators and the for* family: forprimes, forcomposites, forfactored, forpart, forcomb, forperm, prime_iterator, lastfor | 54ad867b91189001ac1e47886efb564f8292cc15
+  - MPUADA-RANDOM-SELECTIONS-STRONG-PRIMES-AND-CERTS | Port randperm, shuffle, vecsample, random_strong_prime, random_factored_integer, miller_rabin_random and is_provable_prime_with_cert | b52ed033fbc178aa798607fd0eb13751bc69cfcd
+    - MPUADA-AKS-PROVING | Port aks.c and PrimalityProving.pm: is_aks_prime, is_provable_prime, prime_certificate, verify_prime (n-1 / BLS75 for u64) | d432802ef3ef42ee1ef2cd13008f12039501ec3e
+    - MPUADA-RANDOM-PRIMES | Port random_prime.c and RandomPrimes.pm: random primes, Maurer and Shawe-Taylor proven primes, random semiprimes | bef3c3f86dab2e7f1a446144c2f1e2e7b2c3b65e
+      - MPUADA-CHACHA-CSPRNG | Port chacha.c, csprng.c, entropy.c: ChaCha20 CSPRNG, csrand, irand, urandomb/m/r, random_bytes | f6e29d09ab6b7461571e59c954b04601d34db214
+  - MPUADA-RAND-SRAND-AND-GENERATOR-OUTPUTS | Port rand, srand, irand32, irand64, drand and entropy_bytes | 6bcbad2a142a117bf4d0ee26105093e7881fde95
+  - MPUADA-RESIDUES-ORDERS-AND-CRT | Port the residue, order and CRT functions: kronecker, chinese, chinese2, znorder, znprimroot, is_primitive_root, qnr, is_qr, is_fundamental, divmod | c9367ccaaa5770b132e83aebf7d23859c334453b
+    - MPUADA-ROOTMOD | Port rootmod.c: sqrtmod, allsqrtmod, rootmod, allrootmod, cornacchia | 6255701ffa2c427af84d28c5c42cc63cd3e0a44e
+  - MPUADA-STATUS-MD-RESTORE-FULL-FUNCTION-LIST | Restore the 428-line function list of STATUS.md and make tools/status.py refuse a short or damaged list | b9e3f53e9901b979dc77f6dc3d5c1436970a2d19
+  - MPUADA-TOTIENT-SUMS-AND-INVERSES | Port the remaining totient-family functions: carmichael_lambda, dedekind_psi, inverse_totient, is_totient, ramanujan_sum, sumtotient, sumliouville, ramanujan_tau | 9e6de9914e189fcb400943511393a2d4267d50f8
+    - MPUADA-TOTIENTS | Port totients.c and moebius.c: euler_phi, jordan_totient, moebius, mertens, liouville, mangoldt | 7fa15d6166f784a5e8cf31fd6b46eb9d950dc096
+  - MPUADA-VEC-BLOCK-PREDICATES | Port the block-taking vec predicates: vecany, vecall, vecnone, vecnotall, vecfirst, vecfirstidx | b35a57ec14bd1ccd4f733ae5474f6a47392edbb2
+  - MPUADA-VEC-FOLDS-WINDOWS-AND-SETBINOP | Port vecreduce, vecslide, vecpairwise, vecwindow and setbinop | 63538534dec4f118bbcd707049cb8a1593fa9bf8
+- MPUADA-NO-PYCACHE-IN-THE-REPO | Remove committed Python bytecode and ignore it | 48d68f13e79acdcae08c11f0a4e805d73d7df5ba

@@ -1,0 +1,4 @@
+factorial(20) defined: TRUE
+factorial(21) defined: FALSE
+2^64 fits U64: FALSE
+to_u64(2^64) raised Assertion_Error

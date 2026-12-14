@@ -1,0 +1,8 @@
+primes up to 30: 10
+97 is prime: TRUE
+factor of 360: 2
+factor of 360: 2
+factor of 360: 2
+factor of 360: 3
+factor of 360: 3
+factor of 360: 5

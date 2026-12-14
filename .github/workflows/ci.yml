@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main, "dev-*"]
+  pull_request:
+permissions:
+  contents: read
+# The gate generates and checks obj/STATUS.md; the factory owns tracked ticks.
+# Invoking tools/gate.sh keeps CI steps and switches identical to the local gate.
+# Toolchains: the gate job takes the newest gnat_native that the Alire index offers; the oldest-gnat job
+# takes the oldest tested version in PLAN.md (GNAT 16.1.0, the only tested major).
+# Left out on purpose (PLAN.md section 7, 'CI facts'): the prove, cover and docs jobs. GNATprove, GNATcoverage
+# and GNATdoc did not run on the build boxes (each script exits 2 with 'tool missing'), so no job calls them yet.
+jobs:
+  gate:
+    name: gate (ubuntu-latest, newest GNAT)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v5
+      # Alire cache step: action version and cache paths are unverified offline.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.config/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('alire.toml') }}
+          restore-keys: alire-${{ runner.os }}-
+      - run: alr -n toolchain --select gnat_native gprbuild
+      # gate.sh includes bdd-check-tests and bdd-check before the Ada builds.
+      - run: sh tools/gate.sh
+  oldest-gnat:
+    name: build (ubuntu-latest, oldest tested GNAT 16.1.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v5
+      # The version syntax of --select is unverified offline; 16.1.0 is the oldest tested GNAT (PLAN.md).
+      - run: alr -n toolchain --select gnat_native=16.1.0 gprbuild
+      - run: alr -n build --release
+  build-macos:
+    name: build (macos-latest, push only)
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v5
+      - run: alr -n toolchain --select gnat_native gprbuild
+      - run: alr -n build --release
+  build-windows:
+    name: build (windows-latest, push only)
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v5
+      - run: alr -n toolchain --select gnat_native gprbuild
+      - run: alr -n build --release
