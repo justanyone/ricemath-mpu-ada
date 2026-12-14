@@ -336,13 +336,11 @@ def undocumented(public_specs):
 
 
 # Justification: no shared step asserts complete public Ada comment coverage.
-@then("no public subprogram is undocumented")
 def all_public_documented(undocumented):
     assert not undocumented, "undocumented public subprograms: " + ", ".join(undocumented)
 
 
 # Justification: reproduce GNATdoc discovery when its executable is on PATH but the compiler is only in Alire.
-@when("GNATdoc requires the Alire compiler environment", target_fixture="docs_run")
 def docs_environment(tmp_path):
     import os
 
@@ -357,15 +355,20 @@ def docs_environment(tmp_path):
         path = fake_bin / name
         path.write_text(contents, encoding="utf-8")
         path.chmod(0o755)
-    env = {**os.environ, "PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(tmp_path),
-           "TMPDIR": str(tmp_path)}
+    env = os.environ | {"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(tmp_path),
+                        "TMPDIR": str(tmp_path)}
     return subprocess.run(["sh", str(ROOT / "tools/docs.sh")], env=env,
                           capture_output=True, text=True, timeout=30, check=False)
 
 
 # Justification: assert both tool execution and comment inventory for the compiler-discovery regression.
-@then("the documentation script succeeds with zero undocumented subprograms")
 def docs_environment_passes(docs_run):
     assert docs_run.returncode == 0, docs_run.stdout + docs_run.stderr
     assert "docs: undocumented public subprograms: 0" in docs_run.stdout
     assert "docs: gnatdoc warnings: 0" in docs_run.stdout
+
+
+# Register callable steps explicitly so static checks see their use.
+then("no public subprogram is undocumented")(all_public_documented)
+when("GNATdoc requires the Alire compiler environment", target_fixture="docs_run")(docs_environment)
+then("the documentation script succeeds with zero undocumented subprograms")(docs_environment_passes)
