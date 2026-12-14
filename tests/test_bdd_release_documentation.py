@@ -135,7 +135,8 @@ def release_readme():
 
 
 # Justification: no shared step checks a README for a list of required fragments.
-@when("its sections, badges, feature tables, install forms and usage example are checked")
+@when("its sections, badges, feature tables, install forms and usage example are checked",
+      target_fixture="readme_fragments")
 def readme_fragments(readme):
     return {"missing": [item for item in REQUIRED_README if item not in readme],
             "obsolete": [item for item in OBSOLETE_README if item in readme]}
@@ -292,7 +293,7 @@ def metadata_then(manifest, metadata_runs):
 # Justification: no shared step lists the root entries and test modules of this change.
 @given("the integrated changes", target_fixture="scope")
 def integrated_scope():
-    return {"root": {p.name for p in ROOT.iterdir() if p.is_file()},
+    return {"root": {p.name for p in ROOT.iterdir() if p.is_file() and p.name != ".git"},
             "tests": sorted(p.name for p in (ROOT / "tests").glob("test_bdd_release_documentation*.py"))}
 
 
