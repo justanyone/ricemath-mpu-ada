@@ -29,7 +29,7 @@ and the crate follows [Semantic Versioning](https://semver.org/). A version is r
   (offline metadata, tag, worktree, build and archive checks).
 ### Notes
 - Licence: MIT, see [LICENSE-MIT](docs/LICENSE-MIT) and [NOTICE](NOTICE). The port derives from Math::Prime::Util by
-  Dana Jacobsen, which is permitted by its author on 2026-11-22 (permission record in `docs/licence-permission.md`).
+  Dana Jacobsen, which is permitted by its author (asked 2026-10-21, given 2026-11-02; permission record in `docs/licence-permission.md`).
 ## [0.1.0] - not released
 The first release was planned after phase 2 of PLAN.md; it was not published, and version 1.0.0 is the first release.
 It holds the packages that exist under `src/` today, each a port of the MPU 0.75 routines named in its spec:
