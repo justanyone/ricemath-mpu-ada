@@ -89,5 +89,5 @@ for every agent session and worker subtask in this repo. CLAUDE.md points here.
   `bin/`, `alire/`, `config/`, `.codegraph/`, or coverage output.
 - Publishing to Alire is an owner-run step (PLAN.md section 3). Never run `alr publish`, push a release tag,
   or put a token in the repo or in a command line.
-- Licence: `GPL-1.0-or-later OR Artistic-1.0-Perl`, with the NOTICE statement of changes. Keep `NOTICE` correct
+- Licence: MIT (`docs/LICENSE-MIT`), with the NOTICE statement of changes. Keep `NOTICE` correct
   when third-party material is added.

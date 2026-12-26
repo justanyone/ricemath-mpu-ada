@@ -1,0 +1,13 @@
+MPUADA-FOUR-PARTS-FROM-PAPERS-AND-PERMISSION-DATE: licence record says MIT
+
+AGENTS.md, PLAN.md and bench/alire.toml now name the MIT licence
+(docs/LICENSE-MIT), as the owner decided for the port. The permission
+date already reads 2026-11-02 in NOTICE, CHANGELOG.md and
+docs/licence-permission.md; no other file outside reference/ gives the
+wrong date.
+
+Not done in this commit: the four code parts (SQUFOF, Lehman, integer
+complexity, LMO prime count) are still the old bodies, and the sentence
+that they are independent implementations is not yet added.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

@@ -1,6 +1,8 @@
 # Permission to license the Ada port under MIT
 
-Permission date: 2026-11-22.
+Permission asked: 2026-10-21. Permission given: 2026-11-02.
+
+The permission is for the MIT licence and for translations to Rust, Go, Ada and other languages.
 
 The author of Math::Prime::Util agreed to MIT licensing of this derivative port; the owner holds the record.
 
