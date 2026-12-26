@@ -66,7 +66,7 @@ KEPT_FACTS = [
     "The performance goal is within 1.5x of the C",
     "MIT. See [LICENSE-MIT](docs/LICENSE-MIT) and [NOTICE](NOTICE).",
     "This port derives from Math::Prime::Util by Dana Jacobsen",
-    "permitted by its author on 2026-11-22",
+    "permitted by its author on 2026-11-02",
     "The upstream reference copy retains its own licence.",
 ]
 

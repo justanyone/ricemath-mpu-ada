@@ -64,7 +64,8 @@ def mit_grant(notices):
 # Justification: verify the requested sentence verbatim without claiming independent verification.
 def permission_source(notices):
     record = notices["docs/licence-permission.md"]
-    assert "2026-11-22" in record
+    assert "2026-11-02" in record
+    assert "2026-11-22" not in record
     assert (
         "The author of Math::Prime::Util agreed to MIT licensing of this "
         "derivative port; the owner holds the record."

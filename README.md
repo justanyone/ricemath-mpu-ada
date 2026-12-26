@@ -372,5 +372,5 @@ are in [docs/releasing.md](docs/releasing.md).
 MIT. See [LICENSE-MIT](docs/LICENSE-MIT) and [NOTICE](NOTICE).
 
 This port derives from Math::Prime::Util by Dana Jacobsen, with MIT licensing
-permitted by its author on 2026-11-22; see the [permission record](docs/licence-permission.md).
+permitted by its author on 2026-11-02; see the [permission record](docs/licence-permission.md).
 The upstream reference copy retains its own licence.
