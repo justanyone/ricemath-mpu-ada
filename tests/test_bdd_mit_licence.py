@@ -79,7 +79,7 @@ def upstream_notice(root, notices):
     assert (root / "reference/mpu/LICENSE").is_file()
     assert "reference/mpu/LICENSE" in notices["NOTICE"]
     assert "MIT License" in notices["NOTICE"]
-    assert "2026-11-22" in notices["NOTICE"]
+    assert "2026-11-02" in notices["NOTICE"]
     assert "retains its own licence" in notices["docs/licence-permission.md"]
 
 
