@@ -1,0 +1,5 @@
+prime powers up to 100: 35
+prime powers up to 10: 7
+8 is a prime power: TRUE
+6 is a prime power: FALSE
+27 is a perfect power: TRUE

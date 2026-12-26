@@ -1,0 +1,5 @@
+factorial(5): 120
+binomial(10, 3): 120
+catalan(5): 42
+partitions(5): 7
+factorial(30) defined: FALSE

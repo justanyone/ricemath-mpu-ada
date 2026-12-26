@@ -1,0 +1,6 @@
+360 = 2 2 2 3 3 5
+factor count of 1: 0
+Omega(360): 3
+Bigomega(360): 6
+360 is square-free: FALSE
+15 is semiprime: TRUE

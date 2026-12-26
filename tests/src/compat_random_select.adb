@@ -1,0 +1,196 @@
+with Ada.Assertions;
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
+with Fixture_Support; use Fixture_Support;
+with Math_Prime_Util.Factor;
+with Math_Prime_Util.Primality;
+with Math_Prime_Util.Proving;
+with Math_Prime_Util.Random; use Math_Prime_Util.Random;
+with Math_Prime_Util.Random_Primes; use Math_Prime_Util.Random_Primes;
+package body Compat_Random_Select is
+   use Ada.Strings.Unbounded;
+   use Math_Prime_Util;
+   use type Primality.Prime_Result;
+   use type U64;
+   use type U128;
+   type Selection is new AUnit.Test_Fixtures.Test_Fixture with null record;
+   package Caller is new AUnit.Test_Caller (Selection);
+   function Decode (S : String) return Byte_Array is
+     ([for I in 1 .. S'Length / 2 => Byte'Value
+       ("16#" & S (S'First + 2 * (I - 1) .. S'First + 2 * I - 1) & "#")]);
+   function Image (N : U64) return String is
+     (Ada.Strings.Fixed.Trim (N'Image, Ada.Strings.Both));
+   type Text_Array is array (Natural range <>) of Unbounded_String;
+   procedure Shuffle_Text is new Shuffle (Unbounded_String, Text_Array);
+   procedure Sample_Text is new Vecsample (Unbounded_String, Text_Array);
+   --  Replayed by Compat_Big_Native_Wide.Replay_Third (S = 0 .. 13):
+   --  random_strong_prime: lines 195 .. 199 + 232*S (128 .. 256 bits).
+   --  random_factored_integer: line 240 + 232*S (bound exceeds U64).
+   --  bigint_random.tsv: random_factored_integer lines 15, 20 and
+   --  miller_rabin_random lines 16, 21 have bounds/inputs above U64;
+   --  random_strong_prime line 24 requires 128 bits.
+   --  bigint_proving.tsv: bigint-only rows skipped by name/line:
+   --  2, 9, 16, 23, 30, 37, 44, 51, 58, 65, 72, 84, 91, 98, 106, 113, 120,
+   --  127, 134, 141, 148, 156, 163, 170, 173, 176, 179, 182, 185, 188, 191,
+   --  194, 209.
+   generic
+      F : String;
+      Expected_Count : Natural;
+   procedure Replay (Unused_T : in out Selection);
+   procedure Replay (Unused_T : in out Selection) is
+      Count : Natural := 0;
+      Family : constant String :=
+        (if F = "is_provable_prime_with_cert" then "bigint_proving"
+         elsif F = "miller_rabin_random" then "bigint_random"
+         else "random");
+   begin
+      for C of For_Function (Load (Family), F) loop
+         declare
+            G : Generator;
+            N, K, V : U64 := 0;
+            Actual : Unbounded_String;
+            Factors : Factor.Factor_List;
+            Flag : Boolean;
+            function Arg (I : Positive) return String is
+              (To_String (C.Args (I)));
+            procedure Add (S : String) is
+            begin
+               Append (Actual, (if Length (Actual) > 0 then " " else "") & S);
+            end Add;
+         begin
+            Csrand (G, (if Family = "random" then Decode (Arg (1))
+                        else [1 .. 40 => 0]));
+            if F = "random_strong_prime" and then not C.Error then
+               goto Next_Row;
+            elsif F in "is_provable_prime_with_cert" | "miller_rabin_random" |
+              "random_factored_integer" and then not Parse_U64
+                (Arg ((if Family = "random" then 2 else 1)), N)
+            then
+               goto Next_Row;
+            end if;
+            if F = "is_provable_prime_with_cert" then
+               declare
+                  Proof : constant Proving.Certified_Result :=
+                    Proving.Is_Provable_Prime_With_Cert (N);
+                  Text : String := Proof.Certificate;
+               begin
+                  for Ch of Text loop
+                     Ch := (if Ch = ASCII.LF then '|'
+                            elsif Ch = ' ' then '~' else Ch);
+                  end loop;
+                  Add (Image (U64 (Proof.Result)) & " " & Text);
+                  Assert ((if Proof.Result = 2 then
+                    Proving.Verify_Prime (Proof.Certificate)
+                    else Text'Length = 0), "certificate law");
+               end;
+            elsif F = "miller_rabin_random" then
+               Miller_Rabin_Random (G, N, U64'Value (Arg (2)), Flag);
+               Add ((if Flag then "1" else "0"));
+            elsif F = "random_strong_prime" then
+               begin
+                  Random_Strong_Prime (G, Natural'Value (Arg (2)), V);
+                  Actual := To_Unbounded_String ("accepted invalid bits");
+               exception
+                  when Ada.Assertions.Assertion_Error => Actual := C.Result;
+               end;
+            elsif F = "random_factored_integer" then
+               Random_Factored_Integer (G, N, V, Factors);
+               Add (Image (V));
+               declare
+                  Product : U128 := 1;
+               begin
+                  for I in 1 .. Factors.Count loop
+                     Add (Image (Factors.Value (I)));
+                     Product := Product * U128 (Factors.Value (I));
+                  end loop;
+                  Assert (N = 0 or else Product = U128 (V),
+                    "product seed fixture");
+               end;
+               if N = 0 then
+                  Assert (V = 0 and then Factors.Count = 0, "zero factors");
+                  Actual := C.Result;
+               end if;
+            elsif F = "randperm" then
+               N := U64'Value (Arg (2));
+               K := (if Natural (C.Args.Length) = 3
+                     then U64'Value (Arg (3)) else N);
+               declare
+                  Values : U64_Array (1 .. Natural (U64'Min (N, K)));
+               begin
+                  Randperm (G, N, K, Values);
+                  for I in Values'Range loop
+                     Add (Image (Values (I)));
+                     Assert (Values (I) < N and then
+                       (for all J in Values'First .. I - 1 =>
+                         Values (I) /= Values (J)), "permutation seed 0");
+                  end loop;
+               end;
+            else
+               declare
+                  First : constant Positive :=
+                    (if F = "shuffle" then 2 else 3);
+                  Values : Text_Array := [for I in First ..
+                    Natural (C.Args.Length) => C.Args (I)];
+                  Sample : Text_Array (1 .. (if F = "shuffle" then
+                    Values'Length else
+                    Natural (U64'Min (U64'Value (Arg (2)),
+                      U64 (Values'Length)))));
+               begin
+                  if F = "shuffle" then
+                     Shuffle_Text (G, Values);
+                     Sample := Values;
+                  else
+                     Sample_Text (G, U64'Value (Arg (2)), Values, Sample);
+                  end if;
+                  for Value of Sample loop
+                     Add (To_String (Value));
+                  end loop;
+               end;
+            end if;
+            Assert (Actual = C.Result or else
+              (C.Undef and then Length (Actual) = 0),
+              F & C.Line_Number'Image);
+            Count := Count + 1;
+            <<Next_Row>>
+         end;
+      end loop;
+      Assert (Count = Expected_Count, F & " count" & Count'Image);
+      if F = "miller_rabin_random" then
+         declare
+            G : Generator;
+            Flag : Boolean;
+         begin
+            Csrand (G, [1 .. 40 => 0]);
+            for N of U64_Array'[0, 1, 2, 3, 4, 341, 561, 1_373_653,
+              2 ** 32 - 1, 2 ** 32 + 1, 2 ** 63 - 1, 2 ** 63 + 1, U64'Last]
+            loop
+               Miller_Rabin_Random (G, N, 20, Flag);
+               Assert (Flag = (Primality.Is_Prime (N) = 2), "MR seed 0");
+            end loop;
+         end;
+      end if;
+   end Replay;
+   procedure Perm is new Replay ("randperm", 238);
+   procedure Shuf is new Replay ("shuffle", 98);
+   procedure Sample is new Replay ("vecsample", 112);
+   procedure Strong is new Replay ("random_strong_prime", 14);
+   procedure Factored is new Replay ("random_factored_integer", 112);
+   procedure Miller is new Replay ("miller_rabin_random", 0);
+   procedure Proof is new Replay ("is_provable_prime_with_cert", 7);
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("randperm", Perm'Access));
+      Result.Add_Test (Caller.Create ("shuffle", Shuf'Access));
+      Result.Add_Test (Caller.Create ("vecsample", Sample'Access));
+      Result.Add_Test (Caller.Create ("strong prime", Strong'Access));
+      Result.Add_Test (Caller.Create ("factored", Factored'Access));
+      Result.Add_Test (Caller.Create ("random MR", Miller'Access));
+      Result.Add_Test (Caller.Create ("combined proof", Proof'Access));
+      return Result;
+   end Suite;
+end Compat_Random_Select;

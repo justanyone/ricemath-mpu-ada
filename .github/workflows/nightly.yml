@@ -1,0 +1,22 @@
+name: Nightly mutation
+on:
+  schedule:
+    - cron: "17 3 * * *"
+permissions:
+  contents: read
+# One package only: the one that docs/mutation-testing.md names. Not a merge gate.
+jobs:
+  mutation:
+    name: mutation (Math_Prime_Util.Intmont)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v5
+      - run: alr -n toolchain --select gnat_native gprbuild
+      - run: python3 -I tools/mutate.py Math_Prime_Util.Intmont > "${{ runner.temp }}/mutation-survivors.txt"
+      # Upload step: the action version is unverified offline.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-survivors
+          path: ${{ runner.temp }}/mutation-survivors.txt

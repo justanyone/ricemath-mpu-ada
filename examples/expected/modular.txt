@@ -1,0 +1,5 @@
+znorder(2, 7): 3
+znorder(3, 7): 6
+6/2 mod 7: 3
+1/2 mod 4 defined: FALSE
+2 is a quadratic residue mod 7: TRUE
